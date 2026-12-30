@@ -1,6 +1,6 @@
 # Langlands Solver Pro
 
-Desktop GUI that forces any LLM to reason inside a fixed Langlands-inspired framework, with symbolic computation, visualization, session management, LMFDB queries, model comparison, SageMath support, and a **formula → calculation → reinterpretation loop**.
+Desktop GUI that forces any LLM to reason inside a fixed Langlands-inspired framework, with symbolic computation, visualization, session management, LMFDB queries, model comparison, SageMath support, formula loop, dark mode, step editor, and history viewer.
 
 Inspired by [constantterm/gln](https://github.com/constantterm/gln). Independent checks by Andrew Sutherland (MIT).
 
@@ -10,13 +10,15 @@ Inspired by [constantterm/gln](https://github.com/constantterm/gln). Independent
 
 - Pluggable LLMs (OpenAI, Anthropic, Ollama, Custom API)
 - Fixed Langlands logic framework enforced in every prompt
-- **Formula Loop**: Model generates formulas → SymPy calculates them → model reinterprets the numerical results in Langlands context
-- Compare Models (same problem on two models)
+- **Formula Loop**: Model generates formulas → SymPy calculates them → model reinterprets the numerical results
+- **Dark Mode** toggle
+- **Edit Steps**: Directly edit generated steps and formulas
+- **View History**: Browse previous analyses
+- Compare Models
 - Auto / manual SymPy formula processing
 - Ramanujan bound visualization
-- LMFDB elliptic curve query
-- **Sage Templates**: One-click common computations (rank, a_n, dimensions, etc.)
-- Run custom Sage code
+- Improved LMFDB query (by label or rank=1 examples)
+- Sage Templates + custom Sage runner
 - Save / Load session
 - Written result generation
 
@@ -28,7 +30,7 @@ Inspired by [constantterm/gln](https://github.com/constantterm/gln). Independent
 pip install sympy matplotlib
 ```
 
-Optional: SageMath installed and available as `sage` in your PATH.
+Optional: SageMath in PATH.
 
 ---
 
@@ -38,18 +40,19 @@ Optional: SageMath installed and available as `sage` in your PATH.
 python langlands_solver.py
 ```
 
-1. Write a problem and click **Analyze**.
-2. Click **Formula Loop** to calculate the formulas and let the model reinterpret the numbers.
-3. Use **Sage Templates** for quick elliptic curve / modular form calculations.
-4. **Compare Models** to see differences between LLMs.
+1. Write a problem → **Analyze**
+2. **Formula Loop** for calculation + reinterpretation
+3. **Edit Steps** if you want to tweak the output
+4. **Dark Mode** for comfort
+5. **View History** to revisit past runs
 
 ---
 
 ## English / Türkçe
 
-Experimental educational tool. Constrains LLM reasoning to a Langlands-inspired framework and closes the loop between symbolic formulas and numerical results.
+Experimental educational tool. Constrains LLM reasoning to a Langlands-inspired framework and adds practical computation + UX tools.
 
-Deneysel eğitim aracı. LLM’leri sabit Langlands çerçevesinde tutar ve formül → hesap → yeniden yorumlama döngüsü ekler.
+Deneysel eğitim aracı. LLM’leri sabit Langlands çerçevesinde tutar, formül döngüsü, dark mode, adım düzenleme ve geçmiş görüntüleyici ekler.
 
 ---
 
