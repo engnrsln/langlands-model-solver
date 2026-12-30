@@ -21,10 +21,12 @@ def extract(step):
     return claim
 
 
-def check_all(claims, budget=90):
+def check_all(claims, budget=90, cancelled=None):
     deadline = time.monotonic() + budget
     results = {}
     for claim in dict.fromkeys(claims):
+        if cancelled is not None and cancelled.is_set():
+            break
         if not claim:
             continue
         try:

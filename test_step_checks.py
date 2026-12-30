@@ -46,7 +46,7 @@ class StepTests(unittest.TestCase):
         g.problem_text, g.history, g.params = "test", [], (100, 2, 0.01)
         g.settings = lambda: ("Ollama", "", "test", "")
         g.core_logic = {}
-        g.background = lambda work, done: done(work())
+        g.background = lambda work, done, **kwargs: done(work())
         g.set_text = g.set_status = Mock()
         steps = [dict(STEP, claim="x+x=2*x"), dict(STEP, claim="1/0=0", evidence="Verified")]
         g.call_model = Mock(return_value=json.dumps(dict(steps=steps, conclusion="example")))

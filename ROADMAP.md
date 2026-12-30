@@ -9,7 +9,7 @@
 - [x] Verify integer comparisons and polynomial identities with generated Lean code and axiom reports.
 - [x] Check structured step claims automatically with bounded local Lean runs and separate per-step evidence.
 - [ ] Test desktop layouts, provider compatibility and LMFDB against live services. Document versions and add screenshots.
-- [ ] Add cancellation, bounded subprocess resources and regression fixtures for malformed sessions.
+- [x] Add cancellation, bounded subprocess resources and regression fixtures for malformed sessions.
 
 ## Research milestones
 - [x] Verify linear and nonlinear inequalities with explicit sign assumptions using linarith and nlinarith.
@@ -19,7 +19,7 @@
 - [x] Retrieve matching statements with citations. Test retrieval against a curated set including unrelated questions.
 - [x] Run isolated Lean checks on formalized statements. Audit assumptions and bind each result to its exact statement and toolchain.
 - [x] Add bounded exact counterexample searches and user-selected second-model critiques.
-- [ ] Add LaTeX rendering and interactive L-function plots with normalization, precision and data provenance.
+- [x] Add LaTeX rendering and interactive L-function plots with normalization, precision and data provenance.
 - [x] Publish benchmark problems with known outcomes. Track schema validity, false proof claims and citation accuracy separately.
 
 ### First source lookup milestone
@@ -35,8 +35,8 @@ The release goal is a reproducible Langlands exploration workflow. A reader must
 3. [ ] Source indexing. Add a Lean environment exporter for declarations, types, dependencies, axioms and source locations. Test on a controlled fixture before using a reviewed gln checkout. Keep unbuilt statements clearly marked.
 4. [ ] Retrieval. Link relevant definitions to reports and prompts, measure ranking, include negative queries and obtain independent relevance labels.
 5. [x] Evaluation. Publish a runnable fixture suite reporting JSON validity, unsupported proof claims and citation quality independently. Keep offline results distinct from live model scores.
-6. [ ] Visual exploration. Render supported formulas and plot a normalized L-function with interactive ranges, a documented numerical method and precision checks.
-7. [ ] Resilience. Test interrupted work, stale results, malformed sessions, bounded external commands and provider failures. Preserve prior state on invalid input.
+6. [x] Visual exploration. Render supported formulas and plot a normalized L-function with interactive ranges, a documented numerical method and precision checks.
+7. [x] Resilience. Test interrupted work, stale results, malformed sessions, bounded external commands and provider failures. Preserve prior state on invalid input.
 8. [ ] Release checks. Exercise desktop controls and representative workflows, capture screenshots, check LMFDB and installed providers, document dependencies and any missing credentials. Recheck the full suite and published branch.
 
 ### Source and benchmark evidence
@@ -44,3 +44,8 @@ The release goal is a reproducible Langlands exploration workflow. A reader must
 - [ ] Audit a separately built gln checkout on its own Lean 4.34.1 toolchain. Require source review and a compatible environment before importing project code. The managed verifier does not load it.
 - [x] Local benchmark results were 10/10 top references, 2/2 correct abstentions, 6/6 true proofs accepted and 0/6 false proofs accepted. The examples are internally curated.
 - [ ] Record independently judged relevance and evaluate genuine provider responses. Keep offline fixtures separate.
+
+### Desktop and service evidence
+- [x] Linux Xvfb smoke test at 1200×760. Verified visible buttons, cancellation and stale-result suppression, formula preview, source lookup and graph rendering. Added screenshots.
+- [x] Checked the live LMFDB 11.a1 response and mocked four model APIs, including timeout paths.
+- [ ] Live OpenAI and Anthropic checks require credentials. Live Ollama and custom service checks require a running model endpoint. No credentials or local provider were present during the recorded run.

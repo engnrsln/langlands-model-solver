@@ -2,7 +2,7 @@
 
 Explore mathematical questions with Langlands-inspired prompts, local arithmetic and external data. Inspired by [constantterm/gln](https://github.com/constantterm/gln). The application does not import its Lean proofs. Prompts guide the model and cannot guarantee that it follows the framework.
 
-**Educational software.** All generated claims and status labels are unverified. Numerical examples cannot prove a conjecture.
+**Educational software.** Model explanations and status labels are unverified. Lean results apply only to the displayed formal statements. Numerical examples cannot prove a conjecture.
 
 ## Quick start
 
@@ -169,3 +169,20 @@ The exporter uses the project's Lake environment and imports the chosen module. 
 ### Benchmarks
 
 Run `python benchmark.py` for local retrieval checks or `python benchmark.py --lean` to include six true and six false statements. The query and formula columns are independent regression cases. `python benchmark.py --replies replies.json` accepts a JSON array of raw response strings in case order and counts valid schemas, exact claim coverage and false claims explicitly labeled proven, proved or verified. It does not infer assertions in prose. These are curated regression tests, not a score for a hosted model.
+
+## Desktop exploration
+
+**Typeset Formula** translates supported SymPy arithmetic to LaTeX and previews it with Matplotlib MathText. Try `2*n^((k-1)/2)`. No external TeX process is used.
+
+**L-functions** plots the magnitude of the uncompleted Riemann zeta or Dirichlet beta function at s = 1/2 + it. Beta uses the primitive character modulo 4 with values [0, 1, 0, -1]. Choose a range from 0 to 100 and 15–50 working decimal digits, then use Plot or the zoom toolbar. The app computes 161 samples with mpmath zeta or dirichlet and converts the results to floats for plotting. The graph is illustrative. Sampled minima do not certify zeros or their multiplicity.
+
+![Critical line view](docs/critical-line.png)
+![Source lookup in the desktop app](docs/sources.png)
+
+Cancel discards pending results and stops scheduling subsequent Lean checks in a batch. A running service request or installation can finish in the worker before the next job starts. It may still incur costs. Sage runs have a 60-second timeout and 64 KiB output cap.
+
+### Reproduce the release checks
+
+- Linux desktop or Xvfb with Python 3.12, Tk, SymPy 1.14, Matplotlib 3.10 and mpmath 1.3. Run `xvfb-run -a -s "-screen 0 1440x1000x24" python desktop_check.py` in a clean working directory containing the scripts. It writes two PNGs.
+- Run `python live_checks.py LMFDB` to check 11.a1. For providers, run e.g. `python live_checks.py Ollama --model <installed-model>`. OpenAI and Anthropic use OPENAI_API_KEY and ANTHROPIC_API_KEY. Custom API requires --endpoint and optionally SOLVER_CUSTOM_API_KEY. Each provider run sends one fixed prompt and may incur charges. No credentials are stored by the script.
+- The offline tests use simulated provider responses and timeouts. Passing them does not establish access to any hosted model.

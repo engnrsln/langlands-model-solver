@@ -1,3 +1,4 @@
+import exploration
 import lean_setup
 import step_checks
 from lean_claims import theorem
@@ -9,7 +10,7 @@ import urllib.error
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import os
-import subprocess
+from process_limits import run_sage as bounded_sage
 from datetime import datetime
 import re
 from concurrent.futures import ThreadPoolExecutor
@@ -120,6 +121,14 @@ class LanglandsModelGUI:
         for i, (text, cmd, color) in enumerate(buttons2):
             tk.Button((btn_frame2 if i < 8 else extra), text=text, command=cmd, bg=color, fg="white", font=("Arial", 8)).pack(side=tk.LEFT, padx=2)
 
+        tools = tk.Frame(self.root, bg=self.bg)
+        tools.pack(fill=tk.X, padx=12, pady=3)
+        for label, action in [("L-functions", lambda: exploration.explorer(self.root)),
+                              ("Typeset Formula", self.typeset)]:
+            tk.Button(tools, text=label, command=action, bg="#19576a", fg="white").pack(side=tk.LEFT, padx=2)
+        self.cancel_button = tk.Button(tools, text="Cancel", state="disabled", command=self.cancel_job)
+        self.cancel_button.pack(side=tk.RIGHT)
+
         self.text = scrolledtext.ScrolledText(self.root, wrap=tk.WORD, font=("Consolas", 11), bg=self.bg, fg=self.fg)
         self.text.pack(padx=15, pady=8, fill=tk.BOTH, expand=True)
 
@@ -141,24 +150,55 @@ class LanglandsModelGUI:
         self.text.config(state=tk.DISABLED)
 
 
-    def background(self, work, done):
+    def typeset(self):
+        from matplotlib.figure import Figure
+        from solver_core import formula_tex
+        default = next((s["formula"] for s in self.steps if s["formula"]), "2*n^((k-1)/2)")
+        source = simpledialog.askstring("Typeset Formula", "Expression in n, k, epsilon", initialvalue=default)
+        if not source:
+            return
+        try:
+            latex = formula_tex(source)
+            fig = Figure(figsize=(8, 2))
+            fig.text(.5, .5, "$" + latex + "$", ha="center", va="center", fontsize=18, usetex=False)
+            window = tk.Toplevel(self.root)
+            window.title("Formula preview")
+            canvas = FigureCanvasTkAgg(fig, master=window)
+            canvas.draw()
+            canvas.get_tk_widget().pack(fill="both", expand=True)
+        except (ValueError, SyntaxError, TypeError) as exc:
+            messagebox.showerror("Unsupported formula", str(exc))
+
+    def cancel_job(self):
+        if self.busy:
+            self.cancelled.set()
+            self.set_status("Cancelled. Active requests may finish in the background.")
+
+    def background(self, work, done, cancel_event=None):
         if self.busy:
             return
+        from threading import Event
         self.busy = True
+        self.cancelled = cancelled = cancel_event or Event()
         buttons = [w for f in self.root.winfo_children() for w in f.winfo_children()
-                   if isinstance(w, tk.Button)]
+                   if isinstance(w, tk.Button) and w is not self.cancel_button]
+        self.cancel_button.config(state="normal")
         for button in buttons:
             button.config(state="disabled")
         self.set_status("Working…")
         future = self.pool.submit(work)
 
         def poll():
-            if not future.done():
+            if not future.done() and not cancelled.is_set():
                 self.root.after(80, poll)
                 return
             self.busy = False
             for button in buttons:
                 button.config(state="normal")
+            self.cancel_button.config(state="disabled")
+            if cancelled.is_set():
+                future.cancel()
+                return
             self.set_status("Ready")
             try:
                 done(future.result())
@@ -177,12 +217,15 @@ class LanglandsModelGUI:
         updates = queue.SimpleQueue()
 
         def refresh():
+            if job is not self.cancelled or job.is_set():
+                return
             while not updates.empty():
                 self.set_status(updates.get())
             if self.busy:
                 self.root.after(250, refresh)
 
         self.background(lambda: lean_setup.setup(updates.put), self.set_text)
+        job = self.cancelled
         refresh()
 
     def check_nat(self):
@@ -281,7 +324,10 @@ class LanglandsModelGUI:
             self.set_status(f"Lean: {count} unconditional, {conditional} conditional, "
                             f"{sum(bool(c) for c in claims)} claims total.")
 
-        self.background(lambda: step_checks.check_all(claims), finish)
+        # Capture this batch's event even if a later job replaces it.
+        from threading import Event
+        batch = Event()
+        self.background(lambda: step_checks.check_all(claims, cancelled=batch), finish, cancel_event=batch)
         self.set_status("Checking step claims with local Lean…")
 
     def report(self, include_review=True):
@@ -475,11 +521,7 @@ Do not infer proof from examples. Identify assumptions and failed computations.
         if not messagebox.askyesno("Local execution", "Sage can access your files. Run this trusted code?\n" + code):
             return
 
-        def run():
-            result = subprocess.run(["sage", "-c", code], capture_output=True, text=True, timeout=60)
-            return f"Sage exit {result.returncode}\n{result.stdout}\n{result.stderr}"
-
-        self.background(run, self.set_text)
+        self.background(lambda: bounded_sage(code), self.set_text)
 
     def run_sage(self):
         code = simpledialog.askstring("SageMath", "Enter Sage code:", initialvalue="EllipticCurve('11a1').rank()")
@@ -663,6 +705,8 @@ Do not infer proof from examples. Identify assumptions and failed computations.
             if not all(isinstance(v, str) for v in (problem, conclusion, loop, origin)):
                 raise ValueError("Invalid fields")
             n, k, eps = data.get("params", [100, 2, 0.01])
+            if type(n) is not int or type(k) is not int or type(eps) not in (float, int):
+                raise ValueError("Invalid parameter types")
             calculate("1", n, k, eps)
             claim = data.get("lean_claim", "")
             if claim != "":
@@ -673,7 +717,7 @@ Do not infer proof from examples. Identify assumptions and failed computations.
                     (not isinstance(request, list) or len(request) != 4)):
                 raise ValueError("Invalid check or review")
             result = search(*request) if request is not None else ""
-        except (ValueError, TypeError, KeyError, AttributeError, OSError) as exc:
+        except (ValueError, TypeError, KeyError, AttributeError, OSError, RecursionError, OverflowError) as exc:
             return messagebox.showerror("Invalid session", str(exc))
         self.evidence = {}
         self.problem_text, self.steps, self.history = problem, steps, history

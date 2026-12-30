@@ -21,6 +21,23 @@ SYMBOLS = dict(zip(("n", "k", "epsilon"), sp.symbols("n k epsilon", positive=Tru
 def calculate(source, n=100, k=2, epsilon=0.01):
     if not (1 <= n <= 10**6 and 1 <= k <= 100 and 0 < epsilon <= 1):
         raise ValueError("Example parameters outside supported range")
+    expr = _expression(source)
+    values = dict(zip(SYMBOLS.values(), map(float, (n, k, epsilon))))
+    for power in expr.atoms(sp.Pow):
+        exponent = power.exp.evalf(subs=values)
+        if exponent.is_real is not True or abs(exponent) > 1000:
+            raise ValueError("Invalid or excessive exponent")
+    result = expr.evalf(subs=values)
+    if result.is_finite is not True or result.is_real is not True:
+        raise ValueError("No finite real result")
+    return f"{expr}\nExample (n={n}, k={k}, ε={epsilon}): {result}"
+
+
+def formula_tex(source):
+    return sp.latex(_expression(source))
+
+
+def _expression(source):
     source = source.strip().replace("ε", "epsilon").replace("^", "**")
     source = source.replace("{", "(").replace("}", ")")
     if len(source) > 160 or not re.fullmatch(r"[a-z0-9. +*/()\-]+", source):
@@ -55,16 +72,7 @@ def calculate(source, n=100, k=2, epsilon=0.01):
                 return sp.Mul(a, sp.Pow(b, -1, evaluate=False), evaluate=False)
         raise ValueError("Use n, k, epsilon, numbers and + - * / ^ only")
 
-    expr = build(tree.body)
-    values = dict(zip(SYMBOLS.values(), map(float, (n, k, epsilon))))
-    for power in expr.atoms(sp.Pow):
-        exponent = power.exp.evalf(subs=values)
-        if exponent.is_real is not True or abs(exponent) > 1000:
-            raise ValueError("Invalid or excessive exponent")
-    result = expr.evalf(subs=values)
-    if result.is_finite is not True or result.is_real is not True:
-        raise ValueError("No finite real result")
-    return f"{expr}\nExample (n={n}, k={k}, ε={epsilon}): {result}"
+    return build(tree.body)
 
 
 def parse_report(raw):
