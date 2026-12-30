@@ -37,7 +37,6 @@ class LanglandsModelGUI:
         self.build_ui()
 
     def build_ui(self):
-        # Settings
         settings = tk.LabelFrame(self.root, text="Model & API Settings", bg="#f7f7f7", font=("Arial", 10, "bold"))
         settings.pack(fill=tk.X, padx=12, pady=6)
 
@@ -58,7 +57,6 @@ class LanglandsModelGUI:
 
         tk.Button(settings, text="Test Connection", command=self.test_connection, bg="#1976D2", fg="white").grid(row=0, column=4, padx=6, pady=4)
 
-        # Buttons
         btn_frame = tk.Frame(self.root, bg="#f7f7f7")
         btn_frame.pack(fill=tk.X, padx=12, pady=4)
 
@@ -68,6 +66,7 @@ class LanglandsModelGUI:
             ("Auto Process Formulas", self.auto_process_formulas, "#5E35B1"),
             ("Process Formula", self.process_formula, "#6A1B9A"),
             ("Visualize Bound", self.visualize_ramanujan, "#00838F"),
+            ("LMFDB Query", self.query_lmfdb, "#00695C"),
             ("Save Session", self.save_session, "#388E3C"),
             ("Load Session", self.load_session, "#2E7D32"),
             ("Generate Result", self.generate_result, "#F57C00"),
@@ -82,8 +81,8 @@ class LanglandsModelGUI:
 
         self.set_text("Langlands Solver Pro\n\n"
                       "Fixed framework always enforced.\n"
-                      "New features: Auto formula processing, Save/Load, Ramanujan bound visualization.\n\n"
-                      "For full computations use SageMath or LMFDB externally.")
+                      "Features: Auto formula processing, Save/Load, Ramanujan visualization, LMFDB queries.\n\n"
+                      "For full computations use SageMath externally.")
 
     def set_text(self, content):
         self.text.config(state=tk.NORMAL)
@@ -144,6 +143,34 @@ class LanglandsModelGUI:
             with urllib.request.urlopen(req, timeout=90) as resp:
                 result = json.loads(resp.read().decode())
                 return result.get("response") or result.get("text") or str(result)
+
+    def query_lmfdb(self):
+        label = simpledialog.askstring("LMFDB", "Elliptic curve label (e.g. 11a1 or 37a1):", initialvalue="11a1")
+        if not label:
+            return
+        try:
+            # LMFDB public API for elliptic curves
+            url = f"https://www.lmfdb.org/api/ec_curvedata/?lmfdb_label={label}&_format=json"
+            req = urllib.request.Request(url)
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = json.loads(resp.read().decode())
+            if not data or not isinstance(data, list) or len(data) == 0:
+                self.set_text(f"No data found for {label}\nTry labels like 11a1, 37a1, 389a1")
+                return
+            curve = data[0]
+            text = f"=== LMFDB Elliptic Curve: {label} ===\n\n"
+            text += f"Conductor: {curve.get('conductor', 'N/A')}\n"
+            text += f"Rank: {curve.get('rank', 'N/A')}\n"
+            text += f"Analytic Rank: {curve.get('analytic_rank', 'N/A')}\n"
+            text += f"Torsion: {curve.get('torsion', 'N/A')}\n"
+            text += f"j-invariant: {curve.get('jinv', 'N/A')}\n"
+            text += f"LMFDB Label: {curve.get('lmfdb_label', label)}\n\n"
+            text += "This data comes from the L-functions and Modular Forms Database.\n"
+            text += "It can be used to study the modularity and L-function of the curve.\n"
+            text += "For deeper analysis (Hecke eigenvalues, L-function zeros), use SageMath."
+            self.set_text(text)
+        except Exception as e:
+            messagebox.showerror("LMFDB Error", f"Could not query LMFDB:\n{e}\n\nTry a simple label like 11a1")
 
     def edit_problem(self):
         new = simpledialog.askstring("Problem", "Write your problem:", initialvalue=self.problem_text)
