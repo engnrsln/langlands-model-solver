@@ -72,11 +72,11 @@ The managed environment lives in `~/.langlands-solver/lean-4.24.0`. It does not 
 
 After setup, **Lean 4** checks the supplied claim over integers or rationals. Without managed setup the system Lean fallback accepts only small natural sums or products with spaces, e.g. `2 * 3 = 6`. Neither path processes arbitrary model code or validates the entire analysis.
 
-**Türkçe:** Git kuruluysa **Setup Lean** düğmesiyle kurulumu başlatın. Kurulum tamamlanınca **Lean 4** düğmesiyle `2 * 3 = 6` eşitliğini deneyin. Önceki sürümden geçiyorsanız Linarith modülü için **Setup Lean** düğmesine tekrar basın.
+**Türkçe:** Git kuruluysa **Setup Lean** düğmesiyle kurulumu başlatın. Kurulum tamamlanınca **Lean 4** düğmesiyle `2 * 3 = 6` eşitliğini deneyin. Önceki sürümden geçiyorsanız sayı teorisi modülleri için **Setup Lean** düğmesine tekrar basın.
 
 ### Integer and rational comparisons and polynomial identities
 
-Run **Setup Lean** once more when upgrading from any release without Linarith. This reuses the managed project. Select **Lean 4** and try:
+Run **Setup Lean** once more when upgrading from any release without the number theory modules. This reuses the managed project. Select **Lean 4** and try:
 
 | Input | Scope | Expected outcome |
 | --- | --- | --- |
@@ -139,3 +139,17 @@ The expected results are **Verified** and **Proof failed**. Each check applies o
 - The verifier accepts the restricted syntax above. It never runs model-supplied Lean code. When the claim is empty, it can use a comparison in the formula field. Free text is excluded.
 - Identical claims run once per batch. The limits are 30 seconds per check and 90 seconds per batch. Reports distinguish unsupported syntax, missing setup, timeout, skipped claims and failed checks.
 - Export MD includes local evidence. Loading a session or editing steps discards prior local step results. Use Verify Steps to check again. No provider request is made by that button.
+
+### Natural-number claims
+
+Re-run Setup Lean to fetch Mathlib.Tactic.NormNum.Prime and ModEq. Try these templates in Lean 4 or a JSON claim. The model cannot supply proof code. Arguments are natural literals from 0 to 9999, except for the indicated universal template. Divisors and moduli must be positive.
+
+| Input | Meaning |
+| --- | --- |
+| `prime(97)` | 97 is prime |
+| `divides(3,12)` | 3 divides 12 |
+| `divides(3,12*n)` | 3 divides 12n for every natural n |
+| `congruent(17,2,5)` | 17 and 2 agree modulo 5 |
+| `remainder(17,5,2)` | 17 divided by 5 has remainder 2 |
+
+Each successful managed check contains the Lean input, toolchain, pinned Mathlib revision, assumptions and axiom listing. Re-run the generated file inside the managed project with `lake env lean Claim.lean` using its private Elan environment. Proof checks use a separate process with time and heartbeat limits. This is not a general sandbox for arbitrary Lean programs.

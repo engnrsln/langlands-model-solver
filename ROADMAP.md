@@ -30,8 +30,8 @@
 
 The release goal is a reproducible Langlands exploration workflow. A reader must be able to trace sources, inspect hypotheses, reproduce numerical examples and rerun each supported formal check. Open conjectures and uncontrolled model prose remain unverified.
 
-1. [ ] Number theory. Check small natural primality, divisibility, congruence, remainders and general divisibility identities. Test true, false and malformed inputs in Lean.
-2. [ ] Evidence. Include the theorem, assumptions, axiom list, toolchain, Mathlib revision and reproducible command in the evidence. Check in a separate bounded process. Reject incomplete proofs.
+1. [x] Number theory. Check small natural primality, divisibility, congruence, remainders and general divisibility identities. Test true, false and malformed inputs in Lean.
+2. [x] Evidence. Include the theorem, assumptions, axiom list, toolchain, Mathlib revision and reproducible command in the evidence. Check in a separate bounded process. Reject incomplete proofs.
 3. [ ] Source indexing. Add a Lean environment exporter for declarations, types, dependencies, axioms and source locations. Test on a controlled fixture before using a reviewed gln checkout. Keep unbuilt statements clearly marked.
 4. [ ] Retrieval. Link relevant definitions to reports and prompts, measure ranking, include negative queries and obtain independent relevance labels.
 5. [ ] Evaluation. Publish a runnable fixture suite reporting JSON validity, unsupported proof claims and citation quality independently. Keep offline results distinct from live model scores.

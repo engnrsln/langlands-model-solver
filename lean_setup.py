@@ -93,11 +93,12 @@ def math_check(claim, *, timeout=120):
     scope = ", ".join(f"{v} {sign} 0" for v, sign in conditions.items()) or "none"
     return (f"## Lean 4.24.0 + Mathlib checked only: `{claim.strip()}`\n\n"
             f"Domain: {domain(claim)}. Assumptions: {scope}\n\n"
+            f"Replay: save the Lean block as Claim.lean and run `lake env lean Claim.lean` inside the managed project.\n\n"
             f"Mathlib revision: {REVISION}\n\n```lean\n{source}```\n\n{audit}")
 
 
-MODULES = ("Mathlib.Tactic.NormNum", "Mathlib.Tactic.Ring.Basic", "Mathlib.Tactic.FieldSimp", "Mathlib.Tactic.Linarith")
-STAMP = REVISION + ":linarith"
+MODULES = ("Mathlib.Tactic.NormNum", "Mathlib.Tactic.Ring.Basic", "Mathlib.Tactic.FieldSimp", "Mathlib.Tactic.Linarith", "Mathlib.Tactic.NormNum.Prime", "Mathlib.Tactic.NormNum.ModEq")
+STAMP = REVISION + ":number-theory"
 
 
 def ready():

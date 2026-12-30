@@ -187,7 +187,7 @@ class LanglandsModelGUI:
 
     def check_nat(self):
         managed = lean_setup.ready()
-        help_text = ("Use n, x, y. Examples: x^2 >= 0 or n > 0 => 1/n > 0."
+        help_text = ("Examples: prime(97), divides(3,12*n), congruent(17,2,5), x^2 >= 0"
                      if managed else "Use Setup Lean for polynomials. System Lean accepts e.g. 2 * 3 = 6.")
         example = "(x+y)^2 = x^2 + 2*x*y + y^2" if managed else "2 * 3 = 6"
         claim = simpledialog.askstring("Lean 4", help_text, initialvalue=self.lean_claim or example)
@@ -529,7 +529,7 @@ Do not infer proof from examples. Identify assumptions and failed computations.
             "Return only JSON with 1-20 steps. Give reasons and assumptions in content.",
             "status must be one of " + ", ".join(STATUSES),
             "Formula is empty or arithmetic using n,k,epsilon,+,-,*,/,^ and parentheses.",
-            "Use claim only for a relevant numeric comparison, polynomial identity or inequality in n,x,y. "
+            "Use claim for prime(97), divides(3,12), divides(3,12*n), congruent(17,2,5) or remainder(17,5,2) with natural literals 0-9999, or a relevant numeric comparison, polynomial identity or inequality in n,x,y. "
             "Division or decimal literals select rational arithmetic, otherwise use integers. "
             "Use + - * / ^, parentheses and one =, !=, <, >, <= or >=. Sign conditions may precede inequalities, e.g. x >= 0, y > 0 => x+y > 0. "
             "Divide by nonzero literals or variables explicitly assumed nonzero in the problem. "

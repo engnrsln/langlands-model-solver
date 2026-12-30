@@ -2,12 +2,15 @@
 import ast
 from fractions import Fraction
 import re
+from natural_claims import natural, proof
 
 RELATIONS = {"=": "=", "==": "=", "!=": "≠", "<": "<", ">": ">", "<=": "≤", ">=": "≥"}
 OPS = {ast.Add: "+", ast.Sub: "-", ast.Mult: "*", ast.Div: "/"}
 
 
 def domain(claim):
+    if natural(claim):
+        return "Nat"
     return "Rat" if "/" in claim or "." in claim else "Int"
 
 
@@ -43,6 +46,9 @@ def split_claim(claim):
 
 def theorem(claim):
     assumptions, claim = split_claim(claim)
+    parsed = natural(claim)
+    if parsed and not assumptions:
+        return proof(parsed)
     denominators = set()
     if not re.fullmatch(r"[0-9nxy +*/.()^<>=!-]+", claim):
         raise ValueError("Use numbers, n, x, y and + - * / ^ with one comparison")

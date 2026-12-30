@@ -16,7 +16,7 @@ class Evidence:
 def extract(step):
     claim = step.get("claim", "").strip()
     formula = step["formula"].strip()
-    if not claim and any(sign in formula for sign in "<>="):
+    if not claim and (any(sign in formula for sign in "<>=") or formula.startswith(("prime(", "divides(", "congruent(", "remainder("))):
         claim = formula
     return claim
 
