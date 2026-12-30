@@ -15,8 +15,9 @@ class LanglandsModelGUI:
     def __init__(self, root):
         self.root = root
         self.root.title("Langlands Solver Pro")
-        self.root.geometry("1150x860")
-        self.root.configure(bg="#f7f7f7")
+        self.root.geometry("1200x880")
+        self.dark_mode = False
+        self.apply_theme()
 
         self.core_logic = {
             "galois_to_automorphic": "Geometric Galois representation → Automorphic form",
@@ -37,35 +38,66 @@ class LanglandsModelGUI:
 
         self.build_ui()
 
+    def apply_theme(self):
+        if self.dark_mode:
+            self.bg = "#1e1e1e"
+            self.fg = "#e0e0e0"
+            self.btn_bg = "#333333"
+        else:
+            self.bg = "#f7f7f7"
+            self.fg = "#000000"
+            self.btn_bg = "#ffffff"
+        self.root.configure(bg=self.bg)
+
+    def toggle_dark(self):
+        self.dark_mode = not self.dark_mode
+        self.apply_theme()
+        # Rebuild is heavy; just update main widgets
+        for widget in self.root.winfo_children():
+            try:
+                widget.configure(bg=self.bg)
+            except:
+                pass
+        self.text.configure(bg=self.bg, fg=self.fg, insertbackground=self.fg)
+        self.set_text(self.text.get("1.0", tk.END))
+
     def build_ui(self):
-        settings = tk.LabelFrame(self.root, text="Model & API Settings", bg="#f7f7f7", font=("Arial", 10, "bold"))
+        settings = tk.LabelFrame(self.root, text="Model & API Settings", bg=self.bg, fg=self.fg, font=("Arial", 10, "bold"))
         settings.pack(fill=tk.X, padx=12, pady=6)
 
-        tk.Label(settings, text="Provider:", bg="#f7f7f7").grid(row=0, column=0, padx=6, pady=4, sticky="w")
+        tk.Label(settings, text="Provider:", bg=self.bg, fg=self.fg).grid(row=0, column=0, padx=6, pady=4, sticky="w")
         provider = ttk.Combobox(settings, textvariable=self.selected_model,
                                 values=["OpenAI", "Anthropic", "Ollama", "Custom API"], state="readonly", width=16)
         provider.grid(row=0, column=1, padx=6, pady=4)
         provider.bind("<<ComboboxSelected>>", lambda e: self.update_model_hint())
 
-        tk.Label(settings, text="Model:", bg="#f7f7f7").grid(row=0, column=2, padx=6, pady=4, sticky="w")
+        tk.Label(settings, text="Model:", bg=self.bg, fg=self.fg).grid(row=0, column=2, padx=6, pady=4, sticky="w")
         tk.Entry(settings, textvariable=self.model_name, width=20).grid(row=0, column=3, padx=6, pady=4)
 
-        tk.Label(settings, text="API Key:", bg="#f7f7f7").grid(row=1, column=0, padx=6, pady=4, sticky="w")
+        tk.Label(settings, text="API Key:", bg=self.bg, fg=self.fg).grid(row=1, column=0, padx=6, pady=4, sticky="w")
         tk.Entry(settings, textvariable=self.api_key, width=38, show="*").grid(row=1, column=1, columnspan=2, padx=6, pady=4, sticky="w")
 
-        tk.Label(settings, text="Endpoint:", bg="#f7f7f7").grid(row=1, column=3, padx=6, pady=4, sticky="w")
+        tk.Label(settings, text="Endpoint:", bg=self.bg, fg=self.fg).grid(row=1, column=3, padx=6, pady=4, sticky="w")
         tk.Entry(settings, textvariable=self.custom_endpoint, width=32).grid(row=1, column=4, padx=6, pady=4)
 
         tk.Button(settings, text="Test Connection", command=self.test_connection, bg="#1976D2", fg="white").grid(row=0, column=4, padx=6, pady=4)
+        tk.Button(settings, text="Dark Mode", command=self.toggle_dark, bg="#424242", fg="white").grid(row=0, column=5, padx=6, pady=4)
 
-        btn_frame = tk.Frame(self.root, bg="#f7f7f7")
-        btn_frame.pack(fill=tk.X, padx=12, pady=4)
+        # Two rows of buttons for better layout
+        btn_frame1 = tk.Frame(self.root, bg=self.bg)
+        btn_frame1.pack(fill=tk.X, padx=12, pady=2)
+        btn_frame2 = tk.Frame(self.root, bg=self.bg)
+        btn_frame2.pack(fill=tk.X, padx=12, pady=2)
 
-        buttons = [
+        buttons1 = [
             ("Edit Problem", self.edit_problem, "#0288D1"),
             ("Analyze", self.analyze_with_model, "#7B1FA2"),
             ("Formula Loop", self.formula_calculation_loop, "#6A1B9A"),
             ("Compare Models", self.compare_models, "#4A148C"),
+            ("Edit Steps", self.edit_steps, "#00897B"),
+            ("View History", self.view_history, "#5D4037"),
+        ]
+        buttons2 = [
             ("Auto Process", self.auto_process_formulas, "#5E35B1"),
             ("Process Formula", self.process_formula, "#4527A0"),
             ("Visualize Bound", self.visualize_ramanujan, "#00838F"),
@@ -78,16 +110,17 @@ class LanglandsModelGUI:
             ("Show Logic", self.show_core_logic, "#EF6C00"),
         ]
 
-        for text, cmd, color in buttons:
-            tk.Button(btn_frame, text=text, command=cmd, bg=color, fg="white", font=("Arial", 8)).pack(side=tk.LEFT, padx=2)
+        for text, cmd, color in buttons1:
+            tk.Button(btn_frame1, text=text, command=cmd, bg=color, fg="white", font=("Arial", 8)).pack(side=tk.LEFT, padx=2)
+        for text, cmd, color in buttons2:
+            tk.Button(btn_frame2, text=text, command=cmd, bg=color, fg="white", font=("Arial", 8)).pack(side=tk.LEFT, padx=2)
 
-        self.text = scrolledtext.ScrolledText(self.root, wrap=tk.WORD, font=("Consolas", 11))
+        self.text = scrolledtext.ScrolledText(self.root, wrap=tk.WORD, font=("Consolas", 11), bg=self.bg, fg=self.fg)
         self.text.pack(padx=15, pady=8, fill=tk.BOTH, expand=True)
 
         self.set_text("Langlands Solver Pro\n\n"
                       "Fixed Langlands framework always enforced.\n"
-                      "New: Formula → Calculation → Reinterpretation Loop\n"
-                      "Sage Templates + Model Comparison + LMFDB\n\n"
+                      "Features: Formula Loop • Dark Mode • Step Editor • History • LMFDB • Sage Templates\n\n"
                       "SageMath optional (must be in PATH).")
 
     def set_text(self, content):
@@ -95,6 +128,41 @@ class LanglandsModelGUI:
         self.text.delete("1.0", tk.END)
         self.text.insert(tk.END, content)
         self.text.config(state=tk.DISABLED)
+
+    def edit_steps(self):
+        if not self.steps:
+            messagebox.showinfo("Info", "No steps yet. Run Analyze first.")
+            return
+        win = tk.Toplevel(self.root)
+        win.title("Edit Steps")
+        win.geometry("700x500")
+        text = scrolledtext.ScrolledText(win, wrap=tk.WORD, font=("Consolas", 10))
+        text.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        content = ""
+        for i, s in enumerate(self.steps):
+            content += f"STEP {i+1}: {s.get('title','')}\nExplanation: {s.get('content','')}\nFormula: {s.get('formula','')}\n\n"
+        text.insert("1.0", content)
+
+        def save_steps():
+            raw = text.get("1.0", tk.END)
+            self.parse_steps(raw)
+            messagebox.showinfo("Saved", "Steps updated.")
+            win.destroy()
+
+        tk.Button(win, text="Save Steps", command=save_steps, bg="#388E3C", fg="white").pack(pady=5)
+
+    def view_history(self):
+        if not self.history:
+            messagebox.showinfo("Info", "No history yet.")
+            return
+        win = tk.Toplevel(self.root)
+        win.title("History")
+        win.geometry("800x600")
+        text = scrolledtext.ScrolledText(win, wrap=tk.WORD, font=("Consolas", 10))
+        text.pack(fill=tk.BOTH, expand=True)
+        for i, h in enumerate(reversed(self.history[-20:])):
+            text.insert(tk.END, f"=== {h['time']} ===\nProblem: {h['problem'][:200]}...\n\n{h['reply'][:500]}...\n\n")
+        text.config(state=tk.DISABLED)
 
     def update_model_hint(self):
         provider = self.selected_model.get()
@@ -265,23 +333,25 @@ CONCLUSION: ...
 """
 
     def query_lmfdb(self):
-        label = simpledialog.askstring("LMFDB", "Elliptic curve label (e.g. 11a1):", initialvalue="11a1")
-        if not label:
+        label = simpledialog.askstring("LMFDB", "Elliptic curve label (e.g. 11a1) or leave empty for rank=1 search:", initialvalue="11a1")
+        if label is None:
             return
         try:
-            url = f"https://www.lmfdb.org/api/ec_curvedata/?lmfdb_label={label}&_format=json"
+            if not label.strip():
+                url = "https://www.lmfdb.org/api/ec_curvedata/?rank=i1&_format=json&_limit=5"
+            else:
+                url = f"https://www.lmfdb.org/api/ec_curvedata/?lmfdb_label={label}&_format=json"
             req = urllib.request.Request(url)
             with urllib.request.urlopen(req, timeout=30) as resp:
                 data = json.loads(resp.read().decode())
             if not data or not isinstance(data, list) or len(data) == 0:
-                self.set_text(f"No data found for {label}\nTry 11a1, 37a1, 389a1")
+                self.set_text(f"No data found.\nTry 11a1, 37a1 or leave empty for rank=1 examples.")
                 return
-            curve = data[0]
-            text = f"=== LMFDB: {label} ===\n\n"
-            text += f"Conductor: {curve.get('conductor', 'N/A')}\n"
-            text += f"Rank: {curve.get('rank', 'N/A')}\n"
-            text += f"Analytic Rank: {curve.get('analytic_rank', 'N/A')}\n"
-            text += f"j-invariant: {curve.get('jinv', 'N/A')}\n"
+            text = "=== LMFDB RESULTS ===\n\n"
+            for curve in data[:5]:
+                text += f"Label: {curve.get('lmfdb_label', 'N/A')}\n"
+                text += f"Conductor: {curve.get('conductor', 'N/A')} | Rank: {curve.get('rank', 'N/A')}\n"
+                text += f"Analytic Rank: {curve.get('analytic_rank', 'N/A')}\n\n"
             self.set_text(text)
         except Exception as e:
             messagebox.showerror("LMFDB Error", str(e))
@@ -381,13 +451,14 @@ CONCLUSION: ...
         self.steps = []
         current = {}
         for line in reply.splitlines():
+            line = line.strip()
             if line.startswith("STEP"):
                 if current: self.steps.append(current)
-                current = {"title": line.strip(), "content": "", "formula": ""}
+                current = {"title": line, "content": "", "formula": ""}
             elif line.startswith("Explanation:"):
-                current["content"] = line.split(":", 1)[1].strip()
+                current["content"] = line.split(":", 1)[1].strip() if ":" in line else ""
             elif line.startswith("Formula:"):
-                current["formula"] = line.split(":", 1)[1].strip()
+                current["formula"] = line.split(":", 1)[1].strip() if ":" in line else ""
         if current: self.steps.append(current)
 
     def generate_result(self):
