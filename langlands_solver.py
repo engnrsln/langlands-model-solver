@@ -8,6 +8,7 @@ from sympy import symbols, simplify, N, parse_expr
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import os
+import subprocess
 from datetime import datetime
 
 class LanglandsModelGUI:
@@ -63,10 +64,12 @@ class LanglandsModelGUI:
         buttons = [
             ("Edit Problem", self.edit_problem, "#0288D1"),
             ("Analyze", self.analyze_with_model, "#7B1FA2"),
+            ("Compare Models", self.compare_models, "#4A148C"),
             ("Auto Process Formulas", self.auto_process_formulas, "#5E35B1"),
             ("Process Formula", self.process_formula, "#6A1B9A"),
             ("Visualize Bound", self.visualize_ramanujan, "#00838F"),
             ("LMFDB Query", self.query_lmfdb, "#00695C"),
+            ("Run Sage", self.run_sage, "#1B5E20"),
             ("Save Session", self.save_session, "#388E3C"),
             ("Load Session", self.load_session, "#2E7D32"),
             ("Generate Result", self.generate_result, "#F57C00"),
@@ -74,15 +77,15 @@ class LanglandsModelGUI:
         ]
 
         for text, cmd, color in buttons:
-            tk.Button(btn_frame, text=text, command=cmd, bg=color, fg="white", font=("Arial", 9)).pack(side=tk.LEFT, padx=3)
+            tk.Button(btn_frame, text=text, command=cmd, bg=color, fg="white", font=("Arial", 9)).pack(side=tk.LEFT, padx=2)
 
         self.text = scrolledtext.ScrolledText(self.root, wrap=tk.WORD, font=("Consolas", 11))
         self.text.pack(padx=15, pady=8, fill=tk.BOTH, expand=True)
 
         self.set_text("Langlands Solver Pro\n\n"
                       "Fixed framework always enforced.\n"
-                      "Features: Auto formula processing, Save/Load, Ramanujan visualization, LMFDB queries.\n\n"
-                      "For full computations use SageMath externally.")
+                      "Features: Model comparison, SageMath runner, LMFDB, SymPy, visualization.\n\n"
+                      "SageMath must be installed and in PATH for the Run Sage button.")
 
     def set_text(self, content):
         self.text.config(state=tk.NORMAL)
@@ -144,47 +147,31 @@ class LanglandsModelGUI:
                 result = json.loads(resp.read().decode())
                 return result.get("response") or result.get("text") or str(result)
 
-    def query_lmfdb(self):
-        label = simpledialog.askstring("LMFDB", "Elliptic curve label (e.g. 11a1 or 37a1):", initialvalue="11a1")
-        if not label:
-            return
-        try:
-            # LMFDB public API for elliptic curves
-            url = f"https://www.lmfdb.org/api/ec_curvedata/?lmfdb_label={label}&_format=json"
-            req = urllib.request.Request(url)
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                data = json.loads(resp.read().decode())
-            if not data or not isinstance(data, list) or len(data) == 0:
-                self.set_text(f"No data found for {label}\nTry labels like 11a1, 37a1, 389a1")
-                return
-            curve = data[0]
-            text = f"=== LMFDB Elliptic Curve: {label} ===\n\n"
-            text += f"Conductor: {curve.get('conductor', 'N/A')}\n"
-            text += f"Rank: {curve.get('rank', 'N/A')}\n"
-            text += f"Analytic Rank: {curve.get('analytic_rank', 'N/A')}\n"
-            text += f"Torsion: {curve.get('torsion', 'N/A')}\n"
-            text += f"j-invariant: {curve.get('jinv', 'N/A')}\n"
-            text += f"LMFDB Label: {curve.get('lmfdb_label', label)}\n\n"
-            text += "This data comes from the L-functions and Modular Forms Database.\n"
-            text += "It can be used to study the modularity and L-function of the curve.\n"
-            text += "For deeper analysis (Hecke eigenvalues, L-function zeros), use SageMath."
-            self.set_text(text)
-        except Exception as e:
-            messagebox.showerror("LMFDB Error", f"Could not query LMFDB:\n{e}\n\nTry a simple label like 11a1")
-
-    def edit_problem(self):
-        new = simpledialog.askstring("Problem", "Write your problem:", initialvalue=self.problem_text)
-        if new is not None:
-            self.problem_text = new
-            self.set_text("Problem:\n\n" + self.problem_text)
-
-    def analyze_with_model(self):
+    def compare_models(self):
         if not self.problem_text.strip():
             messagebox.showwarning("Warning", "Write a problem first.")
             return
+        second = simpledialog.askstring("Compare", "Second model name (e.g. gpt-4o-mini or claude-3-5-sonnet):")
+        if not second:
+            return
+        original = self.model_name.get()
+        try:
+            self.set_text("Comparing models...")
+            self.root.update()
+            self.model_name.set(original)
+            reply1 = self.call_model(self._get_prompt())
+            self.model_name.set(second)
+            reply2 = self.call_model(self._get_prompt())
+            self.model_name.set(original)
+            text = f"=== MODEL COMPARISON ===\n\n--- {original} ---\n{reply1}\n\n--- {second} ---\n{reply2}"
+            self.set_text(text)
+        except Exception as e:
+            self.model_name.set(original)
+            messagebox.showerror("Error", str(e))
 
+    def _get_prompt(self):
         logic_text = "\n".join(f"- {v}" for v in self.core_logic.values())
-        prompt = f"""Analyze strictly within the Langlands framework below. Do not go outside it.
+        return f"""Analyze strictly within the Langlands framework below. Do not go outside it.
 
 {logic_text}
 
@@ -206,10 +193,59 @@ Formula: ...
 
 CONCLUSION: ...
 """
+
+    def run_sage(self):
+        code = simpledialog.askstring("SageMath", "Enter Sage code (e.g. EllipticCurve('11a1').rank()):", initialvalue="EllipticCurve('11a1').rank()")
+        if not code:
+            return
+        try:
+            result = subprocess.run(["sage", "-c", code], capture_output=True, text=True, timeout=60)
+            output = result.stdout or result.stderr
+            self.set_text(f"=== SAGE OUTPUT ===\n\n{output}\n\n(If this failed, make sure 'sage' is in your PATH.)")
+        except FileNotFoundError:
+            messagebox.showerror("Sage", "SageMath not found. Install it and make sure 'sage' is in PATH.")
+        except Exception as e:
+            messagebox.showerror("Sage Error", str(e))
+
+    def query_lmfdb(self):
+        label = simpledialog.askstring("LMFDB", "Elliptic curve label (e.g. 11a1 or 37a1):", initialvalue="11a1")
+        if not label:
+            return
+        try:
+            url = f"https://www.lmfdb.org/api/ec_curvedata/?lmfdb_label={label}&_format=json"
+            req = urllib.request.Request(url)
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = json.loads(resp.read().decode())
+            if not data or not isinstance(data, list) or len(data) == 0:
+                self.set_text(f"No data found for {label}\nTry labels like 11a1, 37a1, 389a1")
+                return
+            curve = data[0]
+            text = f"=== LMFDB Elliptic Curve: {label} ===\n\n"
+            text += f"Conductor: {curve.get('conductor', 'N/A')}\n"
+            text += f"Rank: {curve.get('rank', 'N/A')}\n"
+            text += f"Analytic Rank: {curve.get('analytic_rank', 'N/A')}\n"
+            text += f"Torsion: {curve.get('torsion', 'N/A')}\n"
+            text += f"j-invariant: {curve.get('jinv', 'N/A')}\n"
+            text += f"LMFDB Label: {curve.get('lmfdb_label', label)}\n\n"
+            text += "Data from LMFDB. For deeper analysis use SageMath."
+            self.set_text(text)
+        except Exception as e:
+            messagebox.showerror("LMFDB Error", str(e))
+
+    def edit_problem(self):
+        new = simpledialog.askstring("Problem", "Write your problem:", initialvalue=self.problem_text)
+        if new is not None:
+            self.problem_text = new
+            self.set_text("Problem:\n\n" + self.problem_text)
+
+    def analyze_with_model(self):
+        if not self.problem_text.strip():
+            messagebox.showwarning("Warning", "Write a problem first.")
+            return
         try:
             self.set_text("Thinking...")
             self.root.update()
-            reply = self.call_model(prompt)
+            reply = self.call_model(self._get_prompt())
             self.set_text(f"=== ANALYSIS ({self.selected_model.get()} / {self.model_name.get()}) ===\n\n{reply}")
             self.parse_steps(reply)
             self.history.append({"time": datetime.now().isoformat(), "problem": self.problem_text, "reply": reply})
