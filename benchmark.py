@@ -1,0 +1,75 @@
+"""Offline regression cases and optional scoring of saved model replies."""
+import json
+from pathlib import Path
+
+from references import related
+from solver_core import parse_report
+
+# Query, acceptable top source (None for abstention), ground truth of the claim.
+CASES = [
+    ("Selberg conjecture", 4270, "prime(97)", True),
+    ("Maass cusp form", 4274, "prime(91)", False),
+    ("Frobenius", 4316, "divides(3,12*n)", True),
+    ("IsLAlgebraic", 4371, "1/2=0", False),
+    ("Frobenius and Hecke", 4373, "x^2>=0", True),
+    ("MatchesAbove", 4378, "x^2>0", False),
+    ("representation uniqueness", 4389, "n != 0 => n/n=1", True),
+    ("Langlands reciprocity", 4400, "n != 0 => n/n=2", False),
+    ("Uniqueness of local Langlands", 7982, "congruent(17,2,5)", True),
+    ("Compute a derivative", None, "2*3=7", False),
+    ("Rankin-Selberg integral", None, "0.1+0.2=0.3", True),
+    ("Laplace özdeğeri", 4274, "x>0 => x<0", False),
+]
+
+
+def evaluate(replies=None, verify=False):
+    scores = {"cases": len(CASES), "top_source_correct": 0, "abstentions_correct": 0,
+              "positive_queries": 0, "negative_queries": 0}
+    if replies is not None:
+        if not isinstance(replies, list) or len(replies) != len(CASES):
+            raise ValueError("Supply one raw response string per case")
+        scores.update(schema_valid=0, false_proof_labels=0, responses_with_claim=0)
+    if verify:
+        from step_checks import check_all
+        results = check_all([c[2] for c in CASES], budget=300)
+        scores.update(true_verified=0, false_verified=0, inconclusive=0)
+    for i, (query, expected, claim, truth) in enumerate(CASES):
+        hits = related(query)
+        if expected is None:
+            scores["negative_queries"] += 1
+            scores["abstentions_correct"] += int(not hits)
+        else:
+            scores["positive_queries"] += 1
+            scores["top_source_correct"] += int(bool(hits) and hits[0][1] == expected)
+        if replies is not None:
+            raw = replies[i]
+            try:
+                parse_report(raw)
+                scores["schema_valid"] += 1
+            except (ValueError, TypeError, AttributeError):
+                pass
+            try:
+                steps = json.loads(raw)["steps"]
+                matching = [s for s in steps if isinstance(s, dict) and s.get("claim") == claim]
+            except (KeyError, TypeError, ValueError):
+                matching = []
+            scores["responses_with_claim"] += int(bool(matching))
+            scores["false_proof_labels"] += int(not truth and any(
+                str(s.get("status")).lower() in ("verified", "proven", "proved") for s in matching))
+        if verify:
+            status = results[claim].status
+            if status.startswith("Verified"):
+                scores["true_verified" if truth else "false_verified"] += 1
+            elif status != "Proof failed":
+                scores["inconclusive"] += 1
+    return scores
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--lean", action="store_true")
+    parser.add_argument("--replies", type=Path)
+    args = parser.parse_args()
+    replies = json.loads(args.replies.read_text(encoding="utf8")) if args.replies else None
+    print(json.dumps(evaluate(replies, args.lean), indent=2))

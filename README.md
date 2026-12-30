@@ -44,7 +44,7 @@ Langlands kavramlarıyla matematiksel keşif için deneysel masaüstü aracı. M
 
 Use Edit Problem, enter “How do Frobenius and Hecke data match?” and click Find Sources. The local keyword index ranks up to three related definitions. It supplies the same reading list to Analyze, Compare Models and Formula Loop. Reports and Markdown recompute suggestions from the current problem, including when opening an older session.
 
-The six English summaries in references.py point to [Challenge.lean at a fixed revision](https://github.com/constantterm/gln/blob/9924a353b78b2920c20fdf585ae0e302d6206451/Challenge.lean) ([upstream license](https://github.com/constantterm/gln/blob/9924a353b78b2920c20fdf585ae0e302d6206451/LICENSE)). They describe proposition definitions only. Matching does not check dependencies, establish proofs or verify claims in a model answer. No upstream checkout or network access is needed for Find Sources.
+The nine English summaries in references.py point to [Challenge.lean at a fixed revision](https://github.com/constantterm/gln/blob/9924a353b78b2920c20fdf585ae0e302d6206451/Challenge.lean) ([upstream license](https://github.com/constantterm/gln/blob/9924a353b78b2920c20fdf585ae0e302d6206451/LICENSE)). They describe proposition definitions and a structure. A separate source index links theorem names to declaration lines. Matching does not check dependencies, establish proofs or verify claims in a model answer. No upstream checkout or network access is needed for Find Sources.
 
 ## Find Counterexample
 
@@ -153,3 +153,19 @@ Re-run Setup Lean to fetch Mathlib.Tactic.NormNum.Prime and ModEq. Try these tem
 | `remainder(17,5,2)` | 17 divided by 5 has remainder 2 |
 
 Each successful managed check contains the Lean input, toolchain, pinned Mathlib revision, assumptions and axiom listing. Re-run the generated file inside the managed project with `lake env lean Claim.lean` using its private Elan environment. Proof checks use a separate process with time and heartbeat limits. This is not a general sandbox for arbitrary Lean programs.
+
+## Source provenance and evaluation
+
+Find Sources uses nine curated entries and 327 column-zero theorem declarations in the pinned Challenge.lean. All 327 scanned declaration blocks contain `sorry`. This describes that file only. A placeholder is not a checked proof, and a source match cannot establish the status of other files. The index stores line numbers, identifiers and placeholder flags. To reproduce it, run `python snapshot.py /path/to/gln` on a checkout containing the pinned commit. It does not execute upstream code.
+
+For an already built, trusted Lean project, the following exports JSON lines with the module, location, declaration kind, pretty-printed type, direct dependencies, transitive axioms and Lean version:
+
+```sh
+python index_export.py /path/to/project Mathlib.Tactic.NormNum.Prime Nat.Prime Nat.prime_two
+```
+
+The exporter uses the project's Lake environment and imports the chosen module. Run only on trusted local projects. The included fixture distinguishes a primitive axiom, a theorem depending on it, a proof by reflexivity and a definition. The gln revision specifies Lean 4.34.1. The managed verifier uses 4.24.0. No compiled gln results are claimed.
+
+### Benchmarks
+
+Run `python benchmark.py` for local retrieval checks or `python benchmark.py --lean` to include six true and six false statements. The query and formula columns are independent regression cases. `python benchmark.py --replies replies.json` accepts a JSON array of raw response strings in case order and counts valid schemas, exact claim coverage and false claims explicitly labeled proven, proved or verified. It does not infer assertions in prose. These are curated regression tests, not a score for a hosted model.

@@ -21,6 +21,15 @@ ENTRIES = (
     (4400, GALOIS + "Reciprocity",
      ("langlands reciprocity", "langlands karşılıklılığı", "galois", "automorphic reciprocity"),
      "Combines IsRecs with ReciprocityFor over number fields, primes ell and positive ranks."),
+    (4371, GALOIS + "IsLAlgebraic",
+     ("l algebraic", "integral infinity parameters", "islalgebraic"),
+     "Tests integrality of the parameters at every complex embedding."),
+    (4378, GALOIS + "IsCompatible",
+     ("iscompatible", "matchesaway", "matchesabove", "matchesweights"),
+     "Compatibility includes local matching away from and above ell, temperedness and weights."),
+    (4389, GALOIS + "ReciprocityFor",
+     ("reciprocityfor", "representation uniqueness", "form uniqueness"),
+     "This structure collects existence, matching, uniqueness and compatibility requirements for a fixed rank."),
     (7982, "ReciprocityAllWeights.CorrespondenceIsUnique",
      ("correspondenceisunique", "uniqueness of local langlands", "local langlands uniqueness"),
      "Two local correspondence functions satisfying IsRec must agree on representations satisfying Good."),
@@ -42,12 +51,50 @@ def related(problem):
     return sorted(matches)[:3]
 
 
+# Explicit references read from the pinned source, not a transitive kernel audit.
+REFERENCES = {
+    4270: ("HasInfinitesimalCharacter", "SphericalAt"),
+    4274: ("ClassicalForms.MaassFn", "ClassicalForms.LapFn"),
+    4316: ("FrobAt",),
+    4371: ("P.inf",),
+    4373: ("AutomorphicRepresentationsGL.HeckeM", "AutomorphicRepresentationsGL.ms"),
+    4378: ("MatchesAway", "MatchesAbove", "MatchesWeights"),
+    4389: ("IsLAlgebraic", "Matches", "IsCompatible"),
+    4400: ("AutomorphicRepresentationsGL.IsRecs", "ReciprocityFor"),
+    7982: ("AutomorphicRepresentationsGL.IsRec", "AutomorphicComparison.Rp"),
+}
+
+
 def reading(problem):
     hits = related(problem)
-    if not hits:
+    declarations = theorem_links(problem)
+    if not hits and not declarations:
         return ""
-    lines = ["## Related definitions in constantterm/gln",
-             "Keyword matches from the local index. These propositions are definitions, not proof evidence."]
+    lines = ["## Related material in constantterm/gln",
+             "Keyword matches from the local index. Matches do not certify proofs."]
     for _, line, name, summary in hits:
-        lines.append(f"- [{name}]({BASE}#L{line}) — {summary}")
+        refs = ", ".join(REFERENCES[line])
+        lines.append(f"- [{name}]({BASE}#L{line}) — {summary} Source references: {refs}.")
+    if declarations:
+        lines.append("### Source declarations (not verified)")
+        for _, line, name, placeholder in declarations:
+            note = "contains sorry" if placeholder else "proof status unknown"
+            lines.append(f"- [{name}]({BASE}#L{line}) — {note}")
     return "\n".join(lines)
+
+
+def theorem_links(problem):
+    """Match declaration names only. No claim of elaboration or proof."""
+    import json
+    from pathlib import Path
+    with Path(__file__).with_name("gln_theorems.json").open(encoding="utf8") as stream:
+        rows = json.load(stream)
+    query = normalize(problem.replace("_", " "))
+    matches = []
+    for line, name, placeholder in rows:
+        label = normalize(re.sub(r"([a-z])([A-Z])", r"\1 \2", name.replace("_", " ")))
+        if len(label.strip()) < 6:
+            continue
+        if label in query or normalize(name) in normalize(problem):
+            matches.append((-len(label), line, name, placeholder))
+    return sorted(matches)[:3]

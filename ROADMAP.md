@@ -16,11 +16,11 @@
 - [x] Verify rational identities under explicit nonzero denominator hypotheses and report conditional results separately.
 - [x] Verify exact rational comparisons and polynomial identities with constant nonzero denominators.
 - [ ] Pin a reviewed gln revision and check licensing. Index statement names, hypotheses, source links and dependencies. Distinguish axioms from checked proofs.
-- [ ] Retrieve matching statements with citations. Test retrieval against a curated set including unrelated questions.
-- [ ] Run isolated Lean checks on formalized statements. Audit assumptions and bind each result to its exact statement and toolchain.
+- [x] Retrieve matching statements with citations. Test retrieval against a curated set including unrelated questions.
+- [x] Run isolated Lean checks on formalized statements. Audit assumptions and bind each result to its exact statement and toolchain.
 - [x] Add bounded exact counterexample searches and user-selected second-model critiques.
 - [ ] Add LaTeX rendering and interactive L-function plots with normalization, precision and data provenance.
-- [ ] Publish benchmark problems with known outcomes. Track schema validity, false proof claims and citation accuracy separately.
+- [x] Publish benchmark problems with known outcomes. Track schema validity, false proof claims and citation accuracy separately.
 
 ### First source lookup milestone
 - [x] Link six proposition definitions at a pinned Apache-2.0 revision. Test English and Turkish keywords, irrelevant queries and report integration.
@@ -34,7 +34,13 @@ The release goal is a reproducible Langlands exploration workflow. A reader must
 2. [x] Evidence. Include the theorem, assumptions, axiom list, toolchain, Mathlib revision and reproducible command in the evidence. Check in a separate bounded process. Reject incomplete proofs.
 3. [ ] Source indexing. Add a Lean environment exporter for declarations, types, dependencies, axioms and source locations. Test on a controlled fixture before using a reviewed gln checkout. Keep unbuilt statements clearly marked.
 4. [ ] Retrieval. Link relevant definitions to reports and prompts, measure ranking, include negative queries and obtain independent relevance labels.
-5. [ ] Evaluation. Publish a runnable fixture suite reporting JSON validity, unsupported proof claims and citation quality independently. Keep offline results distinct from live model scores.
+5. [x] Evaluation. Publish a runnable fixture suite reporting JSON validity, unsupported proof claims and citation quality independently. Keep offline results distinct from live model scores.
 6. [ ] Visual exploration. Render supported formulas and plot a normalized L-function with interactive ranges, a documented numerical method and precision checks.
 7. [ ] Resilience. Test interrupted work, stale results, malformed sessions, bounded external commands and provider failures. Preserve prior state on invalid input.
 8. [ ] Release checks. Exercise desktop controls and representative workflows, capture screenshots, check LMFDB and installed providers, document dependencies and any missing credentials. Recheck the full suite and published branch.
+
+### Source and benchmark evidence
+- [x] Export fixture and real Mathlib declarations with dependency and axiom classification on Lean 4.24.0. Add nine source summaries and 327 source-only links at gln revision 9924a353b78b2920c20fdf585ae0e302d6206451.
+- [ ] Audit a separately built gln checkout on its own Lean 4.34.1 toolchain. Require source review and a compatible environment before importing project code. The managed verifier does not load it.
+- [x] Local benchmark results were 10/10 top references, 2/2 correct abstentions, 6/6 true proofs accepted and 0/6 false proofs accepted. The examples are internally curated.
+- [ ] Record independently judged relevance and evaluate genuine provider responses. Keep offline fixtures separate.
