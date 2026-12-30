@@ -80,9 +80,9 @@ def run(*args, source=None, timeout=1800, alternate=False):
         raise RuntimeError(f"{Path(args[0]).name} failed: {(exc.stdout + exc.stderr)[-1200:]}") from exc
 
 
-def math_check(claim):
+def math_check(claim, *, timeout=120):
     source = theorem(claim)
-    result = run(executable("lake"), "env", "lean", "--stdin", source=source, timeout=120)
+    result = run(executable("lake"), "env", "lean", "--stdin", source=source, timeout=timeout)
     audit = result.stdout.strip()
     if "solverClaim" not in audit or "sorryAx" in audit:
         raise RuntimeError("Missing or incomplete Lean axiom report")

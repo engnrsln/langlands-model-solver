@@ -1,0 +1,63 @@
+"""Local evidence for individual model claims, kept outside model JSON."""
+from dataclasses import dataclass
+import subprocess
+import time
+
+import lean_setup
+from lean_claims import theorem
+
+
+@dataclass(frozen=True)
+class Evidence:
+    status: str
+    detail: str = ""
+
+
+def extract(step):
+    claim = step.get("claim", "").strip()
+    formula = step["formula"].strip()
+    if not claim and any(sign in formula for sign in "<>="):
+        claim = formula
+    return claim
+
+
+def check_all(claims, budget=90):
+    deadline = time.monotonic() + budget
+    results = {}
+    for claim in dict.fromkeys(claims):
+        if not claim:
+            continue
+        try:
+            theorem(claim)
+        except ValueError as exc:
+            results[claim] = Evidence("Unsupported", str(exc))
+            continue
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            results[claim] = Evidence("Skipped", "Time budget exhausted. Retry with Verify Steps.")
+            continue
+        try:
+            if not lean_setup.ready():
+                results[claim] = Evidence("Unavailable", "Run Setup Lean, then Verify Steps.")
+                continue
+            proof = lean_setup.math_check(claim, timeout=min(30, remaining))
+        except subprocess.TimeoutExpired:
+            results[claim] = Evidence("Timeout")
+        except (OSError, RuntimeError) as exc:
+            # Do not include raw subprocess diagnostics in exported or shared reports.
+            if "unsolved goals" in str(exc) or "ring failed" in str(exc):
+                results[claim] = Evidence("Proof failed", "The tactic did not establish this claim.")
+            else:
+                results[claim] = Evidence("Check failed", "Retry the expression with Lean 4 for diagnostics.")
+        else:
+            results[claim] = Evidence("Verified", proof)
+    return results
+
+
+def display(claim, evidence):
+    if not claim:
+        return "Local Lean: no claim supplied."
+    item = evidence.get(claim, Evidence("Unchecked"))
+    # Quote unsupported model text as an indented Markdown code block.
+    quoted = "\n".join("    " + line for line in claim.splitlines())
+    return f"Local Lean: {item.status}\n\n{quoted}\n\n{item.detail}".rstrip()

@@ -1,4 +1,5 @@
 import lean_setup
+import step_checks
 from lean_claims import theorem
 import tkinter as tk
 from tkinter import messagebox, scrolledtext, ttk, simpledialog, filedialog
@@ -35,7 +36,6 @@ class LanglandsModelGUI:
         self.model_name = tk.StringVar(value="gpt-4o")
 
         self.problem_text = ""
-        self.steps = []
         self.history = []
 
         self.build_ui()
@@ -109,6 +109,7 @@ class LanglandsModelGUI:
             ("Find Sources", self.find_sources, "#285881"),
             ("Find Counterexample", self.find_counterexample, "#245585"),
             ("Critique", self.critique_report, "#673AB7"),
+            ("Verify Steps", self.verify_steps, "#385780"),
             ("Show Logic", self.show_core_logic, "#EF6C00"),
         ]
 
@@ -264,13 +265,31 @@ class LanglandsModelGUI:
 
         self.background(lambda: self.call_model(prompt, settings), finish)
 
+    def verify_steps(self):
+        claims = [step_checks.extract(step) for step in self.steps]
+        if not any(claims):
+            return self.set_status("No claims. Add a claim string in Edit Steps.")
+        self.evidence = {}
+        self.critique = ""
+        self.generate_result()
+
+        def finish(results):
+            self.evidence = results
+            self.generate_result()
+            count = sum(results[c].status == "Verified" for c in claims if c)
+            self.set_status(f"Lean verified {count} of {sum(bool(c) for c in claims)} step claims.")
+
+        self.background(lambda: step_checks.check_all(claims), finish)
+        self.set_status("Checking step claims with local Lean…")
+
     def report(self, include_review=True):
         if not self.steps and (self.check_result or self.lean_result):
             return "\n\n".join(filter(None, (self.check_result, self.lean_result)))
         lines = ["# Langlands Analysis", f"Source: {self.origin}",
-                 "All model claims and labels are unverified.", "## Problem", self.problem_text]
+                 "Local Lean checks cover only the exact expressions shown. Model explanations and labels remain unverified.", "## Problem", self.problem_text]
         for s in self.steps:
-            lines.extend([f"### {s['title']} [{s['status']}]", s["content"], s["formula"]])
+            lines.extend([f"### {s['title']} [{s['status']}]", s["content"], s["formula"],
+                          step_checks.display(step_checks.extract(s), self.evidence)])
         return "\n\n".join(lines + ["## Conclusion", self.conclusion, self.loop, self.check_result, self.lean_result,
                                    reading(self.problem_text), self.critique if include_review else ""])
 
@@ -316,6 +335,7 @@ class LanglandsModelGUI:
             except (ValueError, RecursionError) as exc:
                 return messagebox.showerror("Invalid report", str(exc), parent=win)
             self.loop = self.critique = ""
+            self.evidence = {}
             self.origin += " (edited)"
             win.destroy()
             self.generate_result()
@@ -507,10 +527,14 @@ Do not infer proof from examples. Identify assumptions and failed computations.
             "Return only JSON with 1-20 steps. Give reasons and assumptions in content.",
             "status must be one of " + ", ".join(STATUSES),
             "Formula is empty or arithmetic using n,k,epsilon,+,-,*,/,^ and parentheses.",
-            '{"steps":[{"title":"...","content":"...","formula":"","status":"unverified"}],"conclusion":"..."}',
+            "Use claim only for a relevant integer comparison or polynomial identity over all integers n,x,y. "
+            "Use + - * ^, parentheses and one =, !=, <, >, <= or >=. Variables require equality. "
+            "Leave claim empty for conditional statements, unsupported claims or unrelated steps. Never invent examples to fill it.",
+            '{"steps":[{"title":"...","content":"...","formula":"","claim":"","status":"unverified"}],"conclusion":"..."}',
             "Problem: " + self.problem_text])
 
     def clear_report(self):
+        self.evidence = {}
         self.steps = []
         self.origin = self.loop = self.conclusion = ""
         self.lean_claim = self.lean_result = ""
@@ -541,7 +565,10 @@ Do not infer proof from examples. Identify assumptions and failed computations.
                 self.set_text(f"Unstructured answer (unverified): {exc}\n\n{reply}")
                 return
             self.origin = f"{settings[0]} / {settings[2]}"
-            self.generate_result()
+            if any(step_checks.extract(step) for step in self.steps):
+                self.verify_steps()
+            else:
+                self.generate_result()
 
         self.background(lambda: self.call_model(prompt, settings), finish)
 
@@ -642,6 +669,7 @@ Do not infer proof from examples. Identify assumptions and failed computations.
             result = search(*request) if request is not None else ""
         except (ValueError, TypeError, KeyError, AttributeError, OSError) as exc:
             return messagebox.showerror("Invalid session", str(exc))
+        self.evidence = {}
         self.problem_text, self.steps, self.history = problem, steps, history
         self.lean_claim = claim
         self.lean_result = f"Recheck with Lean 4: `{claim}` (unverified after loading)" if claim else ""

@@ -79,6 +79,8 @@ def parse_report(raw):
         if not isinstance(step, dict) or not all(isinstance(step.get(key), str)
                 for key in ("title", "content", "formula", "status")):
             raise ValueError("Invalid step fields")
+        if not isinstance(step.get("claim", ""), str):
+            raise ValueError("Claim must be a string")
         if step["status"] not in STATUSES or not step["content"].strip():
             raise ValueError("Invalid claim status or empty explanation")
     return steps, obj["conclusion"]

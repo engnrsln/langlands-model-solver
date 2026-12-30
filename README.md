@@ -88,3 +88,23 @@ Run **Setup Lean** once more if upgrading from the arithmetic-only version. This
 Use +, -, explicit multiplication (*), parentheses and non-nested powers 1–8. Numeric comparisons accept =, ==, !=, <, <=, >, >=. Variables n, x and y are universally quantified integers and allowed only in equalities. The translator rejects division, functions, raw Lean code and oversized inputs.
 
 Generate Result and Export MD include the most recent check. Managed checks show the generated theorem, Mathlib revision and Lean axiom output. A failed proof or timeout leaves the claim unverified. Sessions save the input only. After loading, click Lean 4 to recheck. Starting a new analysis clears the claim.
+
+### Automatic checks for model steps
+
+Run **Setup Lean**, then **Analyze**. Each step may include a separate `claim` string. The app checks supported claims locally after parsing the model response. For example, try this in **Edit Steps**, save and click **Verify Steps**:
+
+```json
+{
+  "steps": [
+    {"title":"Expand","content":"Compare coefficients.","status":"unverified","formula":"","claim":"(x+y)^2=x^2+2*x*y+y^2"},
+    {"title":"Check a proposed simplification","content":"Test whether the cross term can be dropped.","status":"unverified","formula":"","claim":"(x+y)^2=x^2+y^2"}
+  ],
+  "conclusion":"Compare the two local results."
+}
+```
+
+The expected results are **Verified** and **Proof failed**. Each check applies only to its displayed integer statement. A failed tactic does not establish falsity. The app leaves the model's own status unchanged. Check that the expression actually represents the argument and its hypotheses.
+
+- The verifier accepts the restricted syntax above. It never runs model-supplied Lean code. When the claim is empty, it can use a comparison in the formula field. Free text is excluded.
+- Identical claims run once per batch. The limits are 30 seconds per check and 90 seconds per batch. Reports distinguish unsupported syntax, missing setup, timeout, skipped claims and failed checks.
+- Export MD includes local evidence. Loading a session or editing steps discards prior local step results. Use Verify Steps to check again. No provider request is made by that button.
