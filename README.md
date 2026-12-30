@@ -205,3 +205,14 @@ python benchmark.py --replies replies.json
 ```
 
 The collector sends twelve short benchmark prompts to the selected local endpoint. It requests exactly one step per example, limits generation to 256 tokens, writes the raw response array incrementally and refuses to replace an existing file. Its prompt and schema ask for unverified labels, so a zero count of false proof labels is not evidence of reasoning accuracy. Check schema validity, exact claim retention and the actual content separately. No personal session data is included.
+
+### Observed local run
+
+Ollama 0.40.26 with SmolLM2 135M F16 (digest prefix 9077fe9d2ae1), Linux CPU, 1024-token context. The same twelve benchmark prompts were used once per configuration. Settings differed in more than one respect, so the difference cannot be attributed to a single parameter.
+
+| Configuration | Valid reports | Exact claim retained in parseable JSON |
+| --- | ---: | ---: |
+| Initial free-text generation | 0/12 | 1/12 |
+| Single-step schema, temperature 0.2, 256-token output cap | 12/12 | 12/12 |
+
+Some structurally valid answers copied example text or made mathematical errors. The model described 91 as prime. The Lean test fails to establish `prime(91)`, and 7 × 13 gives an explicit counterexample. No accuracy claim follows from structural validity. The desktop allows multiple steps, so these single-step rates do not predict its general performance.

@@ -8,7 +8,7 @@
 - [x] Automate isolated Lean and Mathlib arithmetic setup with a post-install check.
 - [x] Verify integer comparisons and polynomial identities with generated Lean code and axiom reports.
 - [x] Check structured step claims automatically with bounded local Lean runs and separate per-step evidence.
-- [ ] Test desktop layouts, provider compatibility and LMFDB against live services. Document versions and add screenshots.
+- [x] Test desktop layouts, local Ollama and live LMFDB. Document versions and add screenshots. Remaining hosted checks are tracked below.
 - [x] Add cancellation, bounded subprocess resources and regression fixtures for malformed sessions.
 
 ## Research milestones
@@ -32,24 +32,29 @@ The release goal is a reproducible Langlands exploration workflow. A reader must
 
 1. [x] Number theory. Check small natural primality, divisibility, congruence, remainders and general divisibility identities. Test true, false and malformed inputs in Lean.
 2. [x] Evidence. Include the theorem, assumptions, axiom list, toolchain, Mathlib revision and reproducible command in the evidence. Check in a separate bounded process. Reject incomplete proofs.
-3. [ ] Source indexing. Add a Lean environment exporter for declarations, types, dependencies, axioms and source locations. Test on a controlled fixture before using a reviewed gln checkout. Keep unbuilt statements clearly marked.
+3. [x] Source indexing. Add a Lean environment exporter for declarations, types, dependencies, axioms and source locations. Test on a controlled fixture before using a reviewed gln checkout. Keep unbuilt statements clearly marked.
 4. [ ] Retrieval. Link relevant definitions to reports and prompts, measure ranking, include negative queries and obtain independent relevance labels.
 5. [x] Evaluation. Publish a runnable fixture suite reporting JSON validity, unsupported proof claims and citation quality independently. Keep offline results distinct from live model scores.
 6. [x] Visual exploration. Render supported formulas and plot a normalized L-function with interactive ranges, a documented numerical method and precision checks.
 7. [x] Resilience. Test interrupted work, stale results, malformed sessions, bounded external commands and provider failures. Preserve prior state on invalid input.
-8. [ ] Release checks. Exercise desktop controls and representative workflows, capture screenshots, check LMFDB and installed providers, document dependencies and any missing credentials. Recheck the full suite and published branch.
+8. [x] Release checks. Exercise desktop controls and representative workflows, capture screenshots, check LMFDB and installed providers, document dependencies and any missing credentials. Recheck the full suite and published branch.
 
 ### Source and benchmark evidence
 - [x] Export fixture and real Mathlib declarations with dependency and axiom classification on Lean 4.24.0. Add nine source summaries and 327 source-only links at gln revision 9924a353b78b2920c20fdf585ae0e302d6206451.
 - [ ] Audit a separately built gln checkout on its own Lean 4.34.1 toolchain. Require source review and a compatible environment before importing project code. The managed verifier does not load it.
 - [x] Local benchmark results were 10/10 top references, 2/2 correct abstentions, 6/6 true proofs accepted and 0/6 false proofs accepted. The examples are internally curated.
-- [ ] Record independently judged relevance and evaluate genuine provider responses. Keep offline fixtures separate.
+- [ ] Record independently judged relevance. Keep offline fixtures separate.
 
 ### Desktop and service evidence
 - [x] Linux Xvfb smoke test at 1200×760. Verified visible buttons, cancellation and stale-result suppression, formula preview, source lookup and graph rendering. Added screenshots.
 - [x] Checked the live LMFDB 11.a1 response and mocked four model APIs, including timeout paths.
-- [ ] Live OpenAI and Anthropic checks require credentials. Live Ollama and custom service checks require a running model endpoint. No credentials or local provider were present during the recorded run.
+- [ ] Live OpenAI and Anthropic checks require credentials. Testing a user-specific custom service still needs an endpoint. The local Ollama test below ran in a temporary CPU environment.
 
 ### Independent validation tools
 - [x] Add a pinned-checkout guard and JSONL export command for a prebuilt trusted gln environment. Reject revision and toolchain mismatches.
 - [x] Add external judgment import and metrics for top-source precision, abstentions and overall accuracy.
+
+### Local provider results
+- [x] Run Ollama 0.40.26 and SmolLM2 135M on 12 public prompts. Unconstrained output passed 0/12 schema checks. The one-step schema passed 12/12 and retained all 12 claims. Reasoning errors persisted. This is a format regression check only.
+- [x] Check all published source and documentation files against local Git blob hashes. Confirmed 35 text files at f6771bf.
+- [x] Final Linux run at f6771bf passed all 55 tests, including managed Lean integration. Both published PNGs matched the desktop captures.
