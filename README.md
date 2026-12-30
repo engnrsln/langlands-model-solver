@@ -1,20 +1,21 @@
 # Langlands Solver Pro
 
-Desktop GUI that forces any LLM to reason inside a fixed Langlands-inspired framework, with symbolic computation, visualization, session management, and LMFDB queries.
+Desktop GUI that forces any LLM to reason inside a fixed Langlands-inspired framework, with symbolic computation, visualization, session management, LMFDB queries, model comparison, and basic SageMath support.
 
-Inspired by the anonymous Lean repository [constantterm/gln](https://github.com/constantterm/gln). Independent checks by Andrew Sutherland (MIT).
+Inspired by [constantterm/gln](https://github.com/constantterm/gln). Independent checks by Andrew Sutherland (MIT).
 
 ---
 
 ## Features
 
 - Pluggable LLMs (OpenAI, Anthropic, Ollama, Custom API)
-- Fixed Langlands logic framework enforced in every prompt
-- Auto Process Formulas (SymPy)
-- Manual SymPy formula processing
-- Ramanujan bound visualization (matplotlib)
-- **LMFDB Query**: Fetch elliptic curve data (conductor, rank, etc.) from the L-functions and Modular Forms Database
-- Save / Load session (JSON)
+- Fixed Langlands logic framework
+- **Compare Models**: Run the same problem on two different models
+- Auto / manual SymPy formula processing
+- Ramanujan bound visualization
+- LMFDB elliptic curve query
+- **Run Sage**: Execute simple SageMath commands (requires `sage` in PATH)
+- Save / Load session
 - Written result generation
 
 ---
@@ -25,6 +26,8 @@ Inspired by the anonymous Lean repository [constantterm/gln](https://github.com/
 pip install sympy matplotlib
 ```
 
+Optional: SageMath installed and available as `sage` in your terminal.
+
 ---
 
 ## Usage
@@ -33,23 +36,16 @@ pip install sympy matplotlib
 python langlands_solver.py
 ```
 
-Use the **LMFDB Query** button with labels like `11a1`, `37a1`, `389a1`.
+- **Compare Models**: After writing a problem, click it and enter a second model name.
+- **Run Sage**: Enter code like `EllipticCurve('11a1').rank()`.
 
 ---
 
-## English
+## English / Türkçe
 
-Experimental educational tool. It does not prove the Langlands program. It constrains LLM reasoning and adds light computation + LMFDB access.
+Experimental educational tool. Constrains LLM reasoning to a Langlands-inspired framework and adds light computation tools.
 
-For full calculations use SageMath.
-
----
-
-## Türkçe
-
-Deneysel eğitim aracı. LLM’leri Langlands çerçevesinde düşünmeye zorlar, SymPy + görselleştirme + LMFDB sorgusu ekler.
-
-Gerçek hesaplamalar için SageMath kullanın.
+Deneysel eğitim aracı. LLM’leri sabit Langlands çerçevesinde tutar ve temel hesaplama araçları ekler.
 
 ---
 
@@ -57,7 +53,7 @@ Gerçek hesaplamalar için SageMath kullanın.
 
 - constantterm/gln
 - Andrew Sutherland (MIT)
-- LMFDB: https://www.lmfdb.org/
+- LMFDB
 - SageMath
 
 MIT License
