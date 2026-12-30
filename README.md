@@ -1,6 +1,6 @@
 # Langlands Solver Pro
 
-Desktop GUI that forces any LLM to reason inside a fixed Langlands-inspired framework, with added symbolic computation, visualization, and session management.
+Desktop GUI that forces any LLM to reason inside a fixed Langlands-inspired framework, with symbolic computation, visualization, session management, and LMFDB queries.
 
 Inspired by the anonymous Lean repository [constantterm/gln](https://github.com/constantterm/gln). Independent checks by Andrew Sutherland (MIT).
 
@@ -10,12 +10,12 @@ Inspired by the anonymous Lean repository [constantterm/gln](https://github.com/
 
 - Pluggable LLMs (OpenAI, Anthropic, Ollama, Custom API)
 - Fixed Langlands logic framework enforced in every prompt
-- **Auto Process Formulas**: Takes formulas from model steps and runs them through SymPy
+- Auto Process Formulas (SymPy)
 - Manual SymPy formula processing
-- **Ramanujan bound visualization** (matplotlib)
+- Ramanujan bound visualization (matplotlib)
+- **LMFDB Query**: Fetch elliptic curve data (conductor, rank, etc.) from the L-functions and Modular Forms Database
 - Save / Load session (JSON)
 - Written result generation
-- References to full tools: SageMath, LMFDB, PARI/GP
 
 ---
 
@@ -25,8 +25,6 @@ Inspired by the anonymous Lean repository [constantterm/gln](https://github.com/
 pip install sympy matplotlib
 ```
 
-Python 3.8+ and tkinter (usually included).
-
 ---
 
 ## Usage
@@ -35,31 +33,23 @@ Python 3.8+ and tkinter (usually included).
 python langlands_solver.py
 ```
 
-1. Set provider + model + API key
-2. Test Connection
-3. Edit Problem
-4. Analyze
-5. Auto Process Formulas or Visualize Bound
-6. Save Session if desired
+Use the **LMFDB Query** button with labels like `11a1`, `37a1`, `389a1`.
 
 ---
 
 ## English
 
-This is an experimental educational tool. It does not prove or verify the Langlands program. It uses the high-level ideas as a constrained reasoning scaffold for LLMs and adds light symbolic/numeric support with SymPy + visualization.
+Experimental educational tool. It does not prove the Langlands program. It constrains LLM reasoning and adds light computation + LMFDB access.
 
-For real computations use:
-- SageMath
-- LMFDB
-- PARI/GP
+For full calculations use SageMath.
 
 ---
 
 ## Türkçe
 
-Deneysel bir eğitim aracıdır. Langlands programını kanıtlamaz. LLM’leri sabit bir çerçeve içinde düşünmeye zorlar ve SymPy ile basit formül işleme + görselleştirme ekler.
+Deneysel eğitim aracı. LLM’leri Langlands çerçevesinde düşünmeye zorlar, SymPy + görselleştirme + LMFDB sorgusu ekler.
 
-Gerçek hesaplamalar için SageMath veya LMFDB kullanın.
+Gerçek hesaplamalar için SageMath kullanın.
 
 ---
 
@@ -67,6 +57,7 @@ Gerçek hesaplamalar için SageMath veya LMFDB kullanın.
 
 - constantterm/gln
 - Andrew Sutherland (MIT)
-- SageMath, LMFDB
+- LMFDB: https://www.lmfdb.org/
+- SageMath
 
 MIT License
