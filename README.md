@@ -4,6 +4,8 @@ A desktop GUI application that lets you analyze problems using a **fixed Langlan
 
 The core mathematical logic is derived from the anonymous Lean formalization repository **[constantterm/gln](https://github.com/constantterm/gln)** (December 2026), which claims proofs of Langlands reciprocity for GLₙ, the grand Riemann hypothesis, Ramanujan–Selberg bounds, and related results. Independent verification is being carried out by **Andrew Sutherland (MIT)**.
 
+**New:** Basic symbolic formula processing with SymPy + references to full computational tools (SageMath, LMFDB).
+
 ---
 
 ## What this repository does
@@ -17,8 +19,29 @@ The core mathematical logic is derived from the anonymous Lean formalization rep
   - Automorphy of motives
 - Displays step-by-step analysis with formulas.
 - Generates a written narrative result based on the model’s output.
+- **Processes basic formulas symbolically** with SymPy (simplify, numerical evaluation).
+- Points to external tools for real Langlands computations.
 
 This is an experimental educational / exploratory tool. It does **not** verify the correctness of the original Lean proofs; it only uses the high-level ideas as a constrained reasoning scaffold for an LLM.
+
+---
+
+## Computational Capabilities
+
+### Built-in (SymPy)
+- Parse and simplify formulas (e.g. Ramanujan-type bounds).
+- Numerical evaluation with example values.
+- Button: **Process Formula (SymPy)**
+
+### External Tools for Full Langlands Calculations
+| Tool | What it can do | Link |
+|------|----------------|------|
+| **SageMath** | Modular forms, L-functions, elliptic curves, Galois representations, modular method | https://www.sagemath.org/ |
+| **LMFDB** | Database of millions of L-functions, modular forms, elliptic curves | https://www.lmfdb.org/ |
+| **PARI/GP** | Fast number-theoretic computations (used inside Sage) | https://pari.math.u-bordeaux.fr/ |
+| **Magma** | Advanced computational algebraic number theory | https://magma.maths.usyd.edu.au/ |
+
+For serious work, use SageMath. This GUI is a reasoning + light computation layer on top of LLMs.
 
 ---
 
@@ -31,6 +54,8 @@ The GUI allows a user to:
 2. Pose an arbitrary problem (mathematical or analogical).
 3. Have the model analyze it **strictly** inside the Langlands-derived logic.
 4. Receive a clear, step-by-step written explanation with formulas.
+5. Process simple formulas with SymPy.
+6. Be guided toward proper computational libraries (SageMath etc.) for real calculations.
 
 It is intentionally model-agnostic so you can experiment with different LLMs while keeping the mathematical constraints fixed.
 
@@ -45,6 +70,8 @@ GUI şunları yapmanıza olanak tanır:
 2. İstediğiniz bir problemi yazmak.
 3. Modelin analizi **yalnızca** Langlands çerçevesi içinde yapmasını sağlamak.
 4. Formüllerle birlikte adım adım yazılı bir sonuç almak.
+5. Basit formülleri SymPy ile işlemek.
+6. Gerçek hesaplamalar için SageMath, LMFDB gibi araçlara yönlendirilmek.
 
 Bu bir eğitimsel / deneysel araçtır. Orijinal Lean kanıtlarının doğruluğunu iddia etmez; sadece yüksek seviye fikirleri bir LLM için kısıtlı bir düşünme iskelesi olarak kullanır.
 
@@ -54,6 +81,8 @@ Bu bir eğitimsel / deneysel araçtır. Orijinal Lean kanıtlarının doğruluğ
 
 - Anonymous Lean repository: [constantterm/gln](https://github.com/constantterm/gln)
 - Independent verification efforts: Andrew Sutherland (MIT)
+- SageMath: https://www.sagemath.org/
+- LMFDB: https://www.lmfdb.org/
 - Related discussion and early checks appeared on X/Twitter and mathematical blogs in late December 2026.
 
 ---
@@ -61,11 +90,13 @@ Bu bir eğitimsel / deneysel araçtır. Orijinal Lean kanıtlarının doğruluğ
 ## Requirements
 
 - Python 3.8+
-- No external Python packages required (uses only the standard library + tkinter)
+- `sympy` (for formula processing): `pip install sympy`
+- No other external packages required for the GUI itself (uses standard library + tkinter)
 
 ## Usage
 
 ```bash
+pip install sympy
 python langlands_solver.py
 ```
 
@@ -73,6 +104,7 @@ python langlands_solver.py
 2. Enter the model name and API key (if needed).
 3. Click “Test Connection”.
 4. Write your problem and click “Analyze with Model”.
+5. Use “Process Formula (SymPy)” for basic symbolic work.
 
 ---
 
