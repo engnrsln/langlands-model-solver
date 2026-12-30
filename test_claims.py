@@ -17,7 +17,7 @@ class ClaimTests(unittest.TestCase):
 
     def test_invalid(self):
         for value in ("x>0", "n(x)=1", "n^99=n", "(x^2)^2=1", "2=2\n#eval 1",
-                      "n/n=1", "x=y=n", "n=1.0", "n^x=y", "x=1:=by sorry", []):
+                      "n/n=1", "x=y=n", "n=1.0.0", "n^x=y", "x=1:=by sorry", []):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 theorem(value)
 

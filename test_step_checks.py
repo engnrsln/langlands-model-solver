@@ -48,7 +48,7 @@ class StepTests(unittest.TestCase):
         g.core_logic = {}
         g.background = lambda work, done: done(work())
         g.set_text = g.set_status = Mock()
-        steps = [dict(STEP, claim="x+x=2*x"), dict(STEP, claim="1/2=0", evidence="Verified")]
+        steps = [dict(STEP, claim="x+x=2*x"), dict(STEP, claim="1/0=0", evidence="Verified")]
         g.call_model = Mock(return_value=json.dumps(dict(steps=steps, conclusion="example")))
         g.analyze_with_model()
         self.assertIn("Local Lean: Unsupported", g.report())
@@ -66,5 +66,5 @@ class StepTests(unittest.TestCase):
 
     @unittest.skipUnless(lean_setup.ready(), "Managed Lean required")
     def test_live_mixed_batch(self):
-        results = step_checks.check_all(["n+n=2*n", "(x+y)^2=x^2+y^2", "n/2=1"])
+        results = step_checks.check_all(["n+n=2*n", "(x+y)^2=x^2+y^2", "n/n=1"])
         self.assertEqual([r.status for r in results.values()], ["Verified", "Proof failed", "Unsupported"])

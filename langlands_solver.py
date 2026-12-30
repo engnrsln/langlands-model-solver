@@ -187,7 +187,7 @@ class LanglandsModelGUI:
 
     def check_nat(self):
         managed = lean_setup.ready()
-        help_text = ("Integer comparisons or polynomial identities in x, y, n. Use + - * ^."
+        help_text = ("Integer or rational comparisons and identities in x, y, n. Divide only by nonzero numbers."
                      if managed else "Use Setup Lean for polynomials. System Lean accepts e.g. 2 * 3 = 6.")
         example = "(x+y)^2 = x^2 + 2*x*y + y^2" if managed else "2 * 3 = 6"
         claim = simpledialog.askstring("Lean 4", help_text, initialvalue=self.lean_claim or example)
@@ -527,8 +527,9 @@ Do not infer proof from examples. Identify assumptions and failed computations.
             "Return only JSON with 1-20 steps. Give reasons and assumptions in content.",
             "status must be one of " + ", ".join(STATUSES),
             "Formula is empty or arithmetic using n,k,epsilon,+,-,*,/,^ and parentheses.",
-            "Use claim only for a relevant integer comparison or polynomial identity over all integers n,x,y. "
-            "Use + - * ^, parentheses and one =, !=, <, >, <= or >=. Variables require equality. "
+            "Use claim only for a relevant numeric comparison or polynomial identity in n,x,y. "
+            "Division or decimal literals select rational arithmetic, otherwise use integers. Divide only by a nonzero literal. "
+            "Use + - * / ^, parentheses and one =, !=, <, >, <= or >=. Variables require equality. "
             "Leave claim empty for conditional statements, unsupported claims or unrelated steps. Never invent examples to fill it.",
             '{"steps":[{"title":"...","content":"...","formula":"","claim":"","status":"unverified"}],"conclusion":"..."}',
             "Problem: " + self.problem_text])

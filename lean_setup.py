@@ -1,5 +1,5 @@
 """Opt-in local Lean installation. Run with python lean_setup.py."""
-from lean_claims import theorem
+from lean_claims import domain, theorem
 import hashlib
 import io
 import os
@@ -87,6 +87,7 @@ def math_check(claim, *, timeout=120):
     if "solverClaim" not in audit or "sorryAx" in audit:
         raise RuntimeError("Missing or incomplete Lean axiom report")
     return (f"## Lean 4.24.0 + Mathlib checked only: `{claim.strip()}`\n\n"
+            f"Domain: {domain(claim)}\n\n"
             f"Mathlib revision: {REVISION}\n\n```lean\n{source}```\n\n{audit}")
 
 

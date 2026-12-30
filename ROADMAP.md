@@ -12,6 +12,7 @@
 - [ ] Add cancellation, bounded subprocess resources and regression fixtures for malformed sessions.
 
 ## Research milestones
+- [x] Verify exact rational comparisons and polynomial identities with constant nonzero denominators.
 - [ ] Pin a reviewed gln revision and check licensing. Index statement names, hypotheses, source links and dependencies. Distinguish axioms from checked proofs.
 - [ ] Retrieve matching statements with citations. Test retrieval against a curated set including unrelated questions.
 - [ ] Run isolated Lean checks on formalized statements. Audit assumptions and bind each result to its exact statement and toolchain.
