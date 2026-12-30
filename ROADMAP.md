@@ -12,6 +12,7 @@
 - [ ] Add cancellation, bounded subprocess resources and regression fixtures for malformed sessions.
 
 ## Research milestones
+- [x] Verify rational identities under explicit nonzero denominator hypotheses and report conditional results separately.
 - [x] Verify exact rational comparisons and polynomial identities with constant nonzero denominators.
 - [ ] Pin a reviewed gln revision and check licensing. Index statement names, hypotheses, source links and dependencies. Distinguish axioms from checked proofs.
 - [ ] Retrieve matching statements with citations. Test retrieval against a curated set including unrelated questions.

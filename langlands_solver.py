@@ -187,7 +187,7 @@ class LanglandsModelGUI:
 
     def check_nat(self):
         managed = lean_setup.ready()
-        help_text = ("Integer or rational comparisons and identities in x, y, n. Divide only by nonzero numbers."
+        help_text = ("Use n, x, y. For variable denominators, enter e.g. n != 0 => n/n = 1."
                      if managed else "Use Setup Lean for polynomials. System Lean accepts e.g. 2 * 3 = 6.")
         example = "(x+y)^2 = x^2 + 2*x*y + y^2" if managed else "2 * 3 = 6"
         claim = simpledialog.askstring("Lean 4", help_text, initialvalue=self.lean_claim or example)
@@ -277,7 +277,9 @@ class LanglandsModelGUI:
             self.evidence = results
             self.generate_result()
             count = sum(results[c].status == "Verified" for c in claims if c)
-            self.set_status(f"Lean verified {count} of {sum(bool(c) for c in claims)} step claims.")
+            conditional = sum(results[c].status == "Verified under assumptions" for c in claims if c)
+            self.set_status(f"Lean: {count} unconditional, {conditional} conditional, "
+                            f"{sum(bool(c) for c in claims)} claims total.")
 
         self.background(lambda: step_checks.check_all(claims), finish)
         self.set_status("Checking step claims with local Lean…")
@@ -528,9 +530,12 @@ Do not infer proof from examples. Identify assumptions and failed computations.
             "status must be one of " + ", ".join(STATUSES),
             "Formula is empty or arithmetic using n,k,epsilon,+,-,*,/,^ and parentheses.",
             "Use claim only for a relevant numeric comparison or polynomial identity in n,x,y. "
-            "Division or decimal literals select rational arithmetic, otherwise use integers. Divide only by a nonzero literal. "
+            "Division or decimal literals select rational arithmetic, otherwise use integers. "
             "Use + - * / ^, parentheses and one =, !=, <, >, <= or >=. Variables require equality. "
-            "Leave claim empty for conditional statements, unsupported claims or unrelated steps. Never invent examples to fill it.",
+            "Divide by nonzero literals or variables explicitly assumed nonzero in the problem. "
+            "For variable denominators use e.g. n != 0 => n/n = 1 and status conditional. "
+            "Separate multiple nonzero assumptions with commas. Do not invent assumptions. "
+            "Leave claim empty for other conditional statements, unsupported claims or unrelated steps. Never invent examples to fill it.",
             '{"steps":[{"title":"...","content":"...","formula":"","claim":"","status":"unverified"}],"conclusion":"..."}',
             "Problem: " + self.problem_text])
 

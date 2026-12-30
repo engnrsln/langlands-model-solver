@@ -22,8 +22,28 @@ def literal(node, source):
     return value
 
 
+def split_claim(claim):
+    """Only explicit nonzero hypotheses are accepted. No inferred assumptions."""
+    if not isinstance(claim, str) or len(claim) > 160:
+        raise ValueError("Expected a claim of at most 160 characters")
+    parts = re.split(r"=>|⇒|→", claim)
+    if len(parts) == 1:
+        return (), claim
+    if len(parts) != 2:
+        raise ValueError("Use one implication arrow")
+    assumptions = set()
+    for item in parts[0].split(","):
+        match = re.fullmatch(r" *([nxy]) *(?:!=|≠) *0 *", item)
+        if not match or match[1] in assumptions:
+            raise ValueError("List distinct conditions like x != 0, y != 0 => ...")
+        assumptions.add(match[1])
+    return tuple(sorted(assumptions)), parts[1]
+
+
 def theorem(claim):
-    if not isinstance(claim, str) or len(claim) > 160 or not re.fullmatch(r"[0-9nxy +*/.()^<>=!-]+", claim):
+    assumptions, claim = split_claim(claim)
+    denominators = set()
+    if not re.fullmatch(r"[0-9nxy +*/.()^<>=!-]+", claim):
         raise ValueError("Use numbers, n, x, y and + - * / ^ with one comparison")
     parts = re.split(r"(<=|>=|==|!=|<|>|=)", claim)
     if len(parts) != 3:
@@ -53,8 +73,12 @@ def theorem(claim):
                 denominator = node.right
                 if isinstance(denominator, ast.UnaryOp) and isinstance(denominator.op, ast.USub):
                     denominator = denominator.operand
-                if not isinstance(denominator, ast.Constant) or not literal(denominator, source):
-                    raise ValueError("Division requires a nonzero numeric literal as denominator")
+                if isinstance(denominator, ast.Name) and denominator.id in ("n", "x", "y"):
+                    if denominator.id not in assumptions:
+                        raise ValueError(f"Missing condition: {denominator.id} != 0")
+                    denominators.add(denominator.id)
+                elif not isinstance(denominator, ast.Constant) or not literal(denominator, source):
+                    raise ValueError("Use a nonzero literal or a variable explicitly assumed nonzero")
             op = OPS.get(type(node.op))
             if op:
                 return f"({emit(node.left, source, powered)} {op} {emit(node.right, source, powered)})"
@@ -71,12 +95,19 @@ def theorem(claim):
         return emit(tree.body, source)
 
     lhs, rhs = side(parts[0]), side(parts[2])
+    if set(assumptions) != denominators:
+        raise ValueError("Each assumption must correspond to a variable denominator")
     relation = RELATIONS[parts[1]]
     if variables and relation != "=":
         raise ValueError("Variables are supported only for polynomial identities")
     binders = f" ({' '.join(sorted(variables))} : {scalar})" if variables else ""
     tactic = "ring1" if variables else "norm_num"
+    extra = ""
+    if assumptions:
+        extra = "import Mathlib.Tactic.FieldSimp\n"
+        binders += "".join(f" (h{v} : {v} ≠ 0)" for v in assumptions)
+        tactic = "field_simp <;> ring1"
     return ("import Mathlib.Tactic.NormNum\nimport Mathlib.Tactic.Ring.Basic\n"
-            "set_option maxHeartbeats 400000\n"
+            f"{extra}set_option maxHeartbeats 400000\n"
             f"theorem solverClaim{binders} : {lhs} {relation} {rhs} := by {tactic}\n"
             "#print axioms solverClaim\n")

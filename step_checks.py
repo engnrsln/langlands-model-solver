@@ -4,7 +4,7 @@ import subprocess
 import time
 
 import lean_setup
-from lean_claims import theorem
+from lean_claims import split_claim, theorem
 
 
 @dataclass(frozen=True)
@@ -50,7 +50,8 @@ def check_all(claims, budget=90):
             else:
                 results[claim] = Evidence("Check failed", "Retry the expression with Lean 4 for diagnostics.")
         else:
-            results[claim] = Evidence("Verified", proof)
+            assumptions, _ = split_claim(claim)
+            results[claim] = Evidence("Verified under assumptions" if assumptions else "Verified", proof)
     return results
 
 

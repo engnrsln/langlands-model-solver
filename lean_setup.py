@@ -1,5 +1,5 @@
 """Opt-in local Lean installation. Run with python lean_setup.py."""
-from lean_claims import domain, theorem
+from lean_claims import domain, split_claim, theorem
 import hashlib
 import io
 import os
@@ -86,13 +86,18 @@ def math_check(claim, *, timeout=120):
     audit = result.stdout.strip()
     if "solverClaim" not in audit or "sorryAx" in audit:
         raise RuntimeError("Missing or incomplete Lean axiom report")
+    # Keep the axiom listing separate from tactic linter notices.
+    if "'solverClaim'" in audit:
+        audit = audit[audit.rfind("'solverClaim'"):]
+    conditions, _ = split_claim(claim)
+    scope = ", ".join(f"{v} ≠ 0" for v in conditions) or "none"
     return (f"## Lean 4.24.0 + Mathlib checked only: `{claim.strip()}`\n\n"
-            f"Domain: {domain(claim)}\n\n"
+            f"Domain: {domain(claim)}. Assumptions: {scope}\n\n"
             f"Mathlib revision: {REVISION}\n\n```lean\n{source}```\n\n{audit}")
 
 
-MODULES = ("Mathlib.Tactic.NormNum", "Mathlib.Tactic.Ring.Basic")
-STAMP = REVISION + ":ring1"
+MODULES = ("Mathlib.Tactic.NormNum", "Mathlib.Tactic.Ring.Basic", "Mathlib.Tactic.FieldSimp")
+STAMP = REVISION + ":field_simp"
 
 
 def ready():
@@ -133,7 +138,7 @@ def setup(progress=print):
         run(executable("lake"), "build", *MODULES, timeout=7200)
     progress("Testing Lean and Mathlib…")
     try:
-        result = math_check("2 * 3 = 6")
+        result = math_check("n != 0 => n/n = 1")
     except Exception:
         (ROOT / "ready").unlink(missing_ok=True)
         raise

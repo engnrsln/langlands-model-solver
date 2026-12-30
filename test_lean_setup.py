@@ -37,7 +37,7 @@ class InstallTests(unittest.TestCase):
         run.reset_mock()
         setup.setup(lambda _: None)
         run.assert_called_once()
-        self.assertIn("norm_num", run.call_args.kwargs["source"])
+        self.assertIn("field_simp", run.call_args.kwargs["source"])
         self.assertIn(setup.REVISION, (setup.ROOT / "lakefile.toml").read_text())
 
     @patch("lean_setup.run")
