@@ -45,3 +45,15 @@ Langlands kavramlarıyla matematiksel keşif için deneysel masaüstü aracı. M
 Use Edit Problem, enter “How do Frobenius and Hecke data match?” and click Find Sources. The local keyword index ranks up to three related definitions. It supplies the same reading list to Analyze, Compare Models and Formula Loop. Reports and Markdown recompute suggestions from the current problem, including when opening an older session.
 
 The six English summaries in references.py point to [Challenge.lean at a fixed revision](https://github.com/constantterm/gln/blob/9924a353b78b2920c20fdf585ae0e302d6206451/Challenge.lean) ([upstream license](https://github.com/constantterm/gln/blob/9924a353b78b2920c20fdf585ae0e302d6206451/LICENSE)). They describe proposition definitions only. Matching does not check dependencies, establish proofs or verify claims in a model answer. No upstream checkout or network access is needed for Find Sources.
+
+## Find Counterexample
+
+This offline tool works without an API key. Enter `n^2 <= 2*n`, choose 1 through 100, and select all integers. The first failure is n=3, where the sides are 9 and 6. Choose primes only to restrict the domain. This filter does not identify primes of good reduction.
+
+- One comparison in n using =, ==, !=, <, <=, > or >=. Use integer literals up to 1000000, +, -, *, /, parentheses and non-nested integer powers 1 through 12. Write 1/10 for a tenth.
+- The search uses exact fractions and scans up to 5000 consecutive integers within 1 through 1000000. Division by zero is reported separately. No witness in a finite range gives no general proof.
+- Run Analyze first if you want a combined report. Find Counterexample replaces the previous check. Generate Result shows the combined report. Export MD also works for a standalone check. Sessions store the input and rerun the local calculation on load. Starting a new analysis clears the check.
+
+## Critique
+
+After Analyze, select a different model or provider and click Critique. Confirm only if you want the selected service to receive the report, including the problem, formulas, interpretation, local check and source suggestions. A review may incur costs and can be incorrect. Distinct model names cannot guarantee independent underlying models. The latest critique is saved with the session and Markdown report. Changing the analysis, interpretation or check clears it.

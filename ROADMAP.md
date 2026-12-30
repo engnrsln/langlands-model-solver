@@ -12,7 +12,7 @@
 - [ ] Pin a reviewed gln revision and check licensing. Index statement names, hypotheses, source links and dependencies. Distinguish axioms from checked proofs.
 - [ ] Retrieve matching statements with citations. Test retrieval against a curated set including unrelated questions.
 - [ ] Run isolated Lean checks on formalized statements. Audit assumptions and bind each result to its exact statement and toolchain.
-- [ ] Add bounded counterexample searches with reproducible witnesses and independent model critiques.
+- [x] Add bounded exact counterexample searches and user-selected second-model critiques.
 - [ ] Add LaTeX rendering and interactive L-function plots with normalization, precision and data provenance.
 - [ ] Publish benchmark problems with known outcomes. Track schema validity, false proof claims and citation accuracy separately.
 
