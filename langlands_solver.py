@@ -15,7 +15,7 @@ class LanglandsModelGUI:
     def __init__(self, root):
         self.root = root
         self.root.title("Langlands Solver Pro")
-        self.root.geometry("1100x820")
+        self.root.geometry("1150x860")
         self.root.configure(bg="#f7f7f7")
 
         self.core_logic = {
@@ -64,28 +64,31 @@ class LanglandsModelGUI:
         buttons = [
             ("Edit Problem", self.edit_problem, "#0288D1"),
             ("Analyze", self.analyze_with_model, "#7B1FA2"),
+            ("Formula Loop", self.formula_calculation_loop, "#6A1B9A"),
             ("Compare Models", self.compare_models, "#4A148C"),
-            ("Auto Process Formulas", self.auto_process_formulas, "#5E35B1"),
-            ("Process Formula", self.process_formula, "#6A1B9A"),
+            ("Auto Process", self.auto_process_formulas, "#5E35B1"),
+            ("Process Formula", self.process_formula, "#4527A0"),
             ("Visualize Bound", self.visualize_ramanujan, "#00838F"),
             ("LMFDB Query", self.query_lmfdb, "#00695C"),
-            ("Run Sage", self.run_sage, "#1B5E20"),
+            ("Sage Templates", self.sage_templates, "#1B5E20"),
+            ("Run Sage", self.run_sage, "#2E7D32"),
             ("Save Session", self.save_session, "#388E3C"),
-            ("Load Session", self.load_session, "#2E7D32"),
+            ("Load Session", self.load_session, "#43A047"),
             ("Generate Result", self.generate_result, "#F57C00"),
             ("Show Logic", self.show_core_logic, "#EF6C00"),
         ]
 
         for text, cmd, color in buttons:
-            tk.Button(btn_frame, text=text, command=cmd, bg=color, fg="white", font=("Arial", 9)).pack(side=tk.LEFT, padx=2)
+            tk.Button(btn_frame, text=text, command=cmd, bg=color, fg="white", font=("Arial", 8)).pack(side=tk.LEFT, padx=2)
 
         self.text = scrolledtext.ScrolledText(self.root, wrap=tk.WORD, font=("Consolas", 11))
         self.text.pack(padx=15, pady=8, fill=tk.BOTH, expand=True)
 
         self.set_text("Langlands Solver Pro\n\n"
-                      "Fixed framework always enforced.\n"
-                      "Features: Model comparison, SageMath runner, LMFDB, SymPy, visualization.\n\n"
-                      "SageMath must be installed and in PATH for the Run Sage button.")
+                      "Fixed Langlands framework always enforced.\n"
+                      "New: Formula → Calculation → Reinterpretation Loop\n"
+                      "Sage Templates + Model Comparison + LMFDB\n\n"
+                      "SageMath optional (must be in PATH).")
 
     def set_text(self, content):
         self.text.config(state=tk.NORMAL)
@@ -147,11 +150,79 @@ class LanglandsModelGUI:
                 result = json.loads(resp.read().decode())
                 return result.get("response") or result.get("text") or str(result)
 
+    def formula_calculation_loop(self):
+        if not self.steps:
+            messagebox.showinfo("Info", "First run Analyze to generate steps with formulas.")
+            return
+        results = []
+        for i, step in enumerate(self.steps):
+            formula = step.get("formula", "").strip()
+            if not formula or formula.lower() in ["n/a", "none", "-"]:
+                continue
+            try:
+                processed = self._sympy_process(formula)
+                results.append(f"Step {i+1}: {formula}\n→ {processed}")
+            except Exception as e:
+                results.append(f"Step {i+1}: {formula}\n→ Could not process ({e})")
+
+        if not results:
+            messagebox.showinfo("Info", "No processable formulas found in steps.")
+            return
+
+        calc_summary = "\n\n".join(results)
+        self.set_text("=== FORMULA CALCULATIONS ===\n\n" + calc_summary + "\n\nAsking model to reinterpret...")
+        self.root.update()
+
+        reinterpret_prompt = f"""You previously analyzed this problem under the Langlands framework.
+
+Problem: {self.problem_text}
+
+Here are the calculated results of the formulas you proposed:
+{calc_summary}
+
+Now reinterpret the results. Explain what these numbers mean in the Langlands context (Ramanujan bounds, critical line, automorphy, etc.).
+Keep the same step format if possible.
+"""
+        try:
+            reply = self.call_model(reinterpret_prompt)
+            self.set_text("=== FORMULA LOOP RESULT ===\n\n" + calc_summary + "\n\n=== MODEL REINTERPRETATION ===\n\n" + reply)
+        except Exception as e:
+            self.set_text("=== FORMULA CALCULATIONS ===\n\n" + calc_summary + f"\n\nReinterpretation failed: {e}")
+
+    def sage_templates(self):
+        templates = {
+            "11a1 Rank": "EllipticCurve('11a1').rank()",
+            "37a1 Conductor & Rank": "E = EllipticCurve('37a1'); print(E.conductor(), E.rank())",
+            "First 10 a_n of 11a1": "EllipticCurve('11a1').anlist(10)",
+            "Modular form dim Gamma0(11)": "ModularForms(11,2).dimension()",
+            "Newforms level 11": "Newforms(11,2)"
+        }
+        choice = simpledialog.askstring("Sage Templates", "Choose template or type custom:\n" + "\n".join(f"- {k}" for k in templates))
+        if not choice:
+            return
+        code = templates.get(choice, choice)
+        self.run_sage_code(code)
+
+    def run_sage_code(self, code):
+        try:
+            result = subprocess.run(["sage", "-c", code], capture_output=True, text=True, timeout=60)
+            output = result.stdout or result.stderr
+            self.set_text(f"=== SAGE ===\nCode: {code}\n\n{output}")
+        except FileNotFoundError:
+            messagebox.showerror("Sage", "SageMath not found. Install it and ensure 'sage' is in PATH.")
+        except Exception as e:
+            messagebox.showerror("Sage Error", str(e))
+
+    def run_sage(self):
+        code = simpledialog.askstring("SageMath", "Enter Sage code:", initialvalue="EllipticCurve('11a1').rank()")
+        if code:
+            self.run_sage_code(code)
+
     def compare_models(self):
         if not self.problem_text.strip():
             messagebox.showwarning("Warning", "Write a problem first.")
             return
-        second = simpledialog.askstring("Compare", "Second model name (e.g. gpt-4o-mini or claude-3-5-sonnet):")
+        second = simpledialog.askstring("Compare", "Second model name:")
         if not second:
             return
         original = self.model_name.get()
@@ -163,8 +234,7 @@ class LanglandsModelGUI:
             self.model_name.set(second)
             reply2 = self.call_model(self._get_prompt())
             self.model_name.set(original)
-            text = f"=== MODEL COMPARISON ===\n\n--- {original} ---\n{reply1}\n\n--- {second} ---\n{reply2}"
-            self.set_text(text)
+            self.set_text(f"=== MODEL COMPARISON ===\n\n--- {original} ---\n{reply1}\n\n--- {second} ---\n{reply2}")
         except Exception as e:
             self.model_name.set(original)
             messagebox.showerror("Error", str(e))
@@ -194,21 +264,8 @@ Formula: ...
 CONCLUSION: ...
 """
 
-    def run_sage(self):
-        code = simpledialog.askstring("SageMath", "Enter Sage code (e.g. EllipticCurve('11a1').rank()):", initialvalue="EllipticCurve('11a1').rank()")
-        if not code:
-            return
-        try:
-            result = subprocess.run(["sage", "-c", code], capture_output=True, text=True, timeout=60)
-            output = result.stdout or result.stderr
-            self.set_text(f"=== SAGE OUTPUT ===\n\n{output}\n\n(If this failed, make sure 'sage' is in your PATH.)")
-        except FileNotFoundError:
-            messagebox.showerror("Sage", "SageMath not found. Install it and make sure 'sage' is in PATH.")
-        except Exception as e:
-            messagebox.showerror("Sage Error", str(e))
-
     def query_lmfdb(self):
-        label = simpledialog.askstring("LMFDB", "Elliptic curve label (e.g. 11a1 or 37a1):", initialvalue="11a1")
+        label = simpledialog.askstring("LMFDB", "Elliptic curve label (e.g. 11a1):", initialvalue="11a1")
         if not label:
             return
         try:
@@ -217,17 +274,14 @@ CONCLUSION: ...
             with urllib.request.urlopen(req, timeout=30) as resp:
                 data = json.loads(resp.read().decode())
             if not data or not isinstance(data, list) or len(data) == 0:
-                self.set_text(f"No data found for {label}\nTry labels like 11a1, 37a1, 389a1")
+                self.set_text(f"No data found for {label}\nTry 11a1, 37a1, 389a1")
                 return
             curve = data[0]
-            text = f"=== LMFDB Elliptic Curve: {label} ===\n\n"
+            text = f"=== LMFDB: {label} ===\n\n"
             text += f"Conductor: {curve.get('conductor', 'N/A')}\n"
             text += f"Rank: {curve.get('rank', 'N/A')}\n"
             text += f"Analytic Rank: {curve.get('analytic_rank', 'N/A')}\n"
-            text += f"Torsion: {curve.get('torsion', 'N/A')}\n"
             text += f"j-invariant: {curve.get('jinv', 'N/A')}\n"
-            text += f"LMFDB Label: {curve.get('lmfdb_label', label)}\n\n"
-            text += "Data from LMFDB. For deeper analysis use SageMath."
             self.set_text(text)
         except Exception as e:
             messagebox.showerror("LMFDB Error", str(e))
@@ -262,13 +316,13 @@ CONCLUSION: ...
             if formula:
                 try:
                     processed = self._sympy_process(formula)
-                    results.append(f"Step {i+1} Formula:\n{formula}\n→ {processed}\n")
+                    results.append(f"Step {i+1}: {formula}\n→ {processed}\n")
                 except:
                     results.append(f"Step {i+1}: Could not process '{formula}'\n")
         self.set_text("=== AUTO FORMULA PROCESSING ===\n\n" + "\n".join(results))
 
     def process_formula(self):
-        formula = simpledialog.askstring("Formula", "Enter formula (e.g. n**(k/2 + epsilon)):")
+        formula = simpledialog.askstring("Formula", "Enter formula:")
         if formula:
             try:
                 result = self._sympy_process(formula)
@@ -278,7 +332,8 @@ CONCLUSION: ...
 
     def _sympy_process(self, formula: str) -> str:
         n, k, epsilon = symbols('n k epsilon', positive=True, real=True)
-        expr = parse_expr(formula.replace("ε", "epsilon").replace("n^{k/2+ε}", "n**(k/2 + epsilon)"), local_dict={"n": n, "k": k, "epsilon": epsilon})
+        clean = formula.replace("ε", "epsilon").replace("n^{k/2+ε}", "n**(k/2 + epsilon)")
+        expr = parse_expr(clean, local_dict={"n": n, "k": k, "epsilon": epsilon})
         simplified = simplify(expr)
         num = N(simplified.subs({k: 2, epsilon: 0.01, n: 100}))
         return f"Simplified: {simplified}\nExample (k=2, ε=0.01, n=100): {num}"
@@ -296,7 +351,6 @@ CONCLUSION: ...
             ax.set_ylabel("Bound")
             ax.legend()
             ax.grid(True)
-
             win = tk.Toplevel(self.root)
             win.title("Ramanujan Bound")
             canvas = FigureCanvasTkAgg(fig, master=win)
@@ -348,7 +402,7 @@ CONCLUSION: ...
         text = "=== CORE LOGIC (constantterm/gln inspired) ===\n\n"
         for k, v in self.core_logic.items():
             text += f"• {k}: {v}\n"
-        text += "\nExternal tools: SageMath, LMFDB, PARI/GP"
+        text += "\nExternal: SageMath, LMFDB, PARI/GP"
         self.set_text(text)
 
 if __name__ == "__main__":
