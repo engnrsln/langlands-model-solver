@@ -1,6 +1,6 @@
 # Langlands Solver Pro
 
-Desktop GUI that forces any LLM to reason inside a fixed Langlands-inspired framework, with symbolic computation, visualization, session management, LMFDB queries, model comparison, SageMath support, formula loop, dark mode, step editor, and history viewer.
+Desktop GUI that forces any LLM to reason inside a fixed Langlands-inspired framework, with symbolic computation, visualization, session management, LMFDB queries, model comparison, SageMath support, formula loop, dark mode, step editor, history viewer, auto LMFDB suggestions, and Markdown export.
 
 Inspired by [constantterm/gln](https://github.com/constantterm/gln). Independent checks by Andrew Sutherland (MIT).
 
@@ -11,15 +11,18 @@ Inspired by [constantterm/gln](https://github.com/constantterm/gln). Independent
 - Pluggable LLMs (OpenAI, Anthropic, Ollama, Custom API)
 - Fixed Langlands logic framework enforced in every prompt
 - **Formula Loop**: Model generates formulas → SymPy calculates them → model reinterprets the numerical results
+- **Suggest LMFDB**: Automatically scans the problem for potential conductors and suggests related elliptic curves
+- **Export MD**: Save the analysis as a clean Markdown file
 - **Dark Mode** toggle
 - **Edit Steps**: Directly edit generated steps and formulas
 - **View History**: Browse previous analyses
 - Compare Models
-- Auto / manual SymPy formula processing
+- Improved SymPy formula parsing (handles more notation)
 - Ramanujan bound visualization
-- Improved LMFDB query (by label or rank=1 examples)
+- LMFDB query (by label or rank=1 examples)
 - Sage Templates + custom Sage runner
 - Save / Load session
+- Status bar for feedback
 - Written result generation
 
 ---
@@ -42,17 +45,17 @@ python langlands_solver.py
 
 1. Write a problem → **Analyze**
 2. **Formula Loop** for calculation + reinterpretation
-3. **Edit Steps** if you want to tweak the output
-4. **Dark Mode** for comfort
-5. **View History** to revisit past runs
+3. **Suggest LMFDB** to find related elliptic curves from the problem text
+4. **Export MD** to save a nice report
+5. **Edit Steps** / **Dark Mode** / **View History** as needed
 
 ---
 
 ## English / Türkçe
 
-Experimental educational tool. Constrains LLM reasoning to a Langlands-inspired framework and adds practical computation + UX tools.
+Experimental educational tool. Constrains LLM reasoning to a Langlands-inspired framework and closes the loop between language, formulas, and real data (LMFDB + SymPy + optional Sage).
 
-Deneysel eğitim aracı. LLM’leri sabit Langlands çerçevesinde tutar, formül döngüsü, dark mode, adım düzenleme ve geçmiş görüntüleyici ekler.
+Deneysel eğitim aracı. LLM’leri sabit Langlands çerçevesinde tutar; formül döngüsü, otomatik LMFDB önerisi ve Markdown export ekler.
 
 ---
 
