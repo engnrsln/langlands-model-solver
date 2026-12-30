@@ -90,3 +90,31 @@ class Tests(unittest.TestCase):
         self.assertIn("Lean checked", lean_check("2 * 3 = 6"))
         with self.assertRaises(subprocess.CalledProcessError):
             lean_check("2 * 3 = 7")
+
+    def test_source_lookup(self):
+        from references import related
+        cases = {
+            "Selberg conjecture": [4270],
+            "Maass cusp form": [4274],
+            "Laplace özdeğeri": [4274],
+            "Frobenius and Hecke": [4373, 4316],
+            "LANGlands karşılıklılığı": [4400],
+            "Uniqueness of local Langlands": [7982],
+            "Rankin-Selberg integral": [],
+            "Galoisian": [],
+            "Integrate x squared": [],
+        }
+        for question, expected in cases.items():
+            with self.subTest(question=question):
+                self.assertEqual([r[1] for r in related(question)], expected)
+
+    def test_reading_in_prompt_and_report(self):
+        g = self.gui
+        g.problem_text = "Explain Hecke data"
+        g.analyze_with_model()
+        g.formula_calculation_loop()
+        for call in g.call_model.call_args_list:
+            self.assertIn("Challenge.lean#L4373", call.args[0])
+        self.assertIn("Challenge.lean#L4373", g.report())
+        g.problem_text = "unrelated"
+        self.assertNotIn("Challenge.lean", g.report())

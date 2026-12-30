@@ -15,3 +15,7 @@
 - [ ] Add bounded counterexample searches with reproducible witnesses and independent model critiques.
 - [ ] Add LaTeX rendering and interactive L-function plots with normalization, precision and data provenance.
 - [ ] Publish benchmark problems with known outcomes. Track schema validity, false proof claims and citation accuracy separately.
+
+### First source lookup milestone
+- [x] Link six proposition definitions at a pinned Apache-2.0 revision. Test English and Turkish keywords, irrelevant queries and report integration.
+- [ ] Expand coverage with a Lean environment export and evaluate precision against independently labeled questions.

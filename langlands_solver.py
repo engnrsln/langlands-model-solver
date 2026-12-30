@@ -10,6 +10,7 @@ import subprocess
 from datetime import datetime
 import re
 from concurrent.futures import ThreadPoolExecutor
+from references import reading
 from solver_core import FRAMEWORK, STATUSES, calculate, curves, lean_check, parse_report
 
 class LanglandsModelGUI:
@@ -101,6 +102,7 @@ class LanglandsModelGUI:
             ("Save Session", self.save_session, "#388E3C"),
             ("Load Session", self.load_session, "#43A047"),
             ("Generate Result", self.generate_result, "#F57C00"),
+            ("Find Sources", self.find_sources, "#285881"),
             ("Show Logic", self.show_core_logic, "#EF6C00"),
         ]
 
@@ -181,7 +183,7 @@ class LanglandsModelGUI:
                  "All model claims and labels are unverified.", "## Problem", self.problem_text]
         for s in self.steps:
             lines.extend([f"### {s['title']} [{s['status']}]", s["content"], s["formula"]])
-        return "\n\n".join(lines + ["## Conclusion", self.conclusion, self.loop])
+        return "\n\n".join(lines + ["## Conclusion", self.conclusion, self.loop, reading(self.problem_text)])
 
     def export_markdown(self):
         if not self.steps:
@@ -326,6 +328,7 @@ class LanglandsModelGUI:
         reinterpret_prompt = f"""You previously analyzed this problem under the Langlands framework.
 
 Problem: {self.problem_text}
+{reading(self.problem_text)}
 
 Here are the calculated results of the formulas you proposed:
 {calc_summary}
@@ -410,6 +413,7 @@ Do not infer proof from examples. Identify assumptions and failed computations.
         return "\n".join([
             "Use the following framework. State hypotheses and limitations. If unrelated, explain why.",
             *self.core_logic.values(),
+            reading(self.problem_text),
             "Return only JSON with 1-20 steps. Give reasons and assumptions in content.",
             "status must be one of " + ", ".join(STATUSES),
             "Formula is empty or arithmetic using n,k,epsilon,+,-,*,/,^ and parentheses.",
@@ -543,6 +547,9 @@ Do not infer proof from examples. Identify assumptions and failed computations.
     def generate_result(self):
         self.set_text(self.report())
         self.set_status("Report displayed")
+
+    def find_sources(self):
+        self.set_text(reading(self.problem_text) or "No matching definitions in the local index.")
 
     def show_core_logic(self):
         text = "=== CORE LOGIC (constantterm/gln inspired) ===\n\n"

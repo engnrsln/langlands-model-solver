@@ -39,3 +39,9 @@ Arithmetic supports n, k, epsilon or ε, decimal numbers, parentheses and + - * 
 Langlands kavramlarıyla matematiksel keşif için deneysel masaüstü aracı. Model yanıtları ve varsayım etiketleri doğrulanmamıştır. Lean yalnızca girilen basit aritmetik eşitliği denetler.
 
 [Development roadmap](ROADMAP.md) · MIT License
+
+## Offline source lookup
+
+Use Edit Problem, enter “How do Frobenius and Hecke data match?” and click Find Sources. The local keyword index ranks up to three related definitions. It supplies the same reading list to Analyze, Compare Models and Formula Loop. Reports and Markdown recompute suggestions from the current problem, including when opening an older session.
+
+The six English summaries in references.py point to [Challenge.lean at a fixed revision](https://github.com/constantterm/gln/blob/9924a353b78b2920c20fdf585ae0e302d6206451/Challenge.lean) ([upstream license](https://github.com/constantterm/gln/blob/9924a353b78b2920c20fdf585ae0e302d6206451/LICENSE)). They describe proposition definitions only. Matching does not check dependencies, establish proofs or verify claims in a model answer. No upstream checkout or network access is needed for Find Sources.
