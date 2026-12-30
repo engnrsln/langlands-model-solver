@@ -1,3 +1,4 @@
+import lean_setup
 import tkinter as tk
 from tkinter import messagebox, scrolledtext, ttk, simpledialog, filedialog
 import json
@@ -100,6 +101,7 @@ class LanglandsModelGUI:
             ("Suggest LMFDB", self.suggest_lmfdb, "#004D40"),
             ("Sage Templates", self.sage_templates, "#1B5E20"),
             ("Run Sage", self.run_sage, "#2E7D32"),
+            ("Setup Lean", self.setup_lean, "#385780"),
             ("Save Session", self.save_session, "#388E3C"),
             ("Load Session", self.load_session, "#43A047"),
             ("Generate Result", self.generate_result, "#F57C00"),
@@ -114,7 +116,7 @@ class LanglandsModelGUI:
         extra = tk.Frame(self.root, bg=self.bg)
         extra.pack(fill=tk.X, padx=12)
         for i, (text, cmd, color) in enumerate(buttons2):
-            tk.Button((btn_frame2 if i < 7 else extra), text=text, command=cmd, bg=color, fg="white", font=("Arial", 8)).pack(side=tk.LEFT, padx=2)
+            tk.Button((btn_frame2 if i < 8 else extra), text=text, command=cmd, bg=color, fg="white", font=("Arial", 8)).pack(side=tk.LEFT, padx=2)
 
         self.text = scrolledtext.ScrolledText(self.root, wrap=tk.WORD, font=("Consolas", 11), bg=self.bg, fg=self.fg)
         self.text.pack(padx=15, pady=8, fill=tk.BOTH, expand=True)
@@ -164,10 +166,28 @@ class LanglandsModelGUI:
 
         self.root.after(80, poll)
 
+    def setup_lean(self):
+        import queue
+        if not messagebox.askyesno("Setup Lean", "Download Lean and Mathlib arithmetic dependencies? "
+                                   "Git and several GB of free disk space are required.\n"
+                                   + str(lean_setup.ROOT)):
+            return
+        updates = queue.SimpleQueue()
+
+        def refresh():
+            while not updates.empty():
+                self.set_status(updates.get())
+            if self.busy:
+                self.root.after(250, refresh)
+
+        self.background(lambda: lean_setup.setup(updates.put), self.set_text)
+        refresh()
+
     def check_nat(self):
         eq = simpledialog.askstring("Lean 4", "Natural number equality (spaces required)", initialvalue="2 * 3 = 6")
         if eq:
-            self.background(lambda: lean_check(eq), self.set_text)
+            checker = lean_setup.math_check if lean_setup.ready() else lean_check
+            self.background(lambda: checker(eq), self.set_text)
 
     def parameters(self):
         n = simpledialog.askinteger("Example", "n", initialvalue=self.params[0], minvalue=1, maxvalue=1000000)

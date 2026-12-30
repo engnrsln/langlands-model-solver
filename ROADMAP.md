@@ -5,6 +5,7 @@
 - [x] Preserve conclusions and reinterpretations. Reset derived data on edits. Validate claim labels.
 - [x] Move network calls and external commands off the Tk event loop. Support separate comparison providers.
 - [x] Add an optional Lean 4 arithmetic check.
+- [x] Automate isolated Lean and Mathlib arithmetic setup with a post-install check.
 - [ ] Test desktop layouts, provider compatibility and LMFDB against live services. Document versions and add screenshots.
 - [ ] Add cancellation, bounded subprocess resources and regression fixtures for malformed sessions.
 

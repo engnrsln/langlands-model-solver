@@ -57,3 +57,19 @@ This offline tool works without an API key. Enter `n^2 <= 2*n`, choose 1 through
 ## Critique
 
 After Analyze, select a different model or provider and click Critique. Confirm only if you want the selected service to receive the report, including the problem, formulas, interpretation, local check and source suggestions. A review may incur costs and can be incorrect. Distinct model names cannot guarantee independent underlying models. The latest critique is saved with the session and Markdown report. Changing the analysis, interpretation or check clears it.
+
+## Automatic Lean 4 + Mathlib setup
+
+Install Git and make several GB of disk space available. In the desktop app click **Setup Lean** and confirm the download, or use the same installer from the project folder:
+
+```sh
+python lean_setup.py
+```
+
+The first run uses the network and may take several minutes. If the primary cache fails, setup tries the alternate Mathlib cache and builds missing modules locally, which may take substantially longer. It checks the official Elan 4.5.0 archive against a pinned SHA-256 digest, installs Lean 4.24.0, fetches Mathlib at revision f897ebcf72cd16f89ab4577d0c826cd14afaafc7 and requests the compiled cache for Mathlib.Tactic.NormNum and its dependencies. Lake runs upstream build code. Use a trusted network and machine. Supported installer archives cover x86-64 Windows, Linux and macOS, plus ARM64 Linux and macOS.
+
+The managed environment lives in `~/.langlands-solver/lean-4.24.0`. It does not change the shell PATH or global default toolchain. Re-run after an interruption. Completed installations are checked again with a small example. If a previously working installation fails its check, re-run setup to repair it.
+
+After setup, **Lean 4** automatically uses Mathlib's norm_num on a restricted natural-number equality such as `2 * 3 = 6`. Without setup it uses the existing Lean executable on PATH with decide. Neither path processes arbitrary model code or validates the entire analysis.
+
+**Türkçe:** Git kuruluysa **Setup Lean** düğmesiyle kurulumu başlatın. Kurulum tamamlanınca **Lean 4** düğmesiyle `2 * 3 = 6` eşitliğini deneyin. İşleçlerin iki yanında boşluk bırakın.
