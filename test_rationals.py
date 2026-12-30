@@ -17,7 +17,7 @@ class RationalTests(unittest.TestCase):
     @patch("lean_setup.math_check")
     def test_reject_before_lean(self, check):
         bad = ["n/n=1", "1/(2-2)=0", "1/0=0", "1/-0.0=0", "x/(n+1)=1",
-               "1/0.0000000000001=1", "1//2=0", "n/2>0", "1.0/0.0=0",
+               "1/0.0000000000001=1", "1//2=0", "n/0>0", "1.0/0.0=0",
                "1/2=0.5\n#eval 1", "0.1.2=1", "1/2^2=1/4"]
         results = step_checks.check_all(bad)
         self.assertEqual([item.status for item in results.values()], ["Unsupported"] * len(bad))

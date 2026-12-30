@@ -90,14 +90,14 @@ def math_check(claim, *, timeout=120):
     if "'solverClaim'" in audit:
         audit = audit[audit.rfind("'solverClaim'"):]
     conditions, _ = split_claim(claim)
-    scope = ", ".join(f"{v} ≠ 0" for v in conditions) or "none"
+    scope = ", ".join(f"{v} {sign} 0" for v, sign in conditions.items()) or "none"
     return (f"## Lean 4.24.0 + Mathlib checked only: `{claim.strip()}`\n\n"
             f"Domain: {domain(claim)}. Assumptions: {scope}\n\n"
             f"Mathlib revision: {REVISION}\n\n```lean\n{source}```\n\n{audit}")
 
 
-MODULES = ("Mathlib.Tactic.NormNum", "Mathlib.Tactic.Ring.Basic", "Mathlib.Tactic.FieldSimp")
-STAMP = REVISION + ":field_simp"
+MODULES = ("Mathlib.Tactic.NormNum", "Mathlib.Tactic.Ring.Basic", "Mathlib.Tactic.FieldSimp", "Mathlib.Tactic.Linarith")
+STAMP = REVISION + ":linarith"
 
 
 def ready():
@@ -138,7 +138,7 @@ def setup(progress=print):
         run(executable("lake"), "build", *MODULES, timeout=7200)
     progress("Testing Lean and Mathlib…")
     try:
-        result = math_check("n != 0 => n/n = 1")
+        result = math_check("n > 0 => 1/n > 0")
     except Exception:
         (ROOT / "ready").unlink(missing_ok=True)
         raise

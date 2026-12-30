@@ -23,21 +23,22 @@ def literal(node, source):
 
 
 def split_claim(claim):
-    """Only explicit nonzero hypotheses are accepted. No inferred assumptions."""
+    """Accept one explicit sign condition per variable to avoid contradictory premises."""
     if not isinstance(claim, str) or len(claim) > 160:
         raise ValueError("Expected a claim of at most 160 characters")
+    claim = claim.replace("≥", ">=").replace("≤", "<=").replace("≠", "!=")
     parts = re.split(r"=>|⇒|→", claim)
     if len(parts) == 1:
-        return (), claim
+        return {}, claim
     if len(parts) != 2:
         raise ValueError("Use one implication arrow")
-    assumptions = set()
+    assumptions = {}
     for item in parts[0].split(","):
-        match = re.fullmatch(r" *([nxy]) *(?:!=|≠) *0 *", item)
+        match = re.fullmatch(r" *([nxy]) *(!=|>=|<=|>|<) *0 *", item)
         if not match or match[1] in assumptions:
-            raise ValueError("List distinct conditions like x != 0, y != 0 => ...")
-        assumptions.add(match[1])
-    return tuple(sorted(assumptions)), parts[1]
+            raise ValueError("Use one sign condition per variable, e.g. x > 0, y >= 0 => ...")
+        assumptions[match[1]] = RELATIONS[match[2]]
+    return dict(sorted(assumptions.items())), parts[1]
 
 
 def theorem(claim):
@@ -74,7 +75,7 @@ def theorem(claim):
                 if isinstance(denominator, ast.UnaryOp) and isinstance(denominator.op, ast.USub):
                     denominator = denominator.operand
                 if isinstance(denominator, ast.Name) and denominator.id in ("n", "x", "y"):
-                    if denominator.id not in assumptions:
+                    if assumptions.get(denominator.id) not in ("≠", ">", "<"):
                         raise ValueError(f"Missing condition: {denominator.id} != 0")
                     denominators.add(denominator.id)
                 elif not isinstance(denominator, ast.Constant) or not literal(denominator, source):
@@ -95,18 +96,29 @@ def theorem(claim):
         return emit(tree.body, source)
 
     lhs, rhs = side(parts[0]), side(parts[2])
-    if set(assumptions) != denominators:
-        raise ValueError("Each assumption must correspond to a variable denominator")
     relation = RELATIONS[parts[1]]
-    if variables and relation != "=":
-        raise ValueError("Variables are supported only for polynomial identities")
+    for var, sign in assumptions.items():
+        if var not in variables:
+            raise ValueError(f"Unused variable in assumptions: {var}")
+        if var not in denominators and (relation == "=" or sign == "≠"):
+            raise ValueError("Use nonzero assumptions only for variable denominators")
+    if relation != "=" and any(assumptions[v] != ">" for v in denominators):
+        raise ValueError("Inequalities with variable denominators require positive denominators")
     binders = f" ({' '.join(sorted(variables))} : {scalar})" if variables else ""
+    binders += "".join(f" (h{v} : {v} {sign} 0)" for v, sign in assumptions.items())
     tactic = "ring1" if variables else "norm_num"
     extra = ""
-    if assumptions:
-        extra = "import Mathlib.Tactic.FieldSimp\n"
-        binders += "".join(f" (h{v} : {v} ≠ 0)" for v in assumptions)
-        tactic = "field_simp <;> ring1"
+    if variables and relation != "=":
+        extra = "import Mathlib.Tactic.Linarith\n"
+        tactic = "(first | linarith | nlinarith)"
+    if denominators:
+        extra += "import Mathlib.Tactic.FieldSimp\n"
+        tactic = "field_simp <;> " + tactic
+        for var in sorted(denominators):
+            sign = assumptions[var]
+            if sign in ("<", ">") and relation == "=":
+                lemma = "ne_of_lt" if sign == "<" else "ne_of_gt"
+                tactic = f"have h{var}0 : {var} ≠ 0 := {lemma} h{var}; " + tactic
     return ("import Mathlib.Tactic.NormNum\nimport Mathlib.Tactic.Ring.Basic\n"
             f"{extra}set_option maxHeartbeats 400000\n"
             f"theorem solverClaim{binders} : {lhs} {relation} {rhs} := by {tactic}\n"

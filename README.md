@@ -66,17 +66,17 @@ Install Git and make several GB of disk space available. In the desktop app clic
 python lean_setup.py
 ```
 
-The first run uses the network and may take several minutes. If the primary cache fails, setup tries the alternate Mathlib cache and builds missing modules locally, which may take substantially longer. It checks the official Elan 4.5.0 archive against a pinned SHA-256 digest, installs Lean 4.24.0, fetches Mathlib at revision f897ebcf72cd16f89ab4577d0c826cd14afaafc7 and requests the compiled cache for Mathlib.Tactic.NormNum, Mathlib.Tactic.Ring.Basic, Mathlib.Tactic.FieldSimp and their dependencies. Lake runs upstream build code. Use a trusted network and machine. Supported installer archives cover x86-64 Windows, Linux and macOS, plus ARM64 Linux and macOS.
+The first run uses the network and may take several minutes. If the primary cache fails, setup tries the alternate Mathlib cache and builds missing modules locally, which may take substantially longer. It checks the official Elan 4.5.0 archive against a pinned SHA-256 digest, installs Lean 4.24.0, fetches Mathlib at revision f897ebcf72cd16f89ab4577d0c826cd14afaafc7 and requests the compiled cache for Mathlib.Tactic.NormNum, Mathlib.Tactic.Ring.Basic, Mathlib.Tactic.FieldSimp, Mathlib.Tactic.Linarith and their dependencies. Lake runs upstream build code. Use a trusted network and machine. Supported installer archives cover x86-64 Windows, Linux and macOS, plus ARM64 Linux and macOS.
 
 The managed environment lives in `~/.langlands-solver/lean-4.24.0`. It does not change the shell PATH or global default toolchain. Re-run after an interruption. Completed installations are checked again with a small example. If a previously working installation fails its check, re-run setup to repair it.
 
 After setup, **Lean 4** checks the supplied claim over integers or rationals. Without managed setup the system Lean fallback accepts only small natural sums or products with spaces, e.g. `2 * 3 = 6`. Neither path processes arbitrary model code or validates the entire analysis.
 
-**Türkçe:** Git kuruluysa **Setup Lean** düğmesiyle kurulumu başlatın. Kurulum tamamlanınca **Lean 4** düğmesiyle `2 * 3 = 6` eşitliğini deneyin. Önceki sürümden geçiyorsanız FieldSimp modülü için **Setup Lean** düğmesine tekrar basın.
+**Türkçe:** Git kuruluysa **Setup Lean** düğmesiyle kurulumu başlatın. Kurulum tamamlanınca **Lean 4** düğmesiyle `2 * 3 = 6` eşitliğini deneyin. Önceki sürümden geçiyorsanız Linarith modülü için **Setup Lean** düğmesine tekrar basın.
 
 ### Integer and rational comparisons and polynomial identities
 
-Run **Setup Lean** once more when upgrading from any release without FieldSimp. This reuses the managed project. Select **Lean 4** and try:
+Run **Setup Lean** once more when upgrading from any release without Linarith. This reuses the managed project. Select **Lean 4** and try:
 
 | Input | Scope | Expected outcome |
 | --- | --- | --- |
@@ -91,7 +91,7 @@ Run **Setup Lean** once more when upgrading from any release without FieldSimp. 
 | `(x+y)^2=x^2+2*x*y+y^2` | All integer x and y | Checked by ring1 |
 | `(x+y)^2=x^2+y^2` | All integer x and y | Proof fails |
 
-Use +, -, explicit multiplication (*), parentheses and non-nested powers 1–8. Numeric comparisons accept =, ==, !=, <, <=, >, >=. Variables n, x and y are universally quantified and allowed only in equalities. The translator rejects functions, raw Lean code and oversized inputs.
+Use +, -, explicit multiplication (*), parentheses and non-nested powers 1–8. Numeric comparisons accept =, ==, !=, <, <=, >, >=. Variables n, x and y are universally quantified in equalities and inequalities. The translator rejects functions, raw Lean code and oversized inputs.
 
 **Domain selection.** A decimal point or division anywhere in a claim selects Lean `Rat` for the entire statement, including all variables. Otherwise it uses `Int`. The generated theorem and successful check report show the domain. Decimal digits are converted directly to exact fractions. Use up to 12 fractional digits and a literal magnitude at most 10^10. Write a leading zero for fractions such as `0.5`.
 
@@ -99,11 +99,26 @@ Division accepts nonzero numeric literals such as `x/(-2)` or individual variabl
 
 Generate Result and Export MD include the most recent check. Managed checks show the generated theorem, Mathlib revision and Lean axiom output. A failed proof or timeout leaves the claim unverified. Sessions save the input only. After loading, click Lean 4 to recheck. Starting a new analysis clears the claim.
 
+### Inequalities and sign assumptions
+
+Enter a comparison in **Lean 4** or a model step's `claim` field. The generated proof first tries `linarith`, then `nlinarith` for nonlinear expressions. Both tactics can fail on true statements.
+
+| Input | Expected outcome |
+| --- | --- |
+| `x >= 0, y > 0 => x+y > 0` | Verified under assumptions |
+| `x > 0, y > 0 => x*y > 0` | Verified under assumptions |
+| `x^2 >= 0` | Verified for all integers |
+| `x^2 > 0` | Proof fails, since x can be zero |
+| `n > 0 => 1/n > 0` | Verified for positive rationals |
+| `n >= 0 => 1/n > 0` | Unsupported because zero is allowed |
+
+Use at most one sign condition per variable, comparing n, x or y with zero using >, >=, < or <=. Unicode ≥, ≤ and ⇒ work too. A variable used as a divisor in an inequality needs an explicit positive sign condition. Numeric division or decimal notation selects rationals for every variable. Conditions are never inferred from surrounding prose.
+
 ### Explicit nonzero hypotheses
 
 In **Lean 4** or a step's `claim` field, enter `n != 0 => n/n = 1`. The generated theorem binds n as a rational number and includes the hypothesis `hn : n ≠ 0`. For two denominators use `x != 0, y != 0 => x/y*y/x = 1`. The Unicode form `n ≠ 0 ⇒ n/n = 1` also works.
 
-Use one distinct condition per variable denominator. The parser rejects missing or unused assumptions and never supplies them automatically. Only nonzero hypotheses on n, x and y are supported. The verifier checks the implication. It cannot establish whether the original problem justifies the assumptions. Check them against the problem before relying on a conditional result.
+For identities with variable denominators, give each divisor variable one condition using !=, > or < against zero. The parser rejects duplicate conditions and conditions on variables absent from the statement. The verifier checks the implication. It cannot establish whether the original problem justifies the assumptions. Check them against the problem before relying on a conditional result.
 
 ### Automatic checks for model steps
 

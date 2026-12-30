@@ -187,7 +187,7 @@ class LanglandsModelGUI:
 
     def check_nat(self):
         managed = lean_setup.ready()
-        help_text = ("Use n, x, y. For variable denominators, enter e.g. n != 0 => n/n = 1."
+        help_text = ("Use n, x, y. Examples: x^2 >= 0 or n > 0 => 1/n > 0."
                      if managed else "Use Setup Lean for polynomials. System Lean accepts e.g. 2 * 3 = 6.")
         example = "(x+y)^2 = x^2 + 2*x*y + y^2" if managed else "2 * 3 = 6"
         claim = simpledialog.askstring("Lean 4", help_text, initialvalue=self.lean_claim or example)
@@ -529,12 +529,12 @@ Do not infer proof from examples. Identify assumptions and failed computations.
             "Return only JSON with 1-20 steps. Give reasons and assumptions in content.",
             "status must be one of " + ", ".join(STATUSES),
             "Formula is empty or arithmetic using n,k,epsilon,+,-,*,/,^ and parentheses.",
-            "Use claim only for a relevant numeric comparison or polynomial identity in n,x,y. "
+            "Use claim only for a relevant numeric comparison, polynomial identity or inequality in n,x,y. "
             "Division or decimal literals select rational arithmetic, otherwise use integers. "
-            "Use + - * / ^, parentheses and one =, !=, <, >, <= or >=. Variables require equality. "
+            "Use + - * / ^, parentheses and one =, !=, <, >, <= or >=. Sign conditions may precede inequalities, e.g. x >= 0, y > 0 => x+y > 0. "
             "Divide by nonzero literals or variables explicitly assumed nonzero in the problem. "
             "For variable denominators use e.g. n != 0 => n/n = 1 and status conditional. "
-            "Separate multiple nonzero assumptions with commas. Do not invent assumptions. "
+            "Use positive denominator variables for inequalities. Use one explicit sign condition per variable. Never invent assumptions. "
             "Leave claim empty for other conditional statements, unsupported claims or unrelated steps. Never invent examples to fill it.",
             '{"steps":[{"title":"...","content":"...","formula":"","claim":"","status":"unverified"}],"conclusion":"..."}',
             "Problem: " + self.problem_text])

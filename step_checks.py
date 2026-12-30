@@ -45,7 +45,7 @@ def check_all(claims, budget=90):
             results[claim] = Evidence("Timeout")
         except (OSError, RuntimeError) as exc:
             # Do not include raw subprocess diagnostics in exported or shared reports.
-            if "unsolved goals" in str(exc) or "ring failed" in str(exc):
+            if any(msg in str(exc) for msg in ("unsolved goals", "ring failed", "linarith failed")):
                 results[claim] = Evidence("Proof failed", "The tactic did not establish this claim.")
             else:
                 results[claim] = Evidence("Check failed", "Retry the expression with Lean 4 for diagnostics.")
