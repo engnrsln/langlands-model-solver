@@ -1,19 +1,22 @@
 import tkinter as tk
-from tkinter import messagebox, scrolledtext, ttk, simpledialog
+from tkinter import messagebox, scrolledtext, ttk, simpledialog, filedialog
 import json
 import urllib.request
 import urllib.error
 import sympy as sp
 from sympy import symbols, simplify, N, parse_expr
+import matplotlib.pyplot as plt
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+import os
+from datetime import datetime
 
 class LanglandsModelGUI:
     def __init__(self, root):
         self.root = root
-        self.root.title("Langlands Tabanlı Model Destekli Çözücü + Hesaplama")
-        self.root.geometry("1000x760")
+        self.root.title("Langlands Solver Pro")
+        self.root.geometry("1100x820")
         self.root.configure(bg="#f7f7f7")
 
-        # Fixed logic framework extracted from constantterm/gln
         self.core_logic = {
             "galois_to_automorphic": "Geometric Galois representation → Automorphic form",
             "automorphic_to_galois": "Automorphic form → Galois representation",
@@ -29,47 +32,58 @@ class LanglandsModelGUI:
 
         self.problem_text = ""
         self.steps = []
+        self.history = []
 
         self.build_ui()
 
     def build_ui(self):
-        settings = tk.LabelFrame(self.root, text="Model and API Settings", bg="#f7f7f7", font=("Arial", 10, "bold"))
+        # Settings
+        settings = tk.LabelFrame(self.root, text="Model & API Settings", bg="#f7f7f7", font=("Arial", 10, "bold"))
         settings.pack(fill=tk.X, padx=12, pady=6)
 
         tk.Label(settings, text="Provider:", bg="#f7f7f7").grid(row=0, column=0, padx=6, pady=4, sticky="w")
         provider = ttk.Combobox(settings, textvariable=self.selected_model,
-                                values=["OpenAI", "Anthropic", "Ollama", "Custom API"], state="readonly", width=18)
+                                values=["OpenAI", "Anthropic", "Ollama", "Custom API"], state="readonly", width=16)
         provider.grid(row=0, column=1, padx=6, pady=4)
         provider.bind("<<ComboboxSelected>>", lambda e: self.update_model_hint())
 
-        tk.Label(settings, text="Model Name:", bg="#f7f7f7").grid(row=0, column=2, padx=6, pady=4, sticky="w")
-        tk.Entry(settings, textvariable=self.model_name, width=22).grid(row=0, column=3, padx=6, pady=4)
+        tk.Label(settings, text="Model:", bg="#f7f7f7").grid(row=0, column=2, padx=6, pady=4, sticky="w")
+        tk.Entry(settings, textvariable=self.model_name, width=20).grid(row=0, column=3, padx=6, pady=4)
 
         tk.Label(settings, text="API Key:", bg="#f7f7f7").grid(row=1, column=0, padx=6, pady=4, sticky="w")
-        tk.Entry(settings, textvariable=self.api_key, width=40, show="*").grid(row=1, column=1, columnspan=2, padx=6, pady=4, sticky="w")
+        tk.Entry(settings, textvariable=self.api_key, width=38, show="*").grid(row=1, column=1, columnspan=2, padx=6, pady=4, sticky="w")
 
-        tk.Label(settings, text="Endpoint (Ollama/Custom):", bg="#f7f7f7").grid(row=1, column=3, padx=6, pady=4, sticky="w")
-        tk.Entry(settings, textvariable=self.custom_endpoint, width=35).grid(row=1, column=4, padx=6, pady=4)
+        tk.Label(settings, text="Endpoint:", bg="#f7f7f7").grid(row=1, column=3, padx=6, pady=4, sticky="w")
+        tk.Entry(settings, textvariable=self.custom_endpoint, width=32).grid(row=1, column=4, padx=6, pady=4)
 
         tk.Button(settings, text="Test Connection", command=self.test_connection, bg="#1976D2", fg="white").grid(row=0, column=4, padx=6, pady=4)
 
+        # Buttons
         btn_frame = tk.Frame(self.root, bg="#f7f7f7")
         btn_frame.pack(fill=tk.X, padx=12, pady=4)
 
-        tk.Button(btn_frame, text="Edit Problem", command=self.edit_problem, bg="#0288D1", fg="white").pack(side=tk.LEFT, padx=4)
-        tk.Button(btn_frame, text="Analyze with Model", command=self.analyze_with_model, bg="#7B1FA2", fg="white").pack(side=tk.LEFT, padx=4)
-        tk.Button(btn_frame, text="Process Formula (SymPy)", command=self.process_formula, bg="#5E35B1", fg="white").pack(side=tk.LEFT, padx=4)
-        tk.Button(btn_frame, text="Generate Written Result", command=self.generate_result, bg="#388E3C", fg="white").pack(side=tk.LEFT, padx=4)
-        tk.Button(btn_frame, text="Show Core Logic", command=self.show_core_logic, bg="#F57C00", fg="white").pack(side=tk.LEFT, padx=4)
+        buttons = [
+            ("Edit Problem", self.edit_problem, "#0288D1"),
+            ("Analyze", self.analyze_with_model, "#7B1FA2"),
+            ("Auto Process Formulas", self.auto_process_formulas, "#5E35B1"),
+            ("Process Formula", self.process_formula, "#6A1B9A"),
+            ("Visualize Bound", self.visualize_ramanujan, "#00838F"),
+            ("Save Session", self.save_session, "#388E3C"),
+            ("Load Session", self.load_session, "#2E7D32"),
+            ("Generate Result", self.generate_result, "#F57C00"),
+            ("Show Logic", self.show_core_logic, "#EF6C00"),
+        ]
+
+        for text, cmd, color in buttons:
+            tk.Button(btn_frame, text=text, command=cmd, bg=color, fg="white", font=("Arial", 9)).pack(side=tk.LEFT, padx=3)
 
         self.text = scrolledtext.ScrolledText(self.root, wrap=tk.WORD, font=("Consolas", 11))
         self.text.pack(padx=15, pady=8, fill=tk.BOTH, expand=True)
 
-        self.set_text("Select a model provider, enter API key, and write a problem.\n\n"
-                      "Analysis always uses the following fixed framework:\n" +
-                      "\n".join(f"• {v}" for v in self.core_logic.values()) +
-                      "\n\nFor full Langlands computations (modular forms, L-functions), use SageMath externally.\n"
-                      "This tool uses SymPy for basic symbolic formula processing.")
+        self.set_text("Langlands Solver Pro\n\n"
+                      "Fixed framework always enforced.\n"
+                      "New features: Auto formula processing, Save/Load, Ramanujan bound visualization.\n\n"
+                      "For full computations use SageMath or LMFDB externally.")
 
     def set_text(self, content):
         self.text.config(state=tk.NORMAL)
@@ -85,12 +99,11 @@ class LanglandsModelGUI:
             self.model_name.set("claude-3-5-sonnet-20241022")
         elif provider == "Ollama":
             self.model_name.set("llama3.1")
-            self.custom_endpoint.set("http://localhost:11434/api/generate")
 
     def test_connection(self):
         try:
-            reply = self.call_model("Hello, just reply with 'Connection successful'.")
-            messagebox.showinfo("Success", f"Model replied:\n{reply[:200]}")
+            reply = self.call_model("Reply with: Connection successful")
+            messagebox.showinfo("Success", reply[:200])
         except Exception as e:
             messagebox.showerror("Error", str(e))
 
@@ -100,56 +113,35 @@ class LanglandsModelGUI:
         model = self.model_name.get().strip()
 
         if provider == "OpenAI":
-            if not key:
-                raise ValueError("OpenAI API key required.")
+            if not key: raise ValueError("API key required")
             url = "https://api.openai.com/v1/chat/completions"
-            data = {
-                "model": model,
-                "messages": [{"role": "user", "content": prompt}],
-                "temperature": 0.3
-            }
-            req = urllib.request.Request(url, data=json.dumps(data).encode(), headers={
-                "Authorization": f"Bearer {key}",
-                "Content-Type": "application/json"
-            })
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                result = json.loads(resp.read().decode())
-                return result["choices"][0]["message"]["content"]
+            data = {"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": 0.3}
+            req = urllib.request.Request(url, data=json.dumps(data).encode(), headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=90) as resp:
+                return json.loads(resp.read().decode())["choices"][0]["message"]["content"]
 
         elif provider == "Anthropic":
-            if not key:
-                raise ValueError("Anthropic API key required.")
+            if not key: raise ValueError("API key required")
             url = "https://api.anthropic.com/v1/messages"
-            data = {
-                "model": model,
-                "max_tokens": 1024,
-                "messages": [{"role": "user", "content": prompt}]
-            }
-            req = urllib.request.Request(url, data=json.dumps(data).encode(), headers={
-                "x-api-key": key,
-                "anthropic-version": "2023-06-01",
-                "Content-Type": "application/json"
-            })
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                result = json.loads(resp.read().decode())
-                return result["content"][0]["text"]
+            data = {"model": model, "max_tokens": 1500, "messages": [{"role": "user", "content": prompt}]}
+            req = urllib.request.Request(url, data=json.dumps(data).encode(), headers={"x-api-key": key, "anthropic-version": "2023-06-01", "Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=90) as resp:
+                return json.loads(resp.read().decode())["content"][0]["text"]
 
         elif provider == "Ollama":
             url = self.custom_endpoint.get().strip()
             data = {"model": model, "prompt": prompt, "stream": False}
             req = urllib.request.Request(url, data=json.dumps(data).encode(), headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=120) as resp:
-                result = json.loads(resp.read().decode())
-                return result.get("response", "")
+            with urllib.request.urlopen(req, timeout=180) as resp:
+                return json.loads(resp.read().decode()).get("response", "")
 
         else:
             url = self.custom_endpoint.get().strip()
             data = {"prompt": prompt, "model": model}
             headers = {"Content-Type": "application/json"}
-            if key:
-                headers["Authorization"] = f"Bearer {key}"
+            if key: headers["Authorization"] = f"Bearer {key}"
             req = urllib.request.Request(url, data=json.dumps(data).encode(), headers=headers)
-            with urllib.request.urlopen(req, timeout=60) as resp:
+            with urllib.request.urlopen(req, timeout=90) as resp:
                 result = json.loads(resp.read().decode())
                 return result.get("response") or result.get("text") or str(result)
 
@@ -161,19 +153,18 @@ class LanglandsModelGUI:
 
     def analyze_with_model(self):
         if not self.problem_text.strip():
-            messagebox.showwarning("Warning", "Please write a problem first.")
+            messagebox.showwarning("Warning", "Write a problem first.")
             return
 
         logic_text = "\n".join(f"- {v}" for v in self.core_logic.values())
-        prompt = f"""You are a mathematics assistant. Analyze the following problem within the Langlands program framework.
+        prompt = f"""Analyze strictly within the Langlands framework below. Do not go outside it.
 
-You must use this fixed logic framework (do not go outside it):
 {logic_text}
 
 Problem:
 {self.problem_text}
 
-Output format (write exactly in this structure):
+Output exactly in this format:
 STEP 1: [title]
 Explanation: ...
 Formula: ...
@@ -189,68 +180,112 @@ Formula: ...
 CONCLUSION: ...
 """
         try:
-            self.set_text("Model is thinking...")
+            self.set_text("Thinking...")
             self.root.update()
             reply = self.call_model(prompt)
-            self.set_text(f"=== MODEL ANALYSIS ({self.selected_model.get()} / {self.model_name.get()}) ===\n\n{reply}")
+            self.set_text(f"=== ANALYSIS ({self.selected_model.get()} / {self.model_name.get()}) ===\n\n{reply}")
             self.parse_steps(reply)
+            self.history.append({"time": datetime.now().isoformat(), "problem": self.problem_text, "reply": reply})
         except Exception as e:
-            messagebox.showerror("Error", f"Model call failed:\n{e}")
+            messagebox.showerror("Error", str(e))
+
+    def auto_process_formulas(self):
+        if not self.steps:
+            messagebox.showinfo("Info", "No steps yet. Run Analyze first.")
+            return
+        results = []
+        for i, step in enumerate(self.steps):
+            formula = step.get("formula", "")
+            if formula:
+                try:
+                    processed = self._sympy_process(formula)
+                    results.append(f"Step {i+1} Formula:\n{formula}\n→ {processed}\n")
+                except:
+                    results.append(f"Step {i+1}: Could not process '{formula}'\n")
+        self.set_text("=== AUTO FORMULA PROCESSING ===\n\n" + "\n".join(results))
 
     def process_formula(self):
-        formula = simpledialog.askstring("Process Formula", "Enter a formula to process with SymPy (e.g. n**(k/2 + epsilon)):")
-        if not formula:
-            return
+        formula = simpledialog.askstring("Formula", "Enter formula (e.g. n**(k/2 + epsilon)):")
+        if formula:
+            try:
+                result = self._sympy_process(formula)
+                self.set_text("=== FORMULA RESULT ===\n\n" + result)
+            except Exception as e:
+                messagebox.showerror("Error", str(e))
+
+    def _sympy_process(self, formula: str) -> str:
+        n, k, epsilon = symbols('n k epsilon', positive=True, real=True)
+        expr = parse_expr(formula.replace("ε", "epsilon").replace("n^{k/2+ε}", "n**(k/2 + epsilon)"), local_dict={"n": n, "k": k, "epsilon": epsilon})
+        simplified = simplify(expr)
+        num = N(simplified.subs({k: 2, epsilon: 0.01, n: 100}))
+        return f"Simplified: {simplified}\nExample (k=2, ε=0.01, n=100): {num}"
+
+    def visualize_ramanujan(self):
         try:
-            n, k, epsilon = symbols('n k epsilon', positive=True, real=True)
-            expr = parse_expr(formula, local_dict={'n': n, 'k': k, 'epsilon': epsilon})
-            simplified = simplify(expr)
-            numerical = N(simplified.subs({k: 2, epsilon: 0.01, n: 100}))
-            result = f"Input: {formula}\nSimplified: {simplified}\nNumerical example (k=2, ε=0.01, n=100): {numerical}"
-            self.set_text("=== SYMPY FORMULA PROCESSING ===\n\n" + result +
-                          "\n\nNote: For full Langlands calculations (modular forms, L-functions, elliptic curves),\n"
-                          "use SageMath (https://www.sagemath.org/) or LMFDB (https://www.lmfdb.org/).")
+            k = float(simpledialog.askstring("Weight", "Weight k:", initialvalue="2"))
+            eps = float(simpledialog.askstring("Epsilon", "ε:", initialvalue="0.01"))
+            ns = list(range(1, 51))
+            bounds = [n ** (k/2 + eps) for n in ns]
+            fig, ax = plt.subplots(figsize=(6, 4))
+            ax.plot(ns, bounds, label=f"n^(k/2+ε)")
+            ax.set_title("Ramanujan-Selberg Bound")
+            ax.set_xlabel("n")
+            ax.set_ylabel("Bound")
+            ax.legend()
+            ax.grid(True)
+
+            win = tk.Toplevel(self.root)
+            win.title("Ramanujan Bound")
+            canvas = FigureCanvasTkAgg(fig, master=win)
+            canvas.draw()
+            canvas.get_tk_widget().pack(fill=tk.BOTH, expand=True)
         except Exception as e:
-            messagebox.showerror("Error", f"Could not process formula:\n{e}")
+            messagebox.showerror("Error", str(e))
+
+    def save_session(self):
+        path = filedialog.asksaveasfilename(defaultextension=".json", filetypes=[("JSON", "*.json")])
+        if path:
+            data = {"problem": self.problem_text, "steps": self.steps, "history": self.history}
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+            messagebox.showinfo("Saved", path)
+
+    def load_session(self):
+        path = filedialog.askopenfilename(filetypes=[("JSON", "*.json")])
+        if path:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+            self.problem_text = data.get("problem", "")
+            self.steps = data.get("steps", [])
+            self.history = data.get("history", [])
+            self.set_text("Session loaded.\n\nProblem:\n" + self.problem_text)
 
     def parse_steps(self, reply: str):
         self.steps = []
-        lines = reply.splitlines()
         current = {}
-        for line in lines:
+        for line in reply.splitlines():
             if line.startswith("STEP"):
-                if current:
-                    self.steps.append(current)
+                if current: self.steps.append(current)
                 current = {"title": line.strip(), "content": "", "formula": ""}
             elif line.startswith("Explanation:"):
                 current["content"] = line.split(":", 1)[1].strip()
             elif line.startswith("Formula:"):
                 current["formula"] = line.split(":", 1)[1].strip()
-        if current:
-            self.steps.append(current)
+        if current: self.steps.append(current)
 
     def generate_result(self):
-        text = "=== WRITTEN RESULT ===\n\n"
-        text += f"Model: {self.selected_model.get()} ({self.model_name.get()})\n\n"
+        text = f"=== RESULT ===\nModel: {self.selected_model.get()} ({self.model_name.get()})\n\n"
         text += f"Problem:\n{self.problem_text}\n\n"
-        text += "Core Logic Framework Used:\n"
-        for v in self.core_logic.values():
-            text += f"• {v}\n"
-        if self.steps:
-            text += "\nSteps Generated by the Model:\n"
-            for s in self.steps:
-                text += f"{s.get('title','')}\n  {s.get('content','')}\n  Formula: {s.get('formula','')}\n\n"
-        text += "\nFor actual numerical/symbolic Langlands-related computations, use SageMath."
+        text += "Framework:\n" + "\n".join(f"• {v}" for v in self.core_logic.values()) + "\n\n"
+        for s in self.steps:
+            text += f"{s.get('title','')}\n{s.get('content','')}\nFormula: {s.get('formula','')}\n\n"
         self.set_text(text)
 
     def show_core_logic(self):
-        text = "=== FIXED LOGIC FRAMEWORK ===\n(from constantterm/gln)\n\n"
+        text = "=== CORE LOGIC (constantterm/gln inspired) ===\n\n"
         for k, v in self.core_logic.items():
-            text += f"• {k}:\n  {v}\n\n"
-        text += "Recommended external tools for computations:\n"
-        text += "- SageMath: modular forms, L-functions, elliptic curves\n"
-        text += "- LMFDB: database of L-functions and modular forms\n"
-        text += "- PARI/GP (via Sage): fast number theory calculations"
+            text += f"• {k}: {v}\n"
+        text += "\nExternal tools: SageMath, LMFDB, PARI/GP"
         self.set_text(text)
 
 if __name__ == "__main__":
