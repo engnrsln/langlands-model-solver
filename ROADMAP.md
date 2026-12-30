@@ -1,0 +1,17 @@
+# Development goals
+
+## Reliability
+- [x] Restrict formula syntax and parameter ranges. Test invalid input and numerical examples.
+- [x] Preserve conclusions and reinterpretations. Reset derived data on edits. Validate claim labels.
+- [x] Move network calls and external commands off the Tk event loop. Support separate comparison providers.
+- [x] Add an optional Lean 4 arithmetic check.
+- [ ] Test desktop layouts, provider compatibility and LMFDB against live services. Document versions and add screenshots.
+- [ ] Add cancellation, bounded subprocess resources and regression fixtures for malformed sessions.
+
+## Research milestones
+- [ ] Pin a reviewed gln revision and check licensing. Index statement names, hypotheses, source links and dependencies. Distinguish axioms from checked proofs.
+- [ ] Retrieve matching statements with citations. Test retrieval against a curated set including unrelated questions.
+- [ ] Run isolated Lean checks on formalized statements. Audit assumptions and bind each result to its exact statement and toolchain.
+- [ ] Add bounded counterexample searches with reproducible witnesses and independent model critiques.
+- [ ] Add LaTeX rendering and interactive L-function plots with normalization, precision and data provenance.
+- [ ] Publish benchmark problems with known outcomes. Track schema validity, false proof claims and citation accuracy separately.

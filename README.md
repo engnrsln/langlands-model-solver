@@ -1,69 +1,41 @@
 # Langlands Solver Pro
 
-Desktop GUI that forces any LLM to reason inside a fixed Langlands-inspired framework, with symbolic computation, visualization, session management, LMFDB queries, model comparison, SageMath support, formula loop, dark mode, step editor, history viewer, auto LMFDB suggestions, and Markdown export.
+Explore mathematical questions with Langlands-inspired prompts, local arithmetic and external data. Inspired by [constantterm/gln](https://github.com/constantterm/gln). The application does not import its Lean proofs. Prompts guide the model and cannot guarantee that it follows the framework.
 
-Inspired by [constantterm/gln](https://github.com/constantterm/gln). Independent checks by Andrew Sutherland (MIT).
+**Educational software.** All generated claims and status labels are unverified. Numerical examples cannot prove a conjecture.
 
----
+## Quick start
 
-## Features
+Use Python 3.10+ with Tk and a desktop display. On Debian or Ubuntu install python3-tk if missing.
 
-- Pluggable LLMs (OpenAI, Anthropic, Ollama, Custom API)
-- Fixed Langlands logic framework enforced in every prompt
-- **Formula Loop**: Model generates formulas → SymPy calculates them → model reinterprets the numerical results
-- **Suggest LMFDB**: Automatically scans the problem for potential conductors and suggests related elliptic curves
-- **Export MD**: Save the analysis as a clean Markdown file
-- **Dark Mode** toggle
-- **Edit Steps**: Directly edit generated steps and formulas
-- **View History**: Browse previous analyses
-- Compare Models
-- Improved SymPy formula parsing (handles more notation)
-- Ramanujan bound visualization
-- LMFDB query (by label or rank=1 examples)
-- Sage Templates + custom Sage runner
-- Save / Load session
-- Status bar for feedback
-- Written result generation
-
----
-
-## Requirements
-
-```bash
-pip install sympy matplotlib
-```
-
-Optional: SageMath in PATH.
-
----
-
-## Usage
-
-```bash
+```sh
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 python langlands_solver.py
 ```
 
-1. Write a problem → **Analyze**
-2. **Formula Loop** for calculation + reinterpretation
-3. **Suggest LMFDB** to find related elliptic curves from the problem text
-4. **Export MD** to save a nice report
-5. **Edit Steps** / **Dark Mode** / **View History** as needed
+On Windows activate with `.venv\Scripts\activate`. Choose OpenAI or Anthropic and enter an available model ID and key, or start Ollama with a locally installed model. Custom API sends JSON with prompt and model and expects a response or text field. Test Connection makes a real request.
 
----
+## Try an example
 
-## English / Türkçe
+1. Choose Edit Problem and enter “For a weight 2 normalized holomorphic cuspidal newform of trivial character, explain the good prime bound at p=7. Use n for p.”
+2. Analyze requests JSON steps with explanations, formulas, claim labels and a conclusion. Malformed responses remain visible as raw text. View History shows recent excerpts.
+3. Set Parameters to n=7, k=2 and ε=0.01. Try Process Formula with `2*n^((k-1)/2)`. The expected bound is approximately 5.2915. The plot illustrates the formula and does not check whether a prime divides the level.
+4. Auto Process evaluates locally. Formula Loop sends the examples and problem to the selected model for interpretation. Edit Steps accepts the same JSON format as Analyze. Export MD includes the conclusion and latest loop.
+5. Try LMFDB Query with `11.a1`. Suggestions use up to three candidate conductors extracted from the problem. Compare Models sends the problem to two configurations.
 
-Experimental educational tool. Constrains LLM reasoning to a Langlands-inspired framework and closes the loop between language, formulas, and real data (LMFDB + SymPy + optional Sage).
+Arithmetic supports n, k, epsilon or ε, decimal numbers, parentheses and + - * / ^. Complexity and exponent limits apply. Functions, nested powers, assignments and general LaTeX are unsupported.
 
-Deneysel eğitim aracı. LLM’leri sabit Langlands çerçevesinde tutar; formül döngüsü, otomatik LMFDB önerisi ve Markdown export ekler.
+## Optional local tools and privacy
 
----
+- Lean 4 on PATH checks a single small natural-number sum or product such as `2 * 3 = 6` using a generated example and decide. This check says nothing about the rest of the report.
+- SageMath on PATH executes local code with your account privileges. Run only trusted code.
+- Use trusted endpoints and HTTPS for remote services. Model requests may incur charges. LMFDB receives labels or candidate conductors. Sessions store plaintext problems, history and reports. The API key field is excluded. Treat exported Markdown as untrusted text.
+- Run `python -m unittest -v` for offline checks. The local Lean integration test skips when Lean is absent.
 
-## References
+## Türkçe
 
-- constantterm/gln
-- Andrew Sutherland (MIT)
-- LMFDB
-- SageMath
+Langlands kavramlarıyla matematiksel keşif için deneysel masaüstü aracı. Model yanıtları ve varsayım etiketleri doğrulanmamıştır. Lean yalnızca girilen basit aritmetik eşitliği denetler.
 
-MIT License
+[Development roadmap](ROADMAP.md) · MIT License
