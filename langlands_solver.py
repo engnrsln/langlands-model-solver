@@ -3,14 +3,14 @@ from tkinter import messagebox, scrolledtext, ttk, simpledialog, filedialog
 import json
 import urllib.request
 import urllib.error
-import sympy as sp
-from sympy import symbols, simplify, N, parse_expr, sympify
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import os
 import subprocess
 from datetime import datetime
 import re
+from concurrent.futures import ThreadPoolExecutor
+from solver_core import FRAMEWORK, STATUSES, calculate, curves, lean_check, parse_report
 
 class LanglandsModelGUI:
     def __init__(self, root):
@@ -20,14 +20,11 @@ class LanglandsModelGUI:
         self.dark_mode = False
         self.apply_theme()
 
-        self.core_logic = {
-            "galois_to_automorphic": "Geometric Galois representation → Automorphic form",
-            "automorphic_to_galois": "Automorphic form → Galois representation",
-            "grand_riemann": "L-function zeros lie on the critical line (Re(s)=1/2)",
-            "ramanujan_selberg": "Coefficient growth bound |aₙ| ≤ n^{k/2+ε}",
-            "motives": "Motives are automorphic + Hasse-Weil L-functions"
-        }
-
+        self.core_logic = FRAMEWORK
+        self.pool = ThreadPoolExecutor(max_workers=1)
+        self.busy = False
+        self.conclusion = self.loop = self.origin = ""
+        self.params = (100, 2, 0.01)
         self.selected_model = tk.StringVar(value="OpenAI")
         self.api_key = tk.StringVar()
         self.custom_endpoint = tk.StringVar(value="http://localhost:11434/api/generate")
@@ -88,6 +85,8 @@ class LanglandsModelGUI:
             ("Formula Loop", self.formula_calculation_loop, "#6A1B9A"),
             ("Compare Models", self.compare_models, "#4A148C"),
             ("Edit Steps", self.edit_steps, "#00897B"),
+            ("Lean 4", self.check_nat, "#385780"),
+            ("Parameters", self.parameters, "#385780"),
             ("View History", self.view_history, "#5D4037"),
             ("Export MD", self.export_markdown, "#1565C0"),
         ]
@@ -107,8 +106,10 @@ class LanglandsModelGUI:
 
         for text, cmd, color in buttons1:
             tk.Button(btn_frame1, text=text, command=cmd, bg=color, fg="white", font=("Arial", 8)).pack(side=tk.LEFT, padx=2)
-        for text, cmd, color in buttons2:
-            tk.Button(btn_frame2, text=text, command=cmd, bg=color, fg="white", font=("Arial", 8)).pack(side=tk.LEFT, padx=2)
+        extra = tk.Frame(self.root, bg=self.bg)
+        extra.pack(fill=tk.X, padx=12)
+        for i, (text, cmd, color) in enumerate(buttons2):
+            tk.Button((btn_frame2 if i < 6 else extra), text=text, command=cmd, bg=color, fg="white", font=("Arial", 8)).pack(side=tk.LEFT, padx=2)
 
         self.text = scrolledtext.ScrolledText(self.root, wrap=tk.WORD, font=("Consolas", 11), bg=self.bg, fg=self.fg)
         self.text.pack(padx=15, pady=8, fill=tk.BOTH, expand=True)
@@ -117,7 +118,7 @@ class LanglandsModelGUI:
         self.status.pack(fill=tk.X, padx=15, pady=2)
 
         self.set_text("Langlands Solver Pro\n\n"
-                      "Fixed Langlands framework always enforced.\n"
+                      "Langlands-guided exploration. Model claims are unverified.\n"
                       "New: Auto LMFDB Suggest • Markdown Export • Better Formula Parsing • Status Bar\n\n"
                       "SageMath optional (must be in PATH).")
 
@@ -130,48 +131,80 @@ class LanglandsModelGUI:
         self.text.insert(tk.END, content)
         self.text.config(state=tk.DISABLED)
 
-    def export_markdown(self):
-        if not self.problem_text and not self.steps:
-            messagebox.showinfo("Info", "Nothing to export yet.")
+
+    def background(self, work, done):
+        if self.busy:
             return
-        path = filedialog.asksaveasfilename(defaultextension=".md", filetypes=[("Markdown", "*.md")])
-        if not path:
+        self.busy = True
+        buttons = [w for f in self.root.winfo_children() for w in f.winfo_children()
+                   if isinstance(w, tk.Button)]
+        for button in buttons:
+            button.config(state="disabled")
+        self.set_status("Working…")
+        future = self.pool.submit(work)
+
+        def poll():
+            if not future.done():
+                self.root.after(80, poll)
+                return
+            self.busy = False
+            for button in buttons:
+                button.config(state="normal")
+            self.set_status("Ready")
+            try:
+                done(future.result())
+            except Exception as exc:
+                self.set_status("Operation failed")
+                messagebox.showerror("Operation failed", str(exc))
+
+        self.root.after(80, poll)
+
+    def check_nat(self):
+        eq = simpledialog.askstring("Lean 4", "Natural number equality (spaces required)", initialvalue="2 * 3 = 6")
+        if eq:
+            self.background(lambda: lean_check(eq), self.set_text)
+
+    def parameters(self):
+        n = simpledialog.askinteger("Example", "n", initialvalue=self.params[0], minvalue=1, maxvalue=1000000)
+        if n is None:
             return
-        md = f"# Langlands Analysis\n\n**Model:** {self.selected_model.get()} / {self.model_name.get()}\n\n## Problem\n\n{self.problem_text}\n\n## Steps\n\n"
+        k = simpledialog.askinteger("Example", "k", initialvalue=self.params[1], minvalue=1, maxvalue=100)
+        if k is None:
+            return
+        eps = simpledialog.askfloat("Example", "epsilon", initialvalue=self.params[2], minvalue=1e-12, maxvalue=1)
+        if eps is not None:
+            self.params = (n, k, eps)
+            self.set_status(f"Next example: {self.params}")
+
+    def report(self):
+        lines = ["# Langlands Analysis", f"Source: {self.origin}",
+                 "All model claims and labels are unverified.", "## Problem", self.problem_text]
         for s in self.steps:
-            md += f"### {s.get('title','')}\n\n{s.get('content','')}\n\n**Formula:** `{s.get('formula','')}`\n\n"
-        md += "\n---\nGenerated by Langlands Solver Pro\n"
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(md)
-        messagebox.showinfo("Exported", path)
-        self.set_status(f"Exported to {os.path.basename(path)}")
+            lines.extend([f"### {s['title']} [{s['status']}]", s["content"], s["formula"]])
+        return "\n\n".join(lines + ["## Conclusion", self.conclusion, self.loop])
+
+    def export_markdown(self):
+        if not self.steps:
+            return messagebox.showinfo("Export", "Analyze a problem first.")
+        path = filedialog.asksaveasfilename(defaultextension=".md")
+        if path:
+            with open(path, "w", encoding="utf-8") as file:
+                file.write(self.report())
 
     def suggest_lmfdb(self):
-        if not self.problem_text:
-            messagebox.showinfo("Info", "Write a problem first.")
-            return
-        # Simple heuristic: look for numbers that could be conductors
-        numbers = re.findall(r'\b(\d{2,5})\b', self.problem_text)
-        suggestions = []
-        for n in set(numbers[:3]):
-            try:
-                url = f"https://www.lmfdb.org/api/ec_curvedata/?conductor=i{n}&_format=json&_limit=3"
-                req = urllib.request.Request(url)
-                with urllib.request.urlopen(req, timeout=15) as resp:
-                    data = json.loads(resp.read().decode())
-                if data and isinstance(data, list) and len(data) > 0:
-                    for c in data[:2]:
-                        suggestions.append(f"{c.get('lmfdb_label','?')} (cond={n}, rank={c.get('rank','?')})")
-            except:
-                pass
-        if suggestions:
-            text = "=== SUGGESTED LMFDB CURVES ===\n\n" + "\n".join(suggestions)
-            text += "\n\nUse LMFDB Query with these labels for more details."
-            self.set_text(text)
-            self.set_status(f"Found {len(suggestions)} LMFDB suggestions")
-        else:
-            self.set_text("No automatic LMFDB suggestions found.\nTry querying rank=1 examples or specific labels like 11a1.")
-            self.set_status("No LMFDB suggestions")
+        numbers = list(dict.fromkeys(re.findall(r"\b\d{2,5}\b", self.problem_text)))[:3]
+        if not numbers:
+            return self.set_status("No candidate conductors")
+        self.background(lambda: [row for n in numbers for row in curves(conductor="i"+n)], self.display_curves)
+
+    def display_curves(self, rows):
+        self.set_text("LMFDB\n" + ("\n".join(rows) or "No matches"))
+
+    def query_lmfdb(self):
+        label = simpledialog.askstring("LMFDB", "LMFDB label or blank for rank 1", initialvalue="11.a1")
+        if label is not None:
+            params = {"lmfdb_label": label.strip()} if label.strip() else {"rank": "i1"}
+            self.background(lambda: curves(**params), self.display_curves)
 
     def edit_steps(self):
         if not self.steps:
@@ -182,17 +215,19 @@ class LanglandsModelGUI:
         win.geometry("700x500")
         text = scrolledtext.ScrolledText(win, wrap=tk.WORD, font=("Consolas", 10))
         text.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
-        content = ""
-        for i, s in enumerate(self.steps):
-            content += f"STEP {i+1}: {s.get('title','')}\nExplanation: {s.get('content','')}\nFormula: {s.get('formula','')}\n\n"
-        text.insert("1.0", content)
+        win.grab_set()
+        text.insert("1.0", json.dumps(dict(steps=self.steps, conclusion=self.conclusion),
+                                      ensure_ascii=False, indent=2))
 
         def save_steps():
-            raw = text.get("1.0", tk.END)
-            self.parse_steps(raw)
-            messagebox.showinfo("Saved", "Steps updated.")
+            try:
+                self.steps, self.conclusion = parse_report(text.get("1.0", tk.END))
+            except (ValueError, RecursionError) as exc:
+                return messagebox.showerror("Invalid report", str(exc), parent=win)
+            self.loop = ""
+            self.origin += " (edited)"
             win.destroy()
-            self.set_status("Steps updated")
+            self.generate_result()
 
         tk.Button(win, text="Save Steps", command=save_steps, bg="#388E3C", fg="white").pack(pady=5)
 
@@ -210,28 +245,26 @@ class LanglandsModelGUI:
         text.config(state=tk.DISABLED)
 
     def update_model_hint(self):
+        self.api_key.set("")
         provider = self.selected_model.get()
         if provider == "OpenAI":
             self.model_name.set("gpt-4o")
         elif provider == "Anthropic":
-            self.model_name.set("claude-3-5-sonnet-20241022")
+            self.model_name.set("claude-sonnet-4-6")
         elif provider == "Ollama":
             self.model_name.set("llama3.1")
 
-    def test_connection(self):
-        try:
-            self.set_status("Testing connection...")
-            reply = self.call_model("Reply with: Connection successful")
-            messagebox.showinfo("Success", reply[:200])
-            self.set_status("Connection OK")
-        except Exception as e:
-            messagebox.showerror("Error", str(e))
-            self.set_status("Connection failed")
+    def settings(self):
+        return (self.selected_model.get(), self.api_key.get().strip(),
+                self.model_name.get().strip(), self.custom_endpoint.get().strip())
 
-    def call_model(self, prompt: str) -> str:
-        provider = self.selected_model.get()
-        key = self.api_key.get().strip()
-        model = self.model_name.get().strip()
+    def test_connection(self):
+        settings = self.settings()
+        self.background(lambda: self.call_model("Reply with: Connection successful", settings), self.set_text)
+
+    @staticmethod
+    def call_model(prompt, settings):
+        provider, key, model, endpoint = settings
 
         if provider == "OpenAI":
             if not key: raise ValueError("API key required")
@@ -250,14 +283,14 @@ class LanglandsModelGUI:
                 return json.loads(resp.read().decode())["content"][0]["text"]
 
         elif provider == "Ollama":
-            url = self.custom_endpoint.get().strip()
+            url = endpoint
             data = {"model": model, "prompt": prompt, "stream": False}
             req = urllib.request.Request(url, data=json.dumps(data).encode(), headers={"Content-Type": "application/json"})
             with urllib.request.urlopen(req, timeout=180) as resp:
                 return json.loads(resp.read().decode()).get("response", "")
 
         else:
-            url = self.custom_endpoint.get().strip()
+            url = endpoint
             data = {"prompt": prompt, "model": model}
             headers = {"Content-Type": "application/json"}
             if key: headers["Authorization"] = f"Bearer {key}"
@@ -289,7 +322,6 @@ class LanglandsModelGUI:
 
         calc_summary = "\n\n".join(results)
         self.set_text("=== FORMULA CALCULATIONS ===\n\n" + calc_summary + "\n\nAsking model to reinterpret...")
-        self.root.update()
 
         reinterpret_prompt = f"""You previously analyzed this problem under the Langlands framework.
 
@@ -299,15 +331,16 @@ Here are the calculated results of the formulas you proposed:
 {calc_summary}
 
 Now reinterpret the results. Explain what these numbers mean in the Langlands context (Ramanujan bounds, critical line, automorphy, etc.).
-Keep the same step format if possible.
+Do not infer proof from examples. Identify assumptions and failed computations.
 """
-        try:
-            reply = self.call_model(reinterpret_prompt)
-            self.set_text("=== FORMULA LOOP RESULT ===\n\n" + calc_summary + "\n\n=== MODEL REINTERPRETATION ===\n\n" + reply)
-            self.set_status("Formula loop completed")
-        except Exception as e:
-            self.set_text("=== FORMULA CALCULATIONS ===\n\n" + calc_summary + f"\n\nReinterpretation failed: {e}")
-            self.set_status("Reinterpretation failed")
+        settings = self.settings()
+        self.loop = "## Examples\n\n" + calc_summary
+
+        def finish(reply):
+            self.loop += f"\n\n## Interpretation ({settings[0]} / {settings[2]})\n\n" + reply
+            self.generate_result()
+
+        self.background(lambda: self.call_model(reinterpret_prompt, settings), finish)
 
     def sage_templates(self):
         templates = {
@@ -324,18 +357,14 @@ Keep the same step format if possible.
         self.run_sage_code(code)
 
     def run_sage_code(self, code):
-        self.set_status("Running Sage...")
-        try:
+        if not messagebox.askyesno("Local execution", "Sage can access your files. Run this trusted code?\n" + code):
+            return
+
+        def run():
             result = subprocess.run(["sage", "-c", code], capture_output=True, text=True, timeout=60)
-            output = result.stdout or result.stderr
-            self.set_text(f"=== SAGE ===\nCode: {code}\n\n{output}")
-            self.set_status("Sage finished")
-        except FileNotFoundError:
-            messagebox.showerror("Sage", "SageMath not found. Install it and ensure 'sage' is in PATH.")
-            self.set_status("Sage not found")
-        except Exception as e:
-            messagebox.showerror("Sage Error", str(e))
-            self.set_status("Sage error")
+            return f"Sage exit {result.returncode}\n{result.stdout}\n{result.stderr}"
+
+        self.background(run, self.set_text)
 
     def run_sage(self):
         code = simpledialog.askstring("SageMath", "Enter Sage code:", initialvalue="EllipticCurve('11a1').rank()")
@@ -344,84 +373,57 @@ Keep the same step format if possible.
 
     def compare_models(self):
         if not self.problem_text.strip():
-            messagebox.showwarning("Warning", "Write a problem first.")
+            return self.set_status("Write a problem first")
+        first = self.settings()
+        provider = simpledialog.askstring("Second provider", "OpenAI / Anthropic / Ollama / Custom API", initialvalue=first[0])
+        if provider not in ("OpenAI", "Anthropic", "Ollama", "Custom API"):
             return
-        second = simpledialog.askstring("Compare", "Second model name:")
-        if not second:
+        model = simpledialog.askstring("Compare", "Second model name")
+        if not model:
             return
-        original = self.model_name.get()
-        try:
-            self.set_status("Comparing models...")
-            self.set_text("Comparing models...")
-            self.root.update()
-            self.model_name.set(original)
-            reply1 = self.call_model(self._get_prompt())
-            self.model_name.set(second)
-            reply2 = self.call_model(self._get_prompt())
-            self.model_name.set(original)
-            self.set_text(f"=== MODEL COMPARISON ===\n\n--- {original} ---\n{reply1}\n\n--- {second} ---\n{reply2}")
-            self.set_status("Comparison done")
-        except Exception as e:
-            self.model_name.set(original)
-            messagebox.showerror("Error", str(e))
-            self.set_status("Comparison failed")
+        endpoint, key = "", ""
+        if provider in ("Ollama", "Custom API"):
+            endpoint = simpledialog.askstring("Compare", "Second endpoint", initialvalue=first[3])
+            if not endpoint:
+                return
+        if provider == first[0] and provider in ("OpenAI", "Anthropic"):
+            key = first[1]
+        elif provider != "Ollama":
+            key = simpledialog.askstring("Compare", "Second API key", show="*")
+            if key is None:
+                return
+        prompt = self._get_prompt()
+
+        def compare():
+            replies = []
+            for cfg in (first, (provider, key, model, endpoint)):
+                try:
+                    answer = self.call_model(prompt, cfg)
+                except Exception as exc:
+                    answer = str(exc)
+                replies.append(f"{cfg[0]} / {cfg[2]} (unverified)\n{answer}")
+            return "\n\n".join(replies)
+
+        self.background(compare, self.set_text)
 
     def _get_prompt(self):
-        logic_text = "\n".join(f"- {v}" for v in self.core_logic.values())
-        return f"""Analyze strictly within the Langlands framework below. Do not go outside it.
+        return "\n".join([
+            "Use the following framework. State hypotheses and limitations. If unrelated, explain why.",
+            *self.core_logic.values(),
+            "Return only JSON with 1-20 steps. Give reasons and assumptions in content.",
+            "status must be one of " + ", ".join(STATUSES),
+            "Formula is empty or arithmetic using n,k,epsilon,+,-,*,/,^ and parentheses.",
+            '{"steps":[{"title":"...","content":"...","formula":"","status":"unverified"}],"conclusion":"..."}',
+            "Problem: " + self.problem_text])
 
-{logic_text}
-
-Problem:
-{self.problem_text}
-
-Output exactly in this format:
-STEP 1: [title]
-Explanation: ...
-Formula: ...
-
-STEP 2: [title]
-Explanation: ...
-Formula: ...
-
-STEP 3: [title]
-Explanation: ...
-Formula: ...
-
-CONCLUSION: ...
-"""
-
-    def query_lmfdb(self):
-        label = simpledialog.askstring("LMFDB", "Elliptic curve label (e.g. 11a1) or leave empty for rank=1 search:", initialvalue="11a1")
-        if label is None:
-            return
-        self.set_status("Querying LMFDB...")
-        try:
-            if not label.strip():
-                url = "https://www.lmfdb.org/api/ec_curvedata/?rank=i1&_format=json&_limit=5"
-            else:
-                url = f"https://www.lmfdb.org/api/ec_curvedata/?lmfdb_label={label}&_format=json"
-            req = urllib.request.Request(url)
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                data = json.loads(resp.read().decode())
-            if not data or not isinstance(data, list) or len(data) == 0:
-                self.set_text(f"No data found.\nTry 11a1, 37a1 or leave empty for rank=1 examples.")
-                self.set_status("No LMFDB data")
-                return
-            text = "=== LMFDB RESULTS ===\n\n"
-            for curve in data[:5]:
-                text += f"Label: {curve.get('lmfdb_label', 'N/A')}\n"
-                text += f"Conductor: {curve.get('conductor', 'N/A')} | Rank: {curve.get('rank', 'N/A')}\n"
-                text += f"Analytic Rank: {curve.get('analytic_rank', 'N/A')}\n\n"
-            self.set_text(text)
-            self.set_status(f"LMFDB: {len(data)} results")
-        except Exception as e:
-            messagebox.showerror("LMFDB Error", str(e))
-            self.set_status("LMFDB error")
+    def clear_report(self):
+        self.steps = []
+        self.origin = self.loop = self.conclusion = ""
 
     def edit_problem(self):
         new = simpledialog.askstring("Problem", "Write your problem:", initialvalue=self.problem_text)
         if new is not None:
+            self.clear_report()
             self.problem_text = new
             self.set_text("Problem:\n\n" + self.problem_text)
             self.set_status("Problem updated")
@@ -430,18 +432,21 @@ CONCLUSION: ...
         if not self.problem_text.strip():
             messagebox.showwarning("Warning", "Write a problem first.")
             return
-        try:
-            self.set_status("Analyzing with model...")
-            self.set_text("Thinking...")
-            self.root.update()
-            reply = self.call_model(self._get_prompt())
-            self.set_text(f"=== ANALYSIS ({self.selected_model.get()} / {self.model_name.get()}) ===\n\n{reply}")
-            self.parse_steps(reply)
-            self.history.append({"time": datetime.now().isoformat(), "problem": self.problem_text, "reply": reply})
-            self.set_status("Analysis complete")
-        except Exception as e:
-            messagebox.showerror("Error", str(e))
-            self.set_status("Analysis failed")
+        settings = self.settings()
+        prompt = self._get_prompt()
+        self.clear_report()
+
+        def finish(reply):
+            self.history.append(dict(time=datetime.now().isoformat(), problem=self.problem_text, reply=reply))
+            try:
+                self.steps, self.conclusion = parse_report(reply)
+            except (ValueError, RecursionError) as exc:
+                self.set_text(f"Unstructured answer (unverified): {exc}\n\n{reply}")
+                return
+            self.origin = f"{settings[0]} / {settings[2]}"
+            self.generate_result()
+
+        self.background(lambda: self.call_model(prompt, settings), finish)
 
     def auto_process_formulas(self):
         if not self.steps:
@@ -454,7 +459,7 @@ CONCLUSION: ...
                 try:
                     processed = self._sympy_process(formula)
                     results.append(f"Step {i+1}: {formula}\n→ {processed}\n")
-                except:
+                except Exception:
                     results.append(f"Step {i+1}: Could not process '{formula}'\n")
         self.set_text("=== AUTO FORMULA PROCESSING ===\n\n" + "\n".join(results))
         self.set_status("Formulas processed")
@@ -470,30 +475,18 @@ CONCLUSION: ...
                 messagebox.showerror("Error", str(e))
                 self.set_status("Formula error")
 
-    def _sympy_process(self, formula: str) -> str:
-        n, k, epsilon = symbols('n k epsilon', positive=True, real=True)
-        clean = formula.replace("ε", "epsilon").replace("n^{k/2+ε}", "n**(k/2 + epsilon)")
-        # Better cleaning for common patterns
-        clean = re.sub(r'n\^\((.*?)\)', r'n**(\1)', clean)
-        clean = clean.replace("^", "**")
-        try:
-            expr = parse_expr(clean, local_dict={"n": n, "k": k, "epsilon": epsilon}, transformations='all')
-        except:
-            expr = sympify(clean, locals={"n": n, "k": k, "epsilon": epsilon})
-        simplified = simplify(expr)
-        num = N(simplified.subs({k: 2, epsilon: 0.01, n: 100}))
-        return f"Simplified: {simplified}\nExample (k=2, ε=0.01, n=100): {num}"
+    def _sympy_process(self, formula):
+        return calculate(formula, *self.params)
 
     def visualize_ramanujan(self):
         try:
-            k = float(simpledialog.askstring("Weight", "Weight k:", initialvalue="2"))
-            eps = float(simpledialog.askstring("Epsilon", "ε:", initialvalue="0.01"))
-            ns = list(range(1, 51))
-            bounds = [n ** (k/2 + eps) for n in ns]
+            k = self.params[1]
+            ns = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]
+            bounds = [2 * p ** ((k-1)/2) for p in ns]
             fig, ax = plt.subplots(figsize=(6, 4))
-            ax.plot(ns, bounds, label=f"n^(k/2+ε)")
-            ax.set_title("Ramanujan-Selberg Bound")
-            ax.set_xlabel("n")
+            ax.scatter(ns, bounds, label=f"2 p^(({k}-1)/2)")
+            ax.set_title("Holomorphic newforms: good primes only")
+            ax.set_xlabel("p")
             ax.set_ylabel("Bound")
             ax.legend()
             ax.grid(True)
@@ -509,7 +502,8 @@ CONCLUSION: ...
     def save_session(self):
         path = filedialog.asksaveasfilename(defaultextension=".json", filetypes=[("JSON", "*.json")])
         if path:
-            data = {"problem": self.problem_text, "steps": self.steps, "history": self.history}
+            data = dict(problem=self.problem_text, steps=self.steps, history=self.history,
+                        conclusion=self.conclusion, loop=self.loop, origin=self.origin, params=self.params)
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False, indent=2)
             messagebox.showinfo("Saved", path)
@@ -517,43 +511,44 @@ CONCLUSION: ...
 
     def load_session(self):
         path = filedialog.askopenfilename(filetypes=[("JSON", "*.json")])
-        if path:
-            with open(path, encoding="utf-8") as f:
-                data = json.load(f)
-            self.problem_text = data.get("problem", "")
-            self.steps = data.get("steps", [])
-            self.history = data.get("history", [])
-            self.set_text("Session loaded.\n\nProblem:\n" + self.problem_text)
-            self.set_status(f"Loaded {os.path.basename(path)}")
-
-    def parse_steps(self, reply: str):
-        self.steps = []
-        current = {}
-        for line in reply.splitlines():
-            line = line.strip()
-            if line.startswith("STEP"):
-                if current: self.steps.append(current)
-                current = {"title": line, "content": "", "formula": ""}
-            elif line.startswith("Explanation:"):
-                current["content"] = line.split(":", 1)[1].strip() if ":" in line else ""
-            elif line.startswith("Formula:"):
-                current["formula"] = line.split(":", 1)[1].strip() if ":" in line else ""
-        if current: self.steps.append(current)
+        if not path:
+            return
+        try:
+            with open(path, encoding="utf-8") as file:
+                data = json.load(file)
+            problem, history = data["problem"], data.get("history", [])
+            steps = data.get("steps", [])
+            if not isinstance(history, list) or not isinstance(steps, list):
+                raise ValueError("Invalid session")
+            for item in history:
+                if not all(isinstance(item[field], str) for field in ("problem", "reply", "time")):
+                    raise ValueError("Invalid history")
+            for step in steps:
+                step.setdefault("status", "unverified")
+            conclusion = data.get("conclusion", "")
+            if steps:
+                parse_report(json.dumps(dict(steps=steps, conclusion=conclusion)))
+            loop, origin = data.get("loop", ""), data.get("origin", "unknown")
+            if not all(isinstance(v, str) for v in (problem, conclusion, loop, origin)):
+                raise ValueError("Invalid fields")
+            n, k, eps = data.get("params", [100, 2, 0.01])
+            calculate("1", n, k, eps)
+        except (ValueError, TypeError, KeyError, AttributeError, OSError) as exc:
+            return messagebox.showerror("Invalid session", str(exc))
+        self.problem_text, self.steps, self.history = problem, steps, history
+        self.conclusion, self.loop, self.origin = conclusion, loop, origin
+        self.params = n, k, eps
+        self.generate_result()
 
     def generate_result(self):
-        text = f"=== RESULT ===\nModel: {self.selected_model.get()} ({self.model_name.get()})\n\n"
-        text += f"Problem:\n{self.problem_text}\n\n"
-        text += "Framework:\n" + "\n".join(f"• {v}" for v in self.core_logic.values()) + "\n\n"
-        for s in self.steps:
-            text += f"{s.get('title','')}\n{s.get('content','')}\nFormula: {s.get('formula','')}\n\n"
-        self.set_text(text)
-        self.set_status("Result generated")
+        self.set_text(self.report())
+        self.set_status("Report displayed")
 
     def show_core_logic(self):
         text = "=== CORE LOGIC (constantterm/gln inspired) ===\n\n"
         for k, v in self.core_logic.items():
             text += f"• {k}: {v}\n"
-        text += "\nExternal: SageMath, LMFDB, PARI/GP"
+        text += "\nExternal: SageMath, LMFDB, Lean 4"
         self.set_text(text)
         self.set_status("Core logic shown")
 
@@ -561,3 +556,5 @@ if __name__ == "__main__":
     root = tk.Tk()
     app = LanglandsModelGUI(root)
     root.mainloop()
+
+
