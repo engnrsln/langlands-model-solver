@@ -1,4 +1,5 @@
 import lean_setup
+from lean_claims import theorem
 import tkinter as tk
 from tkinter import messagebox, scrolledtext, ttk, simpledialog, filedialog
 import json
@@ -184,10 +185,28 @@ class LanglandsModelGUI:
         refresh()
 
     def check_nat(self):
-        eq = simpledialog.askstring("Lean 4", "Natural number equality (spaces required)", initialvalue="2 * 3 = 6")
-        if eq:
-            checker = lean_setup.math_check if lean_setup.ready() else lean_check
-            self.background(lambda: checker(eq), self.set_text)
+        managed = lean_setup.ready()
+        help_text = ("Integer comparisons or polynomial identities in x, y, n. Use + - * ^."
+                     if managed else "Use Setup Lean for polynomials. System Lean accepts e.g. 2 * 3 = 6.")
+        example = "(x+y)^2 = x^2 + 2*x*y + y^2" if managed else "2 * 3 = 6"
+        claim = simpledialog.askstring("Lean 4", help_text, initialvalue=self.lean_claim or example)
+        if not claim:
+            return
+        try:
+            theorem(claim)
+        except ValueError as exc:
+            return messagebox.showerror("Unsupported claim", str(exc))
+        self.lean_claim = claim
+        self.lean_result = f"Lean check pending or unsuccessful: `{claim}`"
+        self.critique = ""
+        self.set_text(self.lean_result)
+
+        def finish(result):
+            self.lean_result = result
+            self.set_text(result)
+
+        checker = lean_setup.math_check if managed else lean_check
+        self.background(lambda: checker(claim), finish)
 
     def parameters(self):
         n = simpledialog.askinteger("Example", "n", initialvalue=self.params[0], minvalue=1, maxvalue=1000000)
@@ -246,17 +265,17 @@ class LanglandsModelGUI:
         self.background(lambda: self.call_model(prompt, settings), finish)
 
     def report(self, include_review=True):
-        if not self.steps and self.check_result:
-            return self.check_result
+        if not self.steps and (self.check_result or self.lean_result):
+            return "\n\n".join(filter(None, (self.check_result, self.lean_result)))
         lines = ["# Langlands Analysis", f"Source: {self.origin}",
                  "All model claims and labels are unverified.", "## Problem", self.problem_text]
         for s in self.steps:
             lines.extend([f"### {s['title']} [{s['status']}]", s["content"], s["formula"]])
-        return "\n\n".join(lines + ["## Conclusion", self.conclusion, self.loop, self.check_result,
+        return "\n\n".join(lines + ["## Conclusion", self.conclusion, self.loop, self.check_result, self.lean_result,
                                    reading(self.problem_text), self.critique if include_review else ""])
 
     def export_markdown(self):
-        if not self.steps and not self.check_result:
+        if not self.steps and not self.check_result and not self.lean_result:
             return messagebox.showinfo("Export", "Analyze a problem first.")
         path = filedialog.asksaveasfilename(defaultextension=".md")
         if path:
@@ -494,6 +513,7 @@ Do not infer proof from examples. Identify assumptions and failed computations.
     def clear_report(self):
         self.steps = []
         self.origin = self.loop = self.conclusion = ""
+        self.lean_claim = self.lean_result = ""
         self.check_request = None
         self.check_result = self.critique = ""
 
@@ -581,7 +601,7 @@ Do not infer proof from examples. Identify assumptions and failed computations.
         if path:
             data = dict(problem=self.problem_text, steps=self.steps, history=self.history,
                         conclusion=self.conclusion, loop=self.loop, origin=self.origin, params=self.params,
-                        check_request=self.check_request, critique=self.critique)
+                        check_request=self.check_request, critique=self.critique, lean_claim=self.lean_claim)
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False, indent=2)
             messagebox.showinfo("Saved", path)
@@ -611,6 +631,9 @@ Do not infer proof from examples. Identify assumptions and failed computations.
                 raise ValueError("Invalid fields")
             n, k, eps = data.get("params", [100, 2, 0.01])
             calculate("1", n, k, eps)
+            claim = data.get("lean_claim", "")
+            if claim != "":
+                theorem(claim)
             request = data.get("check_request")
             critique = data.get("critique", "")
             if not isinstance(critique, str) or (request is not None and
@@ -620,6 +643,8 @@ Do not infer proof from examples. Identify assumptions and failed computations.
         except (ValueError, TypeError, KeyError, AttributeError, OSError) as exc:
             return messagebox.showerror("Invalid session", str(exc))
         self.problem_text, self.steps, self.history = problem, steps, history
+        self.lean_claim = claim
+        self.lean_result = f"Recheck with Lean 4: `{claim}` (unverified after loading)" if claim else ""
         self.check_request, self.check_result, self.critique = request, result, critique
         self.conclusion, self.loop, self.origin = conclusion, loop, origin
         self.params = n, k, eps

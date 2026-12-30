@@ -36,7 +36,7 @@ Arithmetic supports n, k, epsilon or ε, decimal numbers, parentheses and + - * 
 
 ## Türkçe
 
-Langlands kavramlarıyla matematiksel keşif için deneysel masaüstü aracı. Model yanıtları ve varsayım etiketleri doğrulanmamıştır. Lean yalnızca girilen basit aritmetik eşitliği denetler.
+Langlands kavramlarıyla matematiksel keşif için deneysel masaüstü aracı. Model yanıtları ve varsayım etiketleri doğrulanmamıştır. Lean, girilen tam sayı karşılaştırmalarını ve polinom özdeşliklerini denetleyebilir.
 
 [Development roadmap](ROADMAP.md) · MIT License
 
@@ -66,10 +66,25 @@ Install Git and make several GB of disk space available. In the desktop app clic
 python lean_setup.py
 ```
 
-The first run uses the network and may take several minutes. If the primary cache fails, setup tries the alternate Mathlib cache and builds missing modules locally, which may take substantially longer. It checks the official Elan 4.5.0 archive against a pinned SHA-256 digest, installs Lean 4.24.0, fetches Mathlib at revision f897ebcf72cd16f89ab4577d0c826cd14afaafc7 and requests the compiled cache for Mathlib.Tactic.NormNum and its dependencies. Lake runs upstream build code. Use a trusted network and machine. Supported installer archives cover x86-64 Windows, Linux and macOS, plus ARM64 Linux and macOS.
+The first run uses the network and may take several minutes. If the primary cache fails, setup tries the alternate Mathlib cache and builds missing modules locally, which may take substantially longer. It checks the official Elan 4.5.0 archive against a pinned SHA-256 digest, installs Lean 4.24.0, fetches Mathlib at revision f897ebcf72cd16f89ab4577d0c826cd14afaafc7 and requests the compiled cache for Mathlib.Tactic.NormNum, Mathlib.Tactic.Ring.Basic and their dependencies. Lake runs upstream build code. Use a trusted network and machine. Supported installer archives cover x86-64 Windows, Linux and macOS, plus ARM64 Linux and macOS.
 
 The managed environment lives in `~/.langlands-solver/lean-4.24.0`. It does not change the shell PATH or global default toolchain. Re-run after an interruption. Completed installations are checked again with a small example. If a previously working installation fails its check, re-run setup to repair it.
 
-After setup, **Lean 4** automatically uses Mathlib's norm_num on a restricted natural-number equality such as `2 * 3 = 6`. Without setup it uses the existing Lean executable on PATH with decide. Neither path processes arbitrary model code or validates the entire analysis.
+After setup, **Lean 4** checks the supplied claim over integers. Without managed setup the system Lean fallback accepts only small natural sums or products with spaces, e.g. `2 * 3 = 6`. Neither path processes arbitrary model code or validates the entire analysis.
 
-**Türkçe:** Git kuruluysa **Setup Lean** düğmesiyle kurulumu başlatın. Kurulum tamamlanınca **Lean 4** düğmesiyle `2 * 3 = 6` eşitliğini deneyin. İşleçlerin iki yanında boşluk bırakın.
+**Türkçe:** Git kuruluysa **Setup Lean** düğmesiyle kurulumu başlatın. Kurulum tamamlanınca **Lean 4** düğmesiyle `2 * 3 = 6` eşitliğini deneyin. Önceki sürümden geçiyorsanız Ring modülü için **Setup Lean** düğmesine tekrar basın.
+
+### Integer comparisons and polynomial identities
+
+Run **Setup Lean** once more if upgrading from the arithmetic-only version. This reuses the managed project. Select **Lean 4** and try:
+
+| Input | Scope | Expected outcome |
+| --- | --- | --- |
+| `2-5 < -1` | Integer comparison | Checked by norm_num |
+| `3^2+1 >= 10` | Integer comparison | Checked by norm_num |
+| `(x+y)^2=x^2+2*x*y+y^2` | All integer x and y | Checked by ring1 |
+| `(x+y)^2=x^2+y^2` | All integer x and y | Proof fails |
+
+Use +, -, explicit multiplication (*), parentheses and non-nested powers 1–8. Numeric comparisons accept =, ==, !=, <, <=, >, >=. Variables n, x and y are universally quantified integers and allowed only in equalities. The translator rejects division, functions, raw Lean code and oversized inputs.
+
+Generate Result and Export MD include the most recent check. Managed checks show the generated theorem, Mathlib revision and Lean axiom output. A failed proof or timeout leaves the claim unverified. Sessions save the input only. After loading, click Lean 4 to recheck. Starting a new analysis clears the claim.

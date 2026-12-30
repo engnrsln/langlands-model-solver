@@ -1,4 +1,5 @@
 """Opt-in local Lean installation. Run with python lean_setup.py."""
+from lean_claims import theorem
 import hashlib
 import io
 import os
@@ -79,17 +80,24 @@ def run(*args, source=None, timeout=1800, alternate=False):
         raise RuntimeError(f"{Path(args[0]).name} failed: {(exc.stdout + exc.stderr)[-1200:]}") from exc
 
 
-def math_check(equality):
-    import re
-    if not re.fullmatch(r"[0-9]{1,5} [*+] [0-9]{1,5} = [0-9]{1,10}", equality):
-        raise ValueError("Expected e.g. 2 * 3 = 6")
-    source = f"import Mathlib.Tactic.NormNum\nexample : {equality} := by norm_num\n"
-    run(executable("lake"), "env", "lean", "--stdin", source=source, timeout=120)
-    return f"Lean 4.24.0 + Mathlib checked only: {equality}"
+def math_check(claim):
+    source = theorem(claim)
+    result = run(executable("lake"), "env", "lean", "--stdin", source=source, timeout=120)
+    audit = result.stdout.strip()
+    if "solverClaim" not in audit or "sorryAx" in audit:
+        raise RuntimeError("Missing or incomplete Lean axiom report")
+    return (f"## Lean 4.24.0 + Mathlib checked only: `{claim.strip()}`\n\n"
+            f"Mathlib revision: {REVISION}\n\n```lean\n{source}```\n\n{audit}")
+
+
+MODULES = ("Mathlib.Tactic.NormNum", "Mathlib.Tactic.Ring.Basic")
+STAMP = REVISION + ":ring1"
 
 
 def ready():
-    return (ROOT / "ready").is_file() and executable("lake").is_file()
+    marker = ROOT / "ready"
+    return (marker.is_file() and marker.read_text(encoding="ascii") == STAMP
+            and executable("lake").is_file())
 
 
 def setup(progress=print):
@@ -103,31 +111,32 @@ def setup(progress=print):
             path.write_bytes(installer(asset_name()))
             path.chmod(0o700)
             run(path, "-y", "--no-modify-path", "--default-toolchain", "none")
-    if not ready():
+    if not ready() and not ((ROOT / "ready").is_file() and (ROOT / "lake-manifest.json").is_file()):
         progress("Installing Lean 4.24.0…")
         run(executable("elan"), "toolchain", "install", TOOLCHAIN)
         (ROOT / "lean-toolchain").write_text(TOOLCHAIN + "\n", encoding="utf-8")
         (ROOT / "lakefile.toml").write_text(CONFIG, encoding="utf-8")
         progress("Fetching Mathlib and dependencies…")
         run(executable("lake"), "update")
+    if not ready():
         progress("Downloading Mathlib arithmetic cache…")
         for alternate in (False, True):
             try:
-                run(executable("lake"), "exe", "cache", "get", "Mathlib.Tactic.NormNum",
+                run(executable("lake"), "exe", "cache", "get", *MODULES,
                     alternate=alternate)
                 break
             except RuntimeError:
                 if not alternate:
                     progress("Trying the alternate Mathlib cache…")
         progress("Building missing Mathlib modules locally if needed…")
-        run(executable("lake"), "build", "Mathlib.Tactic.NormNum", timeout=7200)
+        run(executable("lake"), "build", *MODULES, timeout=7200)
     progress("Testing Lean and Mathlib…")
     try:
         result = math_check("2 * 3 = 6")
     except Exception:
         (ROOT / "ready").unlink(missing_ok=True)
         raise
-    (ROOT / "ready").write_text(REVISION, encoding="ascii")
+    (ROOT / "ready").write_text(STAMP, encoding="ascii")
     return f"{result}\nInstalled in {ROOT}"
 
 

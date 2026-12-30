@@ -31,6 +31,7 @@ class InstallTests(unittest.TestCase):
             setup.setup(lambda _: None)
         self.assertFalse(setup.ready())
         run.side_effect = None
+        run.return_value.stdout = "solverClaim depends on axioms: [propext]"
         setup.setup(lambda _: None)
         self.assertTrue(setup.ready())
         run.reset_mock()
