@@ -36,3 +36,20 @@ class IndexTests(unittest.TestCase):
         self.assertTrue(all(r[3] for r in rows))
         self.assertIn("contains sorry", references.reading("Grand Riemann"))
         self.assertFalse(references.theorem_links("weather forecast tomorrow"))
+
+    def test_label_metrics(self):
+        rows = [{"query":"Maass", "lines":[4274]}, {"query":"Galois", "lines":[]},
+                {"query":"flowers", "lines":[]}]
+        metrics = benchmark.evaluate_labels(rows)
+        self.assertEqual(metrics["precision_at_one_when_returned"], .5)
+        self.assertEqual(metrics["overall_accuracy"], 2/3)
+
+    def test_audit_guards(self):
+        from unittest.mock import patch
+        import audit_gln
+        with patch("audit_gln.subprocess.check_output", return_value="wrong revision"):
+            with self.assertRaises(ValueError):
+                audit_gln.validate(TEMPLATE.parent)
+        with patch("audit_gln.validate"), patch("audit_gln.export", return_value=[{"lean":"4.24.0"}]):
+            with self.assertRaises(ValueError):
+                audit_gln.audit(TEMPLATE.parent, "Example", ["Example.name"])

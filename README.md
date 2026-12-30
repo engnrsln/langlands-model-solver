@@ -186,3 +186,22 @@ Cancel discards pending results and stops scheduling subsequent Lean checks in a
 - Linux desktop or Xvfb with Python 3.12, Tk, SymPy 1.14, Matplotlib 3.10 and mpmath 1.3. Run `xvfb-run -a -s "-screen 0 1440x1000x24" python desktop_check.py` in a clean working directory containing the scripts. It writes two PNGs.
 - Run `python live_checks.py LMFDB` to check 11.a1. For providers, run e.g. `python live_checks.py Ollama --model <installed-model>`. OpenAI and Anthropic use OPENAI_API_KEY and ANTHROPIC_API_KEY. Custom API requires --endpoint and optionally SOLVER_CUSTOM_API_KEY. Each provider run sends one fixed prompt and may incur charges. No credentials are stored by the script.
 - The offline tests use simulated provider responses and timeouts. Passing them does not establish access to any hosted model.
+
+### External review
+
+`python audit_gln.py /path/to/gln <built-module> <qualified-name> [...]` checks the source revision, toolchain and clean Git status before querying a **trusted, already built** project. It rejects mismatched Lean versions and names. The JSON lines describe the loaded environment. A clean source checkout does not authenticate compiled artifacts or independently replay proofs. No upstream gln build has been validated here.
+
+To evaluate independent judgments, run `python benchmark.py --labels labels.json`. Use a JSON array of objects like `{"query":"Maass forms","lines":[4274]}`. Each list contains acceptable source lines from the curated definition index. An empty list means the reviewer expects abstention. The evaluator reports top-1 precision among returned answers, abstentions on negatives and overall accuracy. Keep the reviewer and data provenance alongside each run.
+
+### Local model regression run
+
+The Ollama adapter requests a JSON schema for Analyze and Compare Models. Test Connection, Critique and Formula Loop still use free text. Model outputs may be incomplete, inaccurate or unrelated even with a valid schema. The desktop checks every parsed step independently.
+
+For a local Ollama instance supporting structured responses, use:
+
+```sh
+python collect_replies.py --model smollm2:135m --output replies.json
+python benchmark.py --replies replies.json
+```
+
+The collector sends twelve short benchmark prompts to the selected local endpoint. It requests exactly one step per example, limits generation to 256 tokens, writes the raw response array incrementally and refuses to replace an existing file. Its prompt and schema ask for unverified labels, so a zero count of false proof labels is not evidence of reasoning accuracy. Check schema validity, exact claim retention and the actual content separately. No personal session data is included.

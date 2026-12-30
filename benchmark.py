@@ -65,11 +65,38 @@ def evaluate(replies=None, verify=False):
     return scores
 
 
+def evaluate_labels(labels):
+    """Measure top-1 precision and abstention using external line-number judgments."""
+    if not isinstance(labels, list) or not labels:
+        raise ValueError("Supply a nonempty JSON array of judgments")
+    hits = returned = abstain = negative = 0
+    for item in labels:
+        query, acceptable = item["query"], item["lines"]
+        if (not isinstance(query, str) or not query.strip() or not isinstance(acceptable, list)
+                or any(type(line) is not int or line <= 0 for line in acceptable)):
+            raise ValueError("Invalid query or source lines")
+        rows = related(query)
+        if rows:
+            returned += 1
+            hits += int(rows[0][1] in acceptable)
+        if not acceptable:
+            negative += 1
+            abstain += int(not rows)
+    return {"queries": len(labels), "returned": returned, "correct": hits,
+            "precision_at_one_when_returned": hits / returned if returned else None,
+            "negative_queries": negative, "correct_abstentions": abstain,
+            "overall_accuracy": (hits + abstain) / len(labels)}
+
+
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lean", action="store_true")
     parser.add_argument("--replies", type=Path)
+    parser.add_argument("--labels", type=Path)
     args = parser.parse_args()
+    if args.labels:
+        print(json.dumps(evaluate_labels(json.loads(args.labels.read_text(encoding="utf8"))), indent=2))
+        raise SystemExit
     replies = json.loads(args.replies.read_text(encoding="utf8")) if args.replies else None
     print(json.dumps(evaluate(replies, args.lean), indent=2))

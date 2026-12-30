@@ -1,3 +1,4 @@
+import ollama_report
 import exploration
 import lean_setup
 import step_checks
@@ -422,7 +423,7 @@ class LanglandsModelGUI:
         self.background(lambda: self.call_model("Reply with: Connection successful", settings), self.set_text)
 
     @staticmethod
-    def call_model(prompt, settings):
+    def call_model(prompt, settings, *, structured=False, tokens=1500, max_steps=20):
         provider, key, model, endpoint = settings
 
         if provider == "OpenAI":
@@ -443,7 +444,7 @@ class LanglandsModelGUI:
 
         elif provider == "Ollama":
             url = endpoint
-            data = {"model": model, "prompt": prompt, "stream": False}
+            data = ollama_report.payload(model, prompt, structured, tokens, max_steps)
             req = urllib.request.Request(url, data=json.dumps(data).encode(), headers={"Content-Type": "application/json"})
             with urllib.request.urlopen(req, timeout=180) as resp:
                 return json.loads(resp.read().decode()).get("response", "")
@@ -555,7 +556,7 @@ Do not infer proof from examples. Identify assumptions and failed computations.
             replies = []
             for cfg in (first, (provider, key, model, endpoint)):
                 try:
-                    answer = self.call_model(prompt, cfg)
+                    answer = self.call_model(prompt, cfg, structured=True)
                 except Exception as exc:
                     answer = str(exc)
                 replies.append(f"{cfg[0]} / {cfg[2]} (unverified)\n{answer}")
@@ -618,7 +619,7 @@ Do not infer proof from examples. Identify assumptions and failed computations.
             else:
                 self.generate_result()
 
-        self.background(lambda: self.call_model(prompt, settings), finish)
+        self.background(lambda: self.call_model(prompt, settings, structured=True), finish)
 
     def auto_process_formulas(self):
         if not self.steps:

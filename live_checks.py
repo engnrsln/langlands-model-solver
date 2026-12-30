@@ -29,10 +29,10 @@ def main():
     if args.provider == "Custom API" and key and not endpoint.startswith("https://"):
         parser.error("Use HTTPS for authenticated custom endpoints")
     result = LanglandsModelGUI.call_model("Respond with only the word OK.",
-                                         (args.provider, key, args.model, endpoint))
-    if not isinstance(result, str) or result.strip().upper() != "OK":
+                                         (args.provider, key, args.model, endpoint), tokens=16)
+    if not isinstance(result, str) or not result.strip():
         raise ValueError("Unexpected reply to connectivity test")
-    print(args.provider, "connectivity OK")
+    print(args.provider, "connectivity OK. Exact instruction followed:", result.strip().upper() == "OK")
 
 
 if __name__ == "__main__":

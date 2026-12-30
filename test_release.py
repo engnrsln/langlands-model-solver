@@ -75,3 +75,17 @@ class ReleaseTests(unittest.TestCase):
                 run_sage("print('x'*1024)", limit=80)
             with self.assertRaises(subprocess.TimeoutExpired):
                 run_sage("import time; time.sleep(10)", timeout=.1)
+
+    @patch("urllib.request.urlopen")
+    def test_ollama_schema(self, request):
+        settings = ("Ollama", "unused", "small", "http://localhost:11434/api/generate")
+        for structured, maximum in ((True, 1), (True, 20), (False, 20)):
+            request.return_value = io.BytesIO(b'{"response":"ok"}')
+            LanglandsModelGUI.call_model("test", settings, structured=structured, max_steps=maximum)
+            body = json.loads(request.call_args.args[0].data)
+            self.assertEqual("format" in body, structured)
+            if structured:
+                schema = body["format"]
+                self.assertIn("conclusion", schema["required"])
+                self.assertEqual(schema["properties"]["steps"]["maxItems"], maximum)
+            self.assertFalse(body["stream"])

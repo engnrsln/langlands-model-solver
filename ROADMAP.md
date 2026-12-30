@@ -49,3 +49,7 @@ The release goal is a reproducible Langlands exploration workflow. A reader must
 - [x] Linux Xvfb smoke test at 1200×760. Verified visible buttons, cancellation and stale-result suppression, formula preview, source lookup and graph rendering. Added screenshots.
 - [x] Checked the live LMFDB 11.a1 response and mocked four model APIs, including timeout paths.
 - [ ] Live OpenAI and Anthropic checks require credentials. Live Ollama and custom service checks require a running model endpoint. No credentials or local provider were present during the recorded run.
+
+### Independent validation tools
+- [x] Add a pinned-checkout guard and JSONL export command for a prebuilt trusted gln environment. Reject revision and toolchain mismatches.
+- [x] Add external judgment import and metrics for top-source precision, abstentions and overall accuracy.
