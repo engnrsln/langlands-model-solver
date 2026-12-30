@@ -25,3 +25,16 @@
 ### First source lookup milestone
 - [x] Link six proposition definitions at a pinned Apache-2.0 revision. Test English and Turkish keywords, irrelevant queries and report integration.
 - [ ] Expand coverage with a Lean environment export and evaluate precision against independently labeled questions.
+
+## Delivery queue and acceptance criteria
+
+The release goal is a reproducible Langlands exploration workflow. A reader must be able to trace sources, inspect hypotheses, reproduce numerical examples and rerun each supported formal check. Open conjectures and uncontrolled model prose remain unverified.
+
+1. [ ] Number theory. Check small natural primality, divisibility, congruence, remainders and general divisibility identities. Test true, false and malformed inputs in Lean.
+2. [ ] Evidence. Include the theorem, assumptions, axiom list, toolchain, Mathlib revision and reproducible command in the evidence. Check in a separate bounded process. Reject incomplete proofs.
+3. [ ] Source indexing. Add a Lean environment exporter for declarations, types, dependencies, axioms and source locations. Test on a controlled fixture before using a reviewed gln checkout. Keep unbuilt statements clearly marked.
+4. [ ] Retrieval. Link relevant definitions to reports and prompts, measure ranking, include negative queries and obtain independent relevance labels.
+5. [ ] Evaluation. Publish a runnable fixture suite reporting JSON validity, unsupported proof claims and citation quality independently. Keep offline results distinct from live model scores.
+6. [ ] Visual exploration. Render supported formulas and plot a normalized L-function with interactive ranges, a documented numerical method and precision checks.
+7. [ ] Resilience. Test interrupted work, stale results, malformed sessions, bounded external commands and provider failures. Preserve prior state on invalid input.
+8. [ ] Release checks. Exercise desktop controls and representative workflows, capture screenshots, check LMFDB and installed providers, document dependencies and any missing credentials. Recheck the full suite and published branch.
