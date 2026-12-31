@@ -404,7 +404,7 @@ class LanglandsModelGUI:
             lines.extend([f"### {s['title']} [{s['status']}]", s["content"], s["formula"],
                           step_checks.display(step_checks.extract(s), self.evidence)])
         return "\n\n".join(lines + ["## Conclusion", self.conclusion, self.loop, self.check_result, self.lean_result,
-                                   reading(self.problem_text), self.critique if include_review else ""])
+                                   reading(self.problem_text, self.language), self.critique if include_review else ""])
 
     def export_markdown(self):
         if not self.steps and not self.check_result and not self.lean_result:
@@ -799,7 +799,7 @@ Do not infer proof from examples. Identify assumptions and failed computations.
         self.set_status(self.t("Rapor gösteriliyor"))
 
     def find_sources(self):
-        self.set_text(reading(self.problem_text) or self.t("Yerel dizinde eşleşen tanım yok."))
+        self.set_text(reading(self.problem_text, self.language) or self.t("Yerel dizinde eşleşen tanım yok."))
 
     def show_core_logic(self):
         text = "=== CORE LOGIC (constantterm/gln inspired) ===\n\n"

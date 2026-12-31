@@ -101,6 +101,7 @@ The release goal is a reproducible Langlands exploration workflow. A reader must
 - [x] Compare MIT source locations with the pinned gln file. All 29 Results names and lines agree. The two upstream commits differ only in README.md.
 - [x] Check both MIT challenge export digests and extract direct type constants from Lean 4.34.1 metadata. All 29 selected challenge bodies refer to sorryAx. This is a statement index, not solution replay.
 - [x] Test exact-name retrieval on 259 external, machine-labeled clause associations. The source baseline returned 256 exact sets. The exported-type fallback recovered the remaining three top results. One returned an extra theorem. The same data informed the fallback, so this is a regression score.
+- [x] Group inherited type_of% matches under the originating statement while keeping links visible. Test mixed source and export queries, Turkish provenance and the pinned external CSV. Exact sets now agree on 259/259 identifiers. Only the nine indexed definitions enter the separate natural-language review.
 - [x] Test the Custom API transport with live newline-delimited JSON from a local Ollama server. The response was nonempty but did not follow the exact OK instruction.
 Resource note. Independent full solution build and replay remain outside this instance's capacity. The MIT record reports 12.2 GB compressed solution data and 105–135 GB for kernel checking. This instance has 8 GiB RAM and a 7.9 GiB filesystem.
 

@@ -130,6 +130,10 @@ Denetim yalnızca gösterilen ifadeye uygulanır. Zaman aşımı veya başarıs�
 
 Hedef işletim sisteminde `python package_desktop.py --smoke` komutu `dist/` altında paket oluşturur ve geçici dizinde iki defter dilini sınar. Masaüstü oturumu veya Xvfb gerekir. Paketi aç, bağımlılıkları kur ve `python langlands_solver.py` çalıştır. Başlatıcılar Windows için `start.cmd`, macOS için `start.command`, Linux için `start.sh` dosyalarıdır. Python, Tk, Lean ve erişim anahtarları pakete dahil değildir.
 
+### Kaynak bağlantılarını okuma
+
+**Kaynak bul** her tam adı ayrı arar. Metinde bulunmayan adlar için dışa aktarılan Lean türlerine bakar. Örneğin `LocalLanglandsTheory.Datum.IsLanglands` koşulu `Results.grandRiemann` içinde `type_of%` üzerinden yer alır. Bu dolaylı bağlantı asıl bildirimin altında gösterilir. Dış tablodaki 259 adın tamamında beklenen bildirim kümeleriyle eşleşme sağlandı. Aynı tablo geliştirme sırasında kullanıldı. Bu ölçüm doğal dildeki bir soruya uygunluk veya bir teoremin doğruluğu hakkında kanıt sunmaz.
+
 ### Kör kaynak değerlendirmesi
 
 UTF-8 kullanan bir kabukta `python review_questions.py > review.json` ile form oluştur. Bağımsız değerlendirici sıralamayı görmeden dokuz tanımı inceleyebilir. Değerlendirici ve veri kaynağı alanlarını doldurup her soru için kabul edilen satırları, uygun kaynak yoksa boş listeyi girer. `python review_questions.py --score review.json` ilk sıranın isabet oranını, olumsuz örnekleri ve olumlu sorularda ilk üç sonuç için ortalama ters sırayı verir. Beyan edilen bilgiler bağımsızlığı kanıtlamaz.

@@ -66,7 +66,21 @@ REFERENCES = {
 }
 
 
-def reading(problem):
+TURKISH = {
+    4270: "Bir gömmede küresel olan formun sonsuz küçük karakter parametrelerinin salt sanal olması istenir.",
+    4274: "LapFn, gerçek özdeğerin en az (n³−n)/24 olmasını ister. Seviye ve sivri uç koşullarını LapFn içinde incele.",
+    4316: "Sayı cisminin Galois genişlemesinde, tam sayılar halkasının yüksekliği bir olan asal ideali için FrobAt tanığı istenir.",
+    4373: "Hemen hemen tüm sonlu yerlerde Hecke verilerini ters Frobenius yükseltmesinin karakteristik kökleriyle karşılaştır.",
+    4400: "Sayı cisimleri, ℓ asalları ve pozitif ranklar için IsRecs ile ReciprocityFor koşullarını birleştirir.",
+    4371: "Her karmaşık gömmede parametrelerin tam sayılığını sınar.",
+    4378: "Uyumluluk, ℓ üzerindeki ve dışındaki yerel eşleşmeleri, ılımlılık ve ağırlık koşullarını içerir.",
+    4389: "Sabit rank için varlık, eşleşme, teklik ve uyumluluk koşullarını toplar.",
+    7982: "IsRec koşulunu sağlayan iki yerel karşılık fonksiyonu, Good koşulunu sağlayan temsillerde uyuşmalıdır.",
+}
+
+
+def reading(problem, language="en"):
+    tr = language == "tr"
     hits = related(problem)
     declarations = theorem_links(problem)
     uses = clause_index.lookup(problem)
@@ -74,16 +88,24 @@ def reading(problem):
         return ""
     lines = ["## Related material in constantterm/gln",
              "Keyword matches from the local index. Matches do not certify proofs."]
+    if tr:
+        lines = ["## constantterm/gln içindeki ilgili kaynaklar",
+                 "Dizin eşleşmesi, kaynağın iddiayı desteklediğini veya kanıtladığını göstermez."]
     for _, line, name, summary in hits:
         refs = ", ".join(REFERENCES[line])
-        lines.append(f"- [{name}]({BASE}#L{line}) — {summary} Source references: {refs}.")
+        if tr:
+            summary = TURKISH[line]
+        label = "Kaynakta geçen adlar" if tr else "Source references"
+        lines.append(f"- [{name}]({BASE}#L{line}) — {summary} {label} · {refs}.")
     if uses:
-        lines.append("### Results statement references (unverified)")
-        lines.extend(clause_index.describe(row, BASE) for row in uses)
+        lines.append("### Results ifadeleri (doğrulanmadı)" if tr else "### Results statement references (unverified)")
+        lines.extend(clause_index.describe(row, BASE, language) for row in uses)
     if declarations:
-        lines.append("### Source declarations (not verified)")
+        lines.append("### Kaynak bildirimleri (doğrulanmadı)" if tr else "### Source declarations (not verified)")
         for _, line, name, placeholder in declarations:
             note = "contains sorry" if placeholder else "proof status unknown"
+            if tr:
+                note = "sorry içeriyor" if placeholder else "kanıt durumu bilinmiyor"
             lines.append(f"- [{name}]({BASE}#L{line}) — {note}")
     return "\n".join(lines)
 

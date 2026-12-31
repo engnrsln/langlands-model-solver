@@ -50,27 +50,55 @@ def lookup(query, *, source_only=False):
     tokens = set(QUALIFIED.findall(query.rstrip(".")))
     if not tokens:
         return []
+    rows = {r["name"]: r for r in load()}
+    direct = {name: tokens.intersection(row["references"]) for name, row in rows.items()}
+    remaining = tokens.difference(*direct.values())
+    inferred = {name: set() for name in rows}
+    if remaining and not source_only:
+        metadata = elaborated()
+        for name in rows:
+            constants = metadata.get("Results." + name, {}).get("type_constants", ())
+            inferred[name] = remaining.intersection(constants)
+
+    # A type_of% wrapper inherits constants from the statements it combines.
+    # Preserve the link under its source instead of counting it twice.
+    wrappers = {name: [] for name in rows}
+    for name, row in rows.items():
+        inherited_terms = set()
+        for target in row["aliases"]:
+            inherited = inferred[name] & inferred[target]
+            if inherited:
+                wrappers[target].append((name, row["line"], sorted(inherited)))
+                inherited_terms.update(inherited)
+        inferred[name] -= inherited_terms
     matches = []
-    for row in load():
-        common = tokens.intersection(row["references"])
-        if common:
-            matches.append((-len(common), row["line"], row))
-    if not source_only and not matches:
-        for row in load():
-            data = elaborated().get("Results." + row["name"], {})
-            common = tokens.intersection(data.get("type_constants", []))
-            if common:
-                matches.append((-len(common), row["line"], dict(row, elaborated=True)))
-    return [row for _, _, row in sorted(matches)]
+    for name, row in rows.items():
+        count = len(direct[name]) + len(inferred[name])
+        if count:
+            hit = dict(row, source_terms=sorted(direct[name]), type_terms=sorted(inferred[name]),
+                       wrappers=wrappers[name])
+            if inferred[name]:
+                hit["elaborated"] = True
+            matches.append((-count, -len(direct[name]), row["line"], hit))
+    return [item[-1] for item in sorted(matches)]
 
 
-def describe(row, base):
+def describe(row, base, language="en"):
+    tr = language == "tr"
     url = f"{base}#L{row['line']}-L{row['end']}"
     lines = ", ".join(map(str, row["binder_lines"]))
-    context = f" Quantifier or arrow lines: {lines}." if lines else ""
-    if row.get("elaborated"):
-        context += " Matched in the exported Lean type (MIT challenge)."
-    return f"- [Results.{row['name']}]({url}) — contains sorry.{context}"
+    context = ""
+    if lines:
+        context += f" Niceleyici veya ok içeren satırlar · {lines}." if tr else f" Quantifier or arrow lines: {lines}."
+    if row.get("source_terms"):
+        context += (" Kaynak metninde · " if tr else " In source text · ") + ", ".join(row["source_terms"]) + "."
+    if row.get("type_terms"):
+        context += (" MIT dışa aktarımındaki Lean türünde · " if tr else " Matched in the exported Lean type (MIT challenge) · ") + ", ".join(row["type_terms"]) + "."
+    for name, line, terms in row.get("wrappers", ()):
+        prefix = " type_of% üzerinden dolaylı eşleşme" if tr else " Also included via type_of% in"
+        context += f"{prefix} [Results.{name}]({base}#L{line}) · " + ", ".join(terms) + "."
+    label = "sorry içeriyor" if tr else "contains sorry"
+    return f"- [Results.{row['name']}]({url}) — {label}.{context}"
 
 
 if __name__ == "__main__":

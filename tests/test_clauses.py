@@ -72,3 +72,30 @@ class ClauseTests(unittest.TestCase):
         self.assertIn("exported Lean type", reading(query))
         self.assertIn("Results.arthurForm", reading(query))
         self.assertEqual(clause_index.lookup("Unknown.Thing"), [])
+
+    def test_inherited_constants_are_linked_once(self):
+        query = "LocalLanglandsTheory.Datum.IsLanglands"
+        row, = clause_index.lookup(query)
+        self.assertEqual(row["name"], "riemann_hypothesis_automorphic_and_sato_tate")
+        self.assertEqual(row["type_terms"], [query])
+        self.assertEqual(row["wrappers"], [("grandRiemann", 37736, [query])])
+        self.assertIn("type_of% in [Results.grandRiemann]", reading(query))
+        self.assertNotIn("wrappers", clause_index.load()[0])
+
+    def test_mixed_queries_keep_export_hits(self):
+        explicit = "GeneralLinearForms.Main.Laplace"
+        inferred = "ArthurParameters.Chevalley.InSpectrum"
+        both = explicit + " and " + inferred
+        rows = {r["name"]: r for r in clause_index.lookup(both)}
+        self.assertEqual(rows["ramanujan_selberg"]["source_terms"], [explicit])
+        self.assertEqual(rows["arthurForm"]["type_terms"], [inferred])
+        self.assertNotIn("arthurForm", {r["name"] for r in clause_index.lookup(both, source_only=True)})
+
+    def test_turkish_provenance(self):
+        from references import TURKISH, ENTRIES
+        self.assertEqual(set(TURKISH), {r[0] for r in ENTRIES})
+        report = reading("LocalLanglandsTheory.Datum.IsLanglands ve Maass", "tr")
+        self.assertIn("dolaylı eşleşme", report)
+        self.assertIn("gerçek özdeğer", report)
+        self.assertIn("sorry içeriyor", report)
+        self.assertNotIn("exported Lean type", report)
