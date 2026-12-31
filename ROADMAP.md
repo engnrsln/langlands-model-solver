@@ -9,7 +9,7 @@
 - [x] Link experiments explicitly, record user-refuted assumptions and mark direct and transitive dependents for review without rewriting historical outcomes.
 
 ### P1 · Computation and data
-- [ ] Extend local point counting beyond Weierstrass models with explicit geometric scope.
+- [x] Count affine and homogeneous projective hypersurfaces over prime fields. Test xy=1 and XZ=Y² at 2, 3, 5, 7, reject mixed degrees and fall back to manual counts outside scope. Limits · 4 variables, 24 terms, exponents ≤12, primes ≤2003, 600,000 term evaluations per trial. No smoothness or zeta inference.
 - [ ] Check algebraic integrality beyond rational coefficients using exact algebraic inputs.
 - [ ] Compute independent elliptic curve rank evidence, distinguishing search lower bounds from certified results.
 - [ ] Investigate numerical zero candidates off the critical line with precision and error controls.

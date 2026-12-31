@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 
 import sympy as sp
 
+from . import geometry
 from .local import bound, extension_points, factor_pattern, indices, integer, points, rational, require
 
 
@@ -141,12 +142,19 @@ def variety(data, obs, result):
     # For curves, P(T) is the numerator of Z(T). No such rule is assumed for other varieties.
     model = data.get("curve")
     require(model or data.get("variety"))
+    surface = geometry.hypersurface(data.get("variety", ""))
+    if surface:
+        require(not model and not data.get("numerators"))
+    budget = 600_000
     for q in indices(data["q"]):
         require(q >= 2 and len(sp.factorint(q)) == 1)
+        rec = None
+        if surface:
+            rec, budget = geometry.count(surface, q, budget)
         if model and (q <= 125 or sp.isprime(q) and q <= 2003):
             rec = points(model, q) if sp.isprime(q) else extension_points(model, q)
             rec["method"] = "local"
-        else:
+        if rec is None:
             rec = dict(points=at(obs.get("counts", {}), q), method="manual")
         value = rec["points"]
         supplied = at(obs.get("counts", {}), q)

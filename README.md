@@ -79,6 +79,8 @@ In **Statistics → Dependencies**, select a trial and an earlier supporting exp
 
 The suggestion prioritizes pending reviews, unknown conditions, mismatches, missing observations and finally the least tested group. Counts show how often the issue occurred within the same template and theorem, or the group size relative to all real trials for replication. **Start follow-up** copies the inputs and theorem. Enter fresh observations, sources and answers.
 
+In D, leave the curve blank and enter `FpAffine:[[1,1,1],[-1,0,0]]` for xy=1 or `FpProjective:[[1,1,0,1],[-1,0,2,0]]` for XZ=Y². Each row gives the coefficient then the exponents of one term. Terms sum to zero. Enter independent expected counts. Projective terms must be homogeneous. No automatic smoothness, dimension or zeta inference.
+
 Local calculations support primes up to 2003, polynomials of degree at most 12 and lists of up to 40 primes or field sizes. D also supports non-prime prime powers up to 125. Singular reductions do not yield automatic traces. Labels trigger no network requests. For unsupported cases, **Compare manually** compares the supplied prediction and observation as literal text. Quote fractions in lists.
 
 Each confirmed record is committed atomically to `~/.langlands-solver/experiments.sqlite3`, separate from estimation feedback. Damaged JSON records are counted and skipped. Examples remain visible in the record tab. User data and raw record keys retain their original text.

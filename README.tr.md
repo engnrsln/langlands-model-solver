@@ -81,6 +81,8 @@ Canlı karşılaştırma için yeni deneyde A şablonuna `11.a1` etiketi ve `2,3
 
 Öneri sırasıyla inceleme bekleyen kayıtlara, bilinmeyen koşullara, farklara, eksik gözlemlere ve en az sınanan gruba öncelik verir. Sayılar aynı şablon ve teorem grubunda sorunun kaç kez görüldüğünü, grup tekrarı içinse grubun tüm gerçek deneyler içindeki payını gösterir. **Yeni sınama başlat** girdileri ve teorem adını kopyalar. Gözlemleri, kaynakları ve yanıtları yeniden gir.
 
+D için eğri alanını boş bırak. Varyeteye xy=1 için `FpAffine:[[1,1,1],[-1,0,0]]` veya XZ=Y² için `FpProjective:[[1,1,0,1],[-1,0,2,0]]` yaz. Her satır bir terimin katsayısını ve sırasıyla üslerini verir. Terimlerin toplamı sıfıra eşitlenir. Beklenen sayıları bağımsız gir. Projektif denklem homojen olmalı. Düzgünlük, boyut ve zeta ilişkisi otomatik çıkarılmaz.
+
 Yerel asal sınırı 2003, polinom derecesi en fazla 12, liste uzunluğu en fazla 40’tır. D şablonunda asal olmayan asal kuvvetlerinde q ≤ 125 desteklenir. Tekil indirgemeden otomatik iz çıkarılmaz. Etiket üzerinden otomatik ağ isteği yapılmaz. Desteklenmeyen hesaplar için **Elle karşılaştır** ile tahmin ve gözlemi metin olarak gir. Metinler birebir karşılaştırılır. Kesirleri listelerde çift tırnak içine al.
 
 Onaylanan her kayıt `~/.langlands-solver/experiments.sqlite3` dosyasına ayrı bir işlemle yazılır. Bu dosya normal tahmin geri bildiriminden ayrıdır. Bozuk JSON satırları sayılıp atlanır. Örnekler kayıtlarda görünür, istatistiklerden çıkarılır. Girilen değerler ve ham kayıt anahtarları çevrilmez.
