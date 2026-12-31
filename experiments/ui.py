@@ -1,14 +1,14 @@
-"""Bilingual experiment editor and statistics. No model or network calls."""
+"""Bilingual experiment editor and statistics. LMFDB requests require explicit approval."""
 import json
 import sqlite3
 import tkinter as tk
 from tkinter import messagebox, simpledialog, ttk
 from tkinter.scrolledtext import ScrolledText
 
-from . import ledger
+from . import ledger, lmfdb
 from .messages import LABELS, HINTS
 from .session import prepare
-from .specs import SPECS, field_text
+from .specs import SPECS, field_text, parse_field, parse_fields
 from .statistics import summarize
 from .routing import suggest
 
@@ -100,6 +100,8 @@ class Notebook:
         self.clear()
         self.kind = self.names[self.menu.current()]
         self.example, self.manual = example, manual
+        if not restore or manual:
+            self.source = None
         fields, observed, _, initial, actual = SPECS[self.kind]
         if manual:
             fields = (*fields, "expected_text")
@@ -117,6 +119,10 @@ class Notebook:
         if self.kind != "free" and not manual:
             ttk.Button(bar, text=self.t("Elle karşılaştır", "Compare manually"),
                        command=self.manual_form).pack(side="left", padx=8)
+        if self.kind in "ABCE" and not manual and not example:
+            self.source_button = ttk.Button(bar, text="LMFDB", command=self.import_lmfdb,
+                                            state="disabled" if self.source else "normal")
+            self.source_button.pack(side="left")
         if example:
             ttk.Label(bar, text=self.t("Örnek · istatistik dışı", "Example · excluded from statistics"),
                       foreground="#905000").pack(side="right")
@@ -151,6 +157,78 @@ class Notebook:
                           "Manual mode compares the expected and observed text literally. No local calculation.")
         ttk.Label(right, text=hint, wraplength=420, justify="left").pack(anchor="w", pady=8)
 
+    def import_lmfdb(self):
+        from concurrent.futures import ThreadPoolExecutor
+        kind = self.kind
+        fields, observed, *_ = snapshot = self.values()
+        curve = fields.get("label", "").strip()
+        if kind == "A" and not curve:
+            messagebox.showinfo("LMFDB", self.t("Önce eğri etiketini gir (11.a1).",
+                                               "Enter a curve label first (11.a1)."), parent=self.win)
+            return
+        prompt = self.t("Yeni form etiketi (11.2.a.a)", "Newform label (11.2.a.a)")
+        if kind == "A":
+            prompt += self.t(" · yalnız eğri için boş bırak", " · leave blank for curve only")
+        form = simpledialog.askstring("LMFDB", prompt, parent=self.win)
+        if form is None:
+            return
+        form = form.strip()
+        request = fields.get("primes", "")
+        if form and kind in ("C", "E"):
+            request = simpledialog.askstring("LMFDB", self.t("Katsayı indisleri (2,3,5)",
+                                             "Coefficient indices (2,3,5)"), parent=self.win)
+            if request is None:
+                return
+        try:
+            numbers = parse_field("primes", request) if form else []
+        except ValueError:
+            return self.source_error()
+        labels = ", ".join(filter(None, (curve, form)))
+        if not labels or not messagebox.askyesno("LMFDB", self.t(
+                "Yalnızca şu etiketler LMFDB'ye gönderilsin mi?",
+                "Send only these labels to LMFDB?") + "\n" + labels, parent=self.win):
+            return
+        button = self.source_button
+        button.configure(state="disabled", text=self.t("Alınıyor…", "Loading…"))
+        executor = ThreadPoolExecutor(max_workers=1)
+        future = executor.submit(lmfdb.fetch, kind, curve, form, numbers)
+        executor.shutdown(wait=False)
+
+        def finish():
+            if not button.winfo_exists():
+                return
+            if not future.done():
+                self.win.after(75, finish)
+                return
+            button.configure(state="normal", text="LMFDB")
+            if self.values() != snapshot:
+                return self.source_error()
+            try:
+                info = future.result()
+                lmfdb.merge(info, parse_fields(fields), parse_fields(observed))
+            except (ValueError, KeyError, TypeError, OSError, RecursionError, OverflowError):
+                return self.source_error()
+            warning = self.t("Kaynak eşleşmesi iddiayı doğrulamaz. Bu veriler forma eklensin mi?",
+                             "A source match does not verify the claim. Add these values to the form?")
+            if not messagebox.askyesno("LMFDB", warning + "\n" + dump(info), parent=self.win):
+                return
+            self.source = info
+            widgets = {**self.fields, **self.observed}
+            for key, value in info["values"].items():
+                if key == "coefficients":
+                    value = {**parse_fields(observed).get(key, {}), **value}
+                widgets[key].delete(0, "end")
+                widgets[key].insert(0, field_text(value))
+            if not self.method.get():
+                self.method.insert(0, "LMFDB · " + labels)
+            button.configure(state="disabled")
+        self.win.after(75, finish)
+
+    def source_error(self):
+        messagebox.showerror("LMFDB", self.t(
+            "Veri eklenmedi. Etiketi, indisleri, bağlantıyı ve çakışan girdileri kontrol et.",
+            "No data added. Check labels, indices, connectivity and conflicting fields."), parent=self.win)
+
     def values(self):
         fields = {k: w.get() for k, w in self.fields.items()}
         if "representation" in fields:
@@ -165,6 +243,14 @@ class Notebook:
         data, obs, name, method, extra = self.values()
         try:
             preview = prepare(self.kind, name, data, obs, method, self.example, extra, self.manual)
+            if self.source:
+                current = parse_fields({**data, **obs})
+                if lmfdb.merge(self.source, current, {}) != current:
+                    return self.source_error()
+                if "primes" in current and "coefficients" in self.source["values"]:
+                    if set(current["primes"]) != set(self.source["sources"][-1]["indices"]):
+                        return self.source_error()
+                preview.comparison.observation["lmfdb"] = self.source
             dump(preview.comparison.observation)
         except (ValueError, TypeError, KeyError, IndexError, SyntaxError, ArithmeticError, RecursionError):
             return messagebox.showerror(self.win.title(), self.t(

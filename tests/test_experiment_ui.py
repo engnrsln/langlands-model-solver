@@ -135,3 +135,28 @@ class DesktopExperiments(TestCase):
         self.click(book.win, "Şablon öner")
         self.assertEqual(book.kind, "C")
         self.assertFalse(any(w.get() for w in book.fields.values()))
+
+    @patch("experiments.ui.messagebox.askyesno", return_value=True)
+    @patch("experiments.ui.simpledialog.askstring", return_value="11.2.a.a")
+    @patch("experiments.lmfdb.urlopen")
+    def test_lmfdb_review(self, get, prompt, confirm):
+        from tests.test_lmfdb import CURVE, FORM, response
+        from desktop_check import wait
+        get.side_effect = [response(**CURVE), response(**FORM)]
+        self.click(self.root, "Deney defteri")
+        book = self.app.guide.experiments
+        book.fields["label"].insert(0, "11.a1")
+        book.fields["primes"].insert(0, "2,3")
+        book.theorem.insert(0, "T")
+        self.click(book.win, "LMFDB")
+        wait(self.root, lambda: book.source is not None)
+        self.assertEqual(confirm.call_count, 2)
+        self.assertFalse(book.observed["independent_points"].get())
+        with TemporaryDirectory() as folder:
+            book.path = Path(folder) / "trial.db"
+            self.click(book.win, "Tahmini ve gözlemi karşılaştır")
+            book.approve.set(True)
+            self.click(book.win, "Deneyi kaydet")
+            record = ledger.read(book.path)[0][0]
+            self.assertEqual(record["observation"]["lmfdb"]["sources"][1]["label"], "11.2.a.a")
+            self.assertEqual(record["outcome"], "inconclusive")

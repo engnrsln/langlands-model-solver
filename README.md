@@ -71,6 +71,10 @@ Select **Experiment notebook** on the goal screen. Use a theorem or formula to p
 | D · Motive / variety | Local counts support Weierstrass curves. For curves of dimension 1 the zeta numerator `P(T)=1+c₁T+…` gives `N=q+1+c₁` and a coefficient reciprocity check. For other varieties supply independent expected and observed counts. |
 | E · Weight 0 or 1 | Rational algebraic integers are integers. The notebook also checks membership in a supplied finite trace list. Finite samples cannot establish finite image. |
 
+**Suggest template** checks your question locally for distinctive Turkish or English phrases. You decide whether to open the suggested blank form. Ambiguous questions leave the form unchanged.
+
+For a live comparison choose A in a new experiment. Enter label `11.a1` and primes `2,3,5,7`. Select **LMFDB**, supply newform label `11.2.a.a`, approve the request and review the returned values before adding them. The notebook stores the URLs, retrieval times and selected values. It never infers a correspondence from matching labels or treats the database rank as an independent point search. Record the method separately for any additional manual measurements. Without a point search the rank check remains inconclusive. B, C and E also accept coefficients from an explicitly selected one-dimensional newform. Only the labels are sent. Existing conflicting values are rejected. Start a fresh form to replace imported data.
+
 Local calculations support primes up to 2003, polynomials of degree at most 12 and lists of up to 40 primes or field sizes. D also supports non-prime prime powers up to 125. Singular reductions do not yield automatic traces. Labels trigger no network requests. For unsupported cases, **Compare manually** compares the supplied prediction and observation as literal text. Quote fractions in lists.
 
 Each confirmed record is committed atomically to `~/.langlands-solver/experiments.sqlite3`, separate from estimation feedback. Damaged JSON records are counted and skipped. Examples remain visible in the record tab. User data and raw record keys retain their original text.

@@ -73,6 +73,10 @@ Hedef ekranında **Deney defteri** düğmesine bas. Teorem veya formül burada g
 | D · Motif / varyete | Weierstrass eğrilerinde yerel sayım yapılır. Boyutu 1 olan eğrilerde zeta payı `P(T)=1+c₁T+…` için `N=q+1+c₁` ve katsayı karşılıklılığı sınanır. Diğer varyetelerde bağımsız beklenen ve gözlenen sayıları gir. |
 | E · Ağırlık 0 veya 1 | Rasyonel girdiler için cebirsel tam sayılığın karşılığı tam sayılıktır. Beklenen sonlu iz listesini girersen üyelik de sınanır. Sonlu örneklerden temsilin sonlu görüntülü olduğu çıkarılamaz. |
 
+**Şablon öner** girdiğin Türkçe veya İngilizce sorudaki ayırt edici ifadeleri cihazda arar. Birden fazla aday çıkarsa mevcut form korunur. Uygun boş formu açmaya sen karar verirsin.
+
+Canlı karşılaştırma için yeni deneyde A şablonuna `11.a1` etiketi ve `2,3,5,7` asallarını yaz. **LMFDB** düğmesini seçip yeni form etiketi olarak `11.2.a.a` gir. İsteği onayla ve forma eklemeden önce değerleri incele. Yalnızca etiketler gönderilir. Kayıtta adresler, alınma zamanı ve seçilen değerler saklanır. Etiket eşleşmesi matematiksel karşılıklılığı göstermez. Veritabanındaki rank bağımsız nokta araması yerine kullanılmaz. Elle eklediğin ölçümlerin yöntemini ayrıca yaz. Nokta araması yoksa rank karşılaştırması belirsiz kalır. B, C ve E şablonlarında da seçtiğin bir boyutlu yeni formdan katsayı alabilirsin. Çakışan veriler reddedilir. Aktarılan veriyi değiştirmek için yeni deney aç.
+
 Yerel asal sınırı 2003, polinom derecesi en fazla 12, liste uzunluğu en fazla 40’tır. D şablonunda asal olmayan asal kuvvetlerinde q ≤ 125 desteklenir. Tekil indirgemeden otomatik iz çıkarılmaz. Etiket üzerinden otomatik ağ isteği yapılmaz. Desteklenmeyen hesaplar için **Elle karşılaştır** ile tahmin ve gözlemi metin olarak gir. Metinler birebir karşılaştırılır. Kesirleri listelerde çift tırnak içine al.
 
 Onaylanan her kayıt `~/.langlands-solver/experiments.sqlite3` dosyasına ayrı bir işlemle yazılır. Bu dosya normal tahmin geri bildiriminden ayrıdır. Bozuk JSON satırları sayılıp atlanır. Örnekler kayıtlarda görünür, istatistiklerden çıkarılır. Girilen değerler ve ham kayıt anahtarları çevrilmez.
