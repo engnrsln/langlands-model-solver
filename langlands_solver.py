@@ -1,3 +1,4 @@
+from custom_response import read_custom
 import ollama_report
 import exploration
 import lean_setup
@@ -456,8 +457,7 @@ class LanglandsModelGUI:
             if key: headers["Authorization"] = f"Bearer {key}"
             req = urllib.request.Request(url, data=json.dumps(data).encode(), headers=headers)
             with urllib.request.urlopen(req, timeout=90) as resp:
-                result = json.loads(resp.read().decode())
-                return result.get("response") or result.get("text") or str(result)
+                return read_custom(resp)
 
     def formula_calculation_loop(self):
         if not self.steps:

@@ -15,7 +15,7 @@
 - [x] Verify linear and nonlinear inequalities with explicit sign assumptions using linarith and nlinarith.
 - [x] Verify rational identities under explicit nonzero denominator hypotheses and report conditional results separately.
 - [x] Verify exact rational comparisons and polynomial identities with constant nonzero denominators.
-- [ ] Pin a reviewed gln revision and check licensing. Index statement names, hypotheses, source links and dependencies. Distinguish axioms from checked proofs.
+- [x] Pin a reviewed gln revision and check licensing. Index statement names, hypotheses, source links and dependencies. Distinguish axioms from checked proofs.
 - [x] Retrieve matching statements with citations. Test retrieval against a curated set including unrelated questions.
 - [x] Run isolated Lean checks on formalized statements. Audit assumptions and bind each result to its exact statement and toolchain.
 - [x] Add bounded exact counterexample searches and user-selected second-model critiques.
@@ -43,12 +43,12 @@ The release goal is a reproducible Langlands exploration workflow. A reader must
 - [x] Export fixture and real Mathlib declarations with dependency and axiom classification on Lean 4.24.0. Add nine source summaries and 327 source-only links at gln revision 9924a353b78b2920c20fdf585ae0e302d6206451.
 - [ ] Audit a separately built gln checkout on its own Lean 4.34.1 toolchain. Require source review and a compatible environment before importing project code. The managed verifier does not load it.
 - [x] Local benchmark results were 10/10 top references, 2/2 correct abstentions, 6/6 true proofs accepted and 0/6 false proofs accepted. The examples are internally curated.
-- [ ] Record independently judged relevance. Keep offline fixtures separate.
+- [ ] Record independently judged natural-language relevance. External clause associations cover identifiers only. Keep offline fixtures separate.
 
 ### Desktop and service evidence
 - [x] Linux Xvfb smoke test at 1200×760. Verified visible buttons, cancellation and stale-result suppression, formula preview, source lookup and graph rendering. Added screenshots.
 - [x] Checked the live LMFDB 11.a1 response and mocked four model APIs, including timeout paths.
-- [ ] Live OpenAI and Anthropic checks require credentials. Testing a user-specific custom service still needs an endpoint. The local Ollama test below ran in a temporary CPU environment.
+- [ ] Live OpenAI and Anthropic checks require credentials. No hosted credentials were present in the managed environment.
 
 ### Independent validation tools
 - [x] Add a pinned-checkout guard and JSONL export command for a prebuilt trusted gln environment. Reject revision and toolchain mismatches.
@@ -58,3 +58,13 @@ The release goal is a reproducible Langlands exploration workflow. A reader must
 - [x] Run Ollama 0.40.26 and SmolLM2 135M on 12 public prompts. Unconstrained output passed 0/12 schema checks. The one-step schema passed 12/12 and retained all 12 claims. Reasoning errors persisted. This is a format regression check only.
 - [x] Check all published source and documentation files against local Git blob hashes. Confirmed 35 text files at f6771bf.
 - [x] Final Linux run at f6771bf passed all 55 tests, including managed Lean integration. Both published PNGs matched the desktop captures.
+
+### External statement audit and retrieval
+
+- [x] Compare MIT source locations with the pinned gln file. All 29 Results names and lines agree. The two upstream commits differ only in README.md.
+- [x] Check both MIT challenge export digests and extract direct type constants from Lean 4.34.1 metadata. All 29 selected challenge bodies refer to sorryAx. This is a statement index, not solution replay.
+- [x] Test exact-name retrieval on 259 external, machine-labeled clause associations. The source baseline returned 256 exact sets. The exported-type fallback recovered the remaining three top results. One returned an extra theorem. The same data informed the fallback, so this is a regression score.
+- [x] Test the Custom API transport with live newline-delimited JSON from a local Ollama server. The response was nonempty but did not follow the exact OK instruction.
+Resource note. Independent full solution build and replay remain outside this instance's capacity. The MIT record reports 12.2 GB compressed solution data and 105–135 GB for kernel checking. This instance has 8 GiB RAM and a 7.9 GiB filesystem.
+
+- [x] Linux regression suite with the statement inspector, fallback lookup and streaming adapter passed 63/63 tests.

@@ -15,7 +15,7 @@ python -m pip install -r requirements.txt
 python langlands_solver.py
 ```
 
-On Windows activate with `.venv\Scripts\activate`. Choose OpenAI or Anthropic and enter an available model ID and key, or start Ollama with a locally installed model. Custom API sends JSON with prompt and model and expects a response or text field. Test Connection makes a real request.
+On Windows activate with `.venv\Scripts\activate`. Choose OpenAI or Anthropic and enter an available model ID and key, or start Ollama with a locally installed model. Custom API sends JSON with prompt and model. It accepts a response or text field, a report object, or newline-delimited response chunks up to 2 MB total. Test Connection makes a real request.
 
 ## Try an example
 
@@ -216,3 +216,21 @@ Ollama 0.40.26 with SmolLM2 135M F16 (digest prefix 9077fe9d2ae1), Linux CPU, 10
 | Single-step schema, temperature 0.2, 256-token output cap | 12/12 | 12/12 |
 
 Some structurally valid answers copied example text or made mathematical errors. The model described 91 as prime. The Lean test fails to establish `prime(91)`, and 7 × 13 gives an explicit counterexample. No accuracy claim follows from structural validity. The desktop allows multiple steps, so these single-step rates do not predict its general performance.
+
+### Results statement lookup
+
+Enter `Where is GeneralLinearForms.Main.Laplace used?` in **Find Sources**. Exact qualified names are matched to textual occurrences in the 29 declarations in the Results namespace. Each match links to a source range and lists lines containing quantifiers or arrows. These are navigation hints. Not every arrow is a mathematical hypothesis. Names that Lean resolves through abbreviations, projections or inference may be absent from the text.
+
+Rebuild with `python clause_index.py /path/to/Challenge.lean`. The script checks the pinned source digest before replacing the index. The independent [apolloh0 clause table](https://github.com/apolloh0/gln-statement-check/blob/99812220a9c3d614ef35dca7ef51dac3308aa38c/gln-headline-clauses-by-dependency-size.csv) was used only for evaluation. Its Challenge.lean has the same Git blob as the pinned gln copy. Download the raw CSV with original line endings and run `python evaluate_clauses.py /path/to/table.csv`.
+
+For the source-only baseline on 259 externally supplied qualified names, 256 returned the exact expected theorem set. Three had no match. Precision among returned top results was 256/256 and overall exact-set agreement was 256/259 (98.84%). The external labels are mechanical source associations. This benchmark does not establish expert relevance for natural-language questions or mathematical correctness.
+
+When no explicit match exists, lookup checks the direct constants in the exported Lean types. The fallback recovered all three missing first results and gave 258/259 exact sets. One extra hit for `LocalLanglandsTheory.Datum.IsLanglands` came from the elaborated type of `Results.grandRiemann`. These results measure the same data used during development, not performance on unseen human questions.
+
+### External verification records
+
+[Andrew Sutherland's MIT record](https://math.mit.edu/~drew/gln/) dated 2026-12-30 15:40 UTC lists six passed checks and two without a verdict. The comparator used a changed allocator setting. [The comparison to the pinned revision](https://github.com/constantterm/gln/compare/2e2c0bfdd88ec0fd0bc137d3b503558aeb2d7474...9924a353b78b2920c20fdf585ae0e302d6206451) shows only README.md changed. These checks address formal statements. Whether the statements express the intended mathematics remains a separate question.
+
+To inspect the [challenge export](https://math.mit.edu/~drew/gln/exports/Results-challenge.ndjson.zst) as data, install zstd and run `python inspect_challenge.py /path/to/Results-challenge.ndjson.zst`. The tool checks the published SHA-256 digests of both compressed and uncompressed data and traverses the type and body expressions separately. It reports direct constants and direct occurrences of sorryAx in each selected statement body. It does not load upstream Lean code, follow transitive proof dependencies or replay the separate solution export.
+
+The included `challenge_metadata.json` was generated with the preceding inspector from 19,009,484 expression records. All 29 requested declarations were found with direct sorryAx references in their challenge bodies. The public MIT index matched all 29 names and source lines. Its solution export is a separate artifact. These placeholder flags describe the comparison targets, not the proof implementations.

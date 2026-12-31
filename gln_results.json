@@ -1,0 +1,620 @@
+[
+  {
+    "name": "words",
+    "line": 37621,
+    "end": 37625,
+    "references": [
+      "ArtinSatoTate.FrobeniusExistsAtEveryPlace",
+      "CompletedLFunctionResults.CompletedLDataExist",
+      "LocalCorrespondence.IsLocalLanglandsData",
+      "LocalCorrespondence.LLC",
+      "MainClauses.ArithmeticGeometry.AutomorphicFormDictionary",
+      "MainClauses.ArithmeticGeometry.Existence",
+      "MainClauses.ArithmeticGeometry.Field.Choices",
+      "MainClauses.ArithmeticGeometry.FlathDecomposition.Result",
+      "MainClauses.ArithmeticGeometry.LocalConstantsAreDeligne",
+      "MainClauses.ArithmeticGeometry.Model.AutomorphicFormDictionary",
+      "MainClauses.ArithmeticGeometry.Model.Extensions",
+      "MainClauses.ArithmeticGeometry.Model.MultiplicityOne",
+      "MainClauses.ArithmeticGeometry.Place.Words",
+      "MainClauses.ArithmeticGeometry.Ring.Applications",
+      "MainClauses.ArithmeticGeometry.Ring.EveryField",
+      "MainClauses.ArithmeticGeometry.Ring.FontaineDefinitionsAgree",
+      "MainClauses.ArithmeticGeometry.Ring.PeriodRingsComparison",
+      "MainClauses.ArithmeticGeometry.Ring.Weights",
+      "MainClauses.ArithmeticGeometry.Words",
+      "ReciprocityAllWeights.LocalGlobalCompatibility.DeRhamDefinitionsAgree",
+      "ReciprocityAllWeights.LocalGlobalCompatibility.RingsAgree",
+      "ReciprocityAllWeights.LocalGlobalCompatibility.WeilDeligneDefinitionsAgree"
+    ],
+    "aliases": [],
+    "binder_lines": [
+      37621,
+      37622,
+      37624
+    ]
+  },
+  {
+    "name": "cusp_forms_are_covers",
+    "line": 37627,
+    "end": 37628,
+    "references": [
+      "FormsAsCovers.Statement.IsCover",
+      "FormsOfAllRanks.Statement.Eigenform",
+      "MainClauses.ArithmeticGeometry.AllSums.Covers",
+      "MainClauses.ArithmeticGeometry.CoverRepresentations.CoverEveryPlace.Result"
+    ],
+    "aliases": [],
+    "binder_lines": [
+      37627
+    ]
+  },
+  {
+    "name": "ramanujan_selberg",
+    "line": 37630,
+    "end": 37632,
+    "references": [
+      "CharactersWithLocalConditions.Fld",
+      "GeneralLinearForms.Main.Laplace",
+      "LocalCorrespondence.IsLocalLanglandsData",
+      "MainClauses.ArithmeticGeometry.Congruence.SelbergBoundClassicalForms",
+      "MainClauses.ArithmeticGeometry.Eigen.OverField",
+      "MainClauses.ArithmeticGeometry.Infinity.Result",
+      "MainClauses.ArithmeticGeometry.Model.Ramanujan",
+      "SectionsAndComplements.Close.SpecialLinearHaarMeasure.Result"
+    ],
+    "aliases": [],
+    "binder_lines": [
+      37630,
+      37631,
+      37632
+    ]
+  },
+  {
+    "name": "riemann_hypothesis_standard_and_pairs",
+    "line": 37634,
+    "end": 37637,
+    "references": [
+      "LocalCorrespondence.IsLocalLanglandsData",
+      "MainClauses.ArithmeticGeometry.GrandRiemannCuspidal",
+      "MainClauses.ArithmeticGeometry.GrandRiemannIsobaric",
+      "MainClauses.ArithmeticGeometry.GrandRiemannPairs",
+      "MainClauses.ArithmeticGeometry.Growth.AllPairs",
+      "MainClauses.ArithmeticGeometry.Growth.AllSums",
+      "MainClauses.ArithmeticGeometry.Growth.Exponents",
+      "MainClauses.ArithmeticGeometry.Model.GrandRiemann",
+      "MainClauses.ArithmeticGeometry.RankinSelbergFactors",
+      "MainClauses.ArithmeticGeometry.Rest.ZerosAndPoles.Orders",
+      "SectionsAndComplements.Close.Gu.Products",
+      "SectionsAndComplements.Close.NonUnitaryPairs.AutomorphicFormDictionary",
+      "SectionsAndComplements.Close.NonUnitaryPairs.Exist",
+      "SectionsAndComplements.Close.NonUnitaryPairs.GrandRiemann"
+    ],
+    "aliases": [],
+    "binder_lines": [
+      37634
+    ]
+  },
+  {
+    "name": "base_change_induction_strong_artin",
+    "line": 37639,
+    "end": 37641,
+    "references": [
+      "LocalCorrespondence.IsLocalLanglandsData",
+      "MainClauses.ArithmeticGeometry.DescentOverNumberFields.Descents",
+      "MainClauses.ArithmeticGeometry.LGroupGaloisRepresentations.Clifford",
+      "MainClauses.ArithmeticGeometry.LGroupGaloisRepresentations.CyclicDescent",
+      "MainClauses.ArithmeticGeometry.LGroupGaloisRepresentations.Extension",
+      "MainClauses.ArithmeticGeometry.Model.StrongArtin",
+      "MainClauses.ArithmeticGeometry.Model.Transfers",
+      "MainClauses.ArithmeticGeometry.Transfers",
+      "MainClauses.ArithmeticGeometry.Twist.Descent",
+      "SectionsAndComplements.Close.Gu.Descents"
+    ],
+    "aliases": [],
+    "binder_lines": [
+      37639,
+      37641
+    ]
+  },
+  {
+    "name": "purity_and_riemann_hypothesis",
+    "line": 37643,
+    "end": 37645,
+    "references": [
+      "CharactersWithLocalConditions.Fld",
+      "FontaineMazurTheory.HasseWeilWithTrueFactors",
+      "LocalCorrespondence.IsLocalLanglandsData",
+      "MainClauses.ArithmeticGeometry.Dict.AdicRepresentations",
+      "MainClauses.ArithmeticGeometry.Field.PureRepresentations",
+      "MainClauses.ArithmeticGeometry.FunctionalEquation",
+      "MainClauses.ArithmeticGeometry.Purity.Result",
+      "MainClauses.IntegralRep.Main"
+    ],
+    "aliases": [],
+    "binder_lines": [
+      37644,
+      37645
+    ]
+  },
+  {
+    "name": "eigenvalue_one_quarter_implies_artin",
+    "line": 37647,
+    "end": 37648,
+    "references": [
+      "FiniteCoverTheory.Statement.ArtinAtEveryPrime",
+      "MainClauses.ArithmeticGeometry.Congruence.Conductor",
+      "MainClauses.ArithmeticGeometry.Congruence.EigenvalueOneQuarterClassicalForms",
+      "MainClauses.ArithmeticGeometry.MaassFormsAdelic.Result",
+      "MainClauses.ArithmeticGeometry.Newform.LocalGlobal",
+      "Quarter.EigenvaluesAreAlgebraic",
+      "SectionsAndComplements.Close.Two.Existence",
+      "SectionsAndComplements.Close.Two.RankTwoAndConverse"
+    ],
+    "aliases": [],
+    "binder_lines": []
+  },
+  {
+    "name": "cusp_forms_equiv_irreducible_representations",
+    "line": 37650,
+    "end": 37656,
+    "references": [
+      "GaussianFoundations.Integers.Large",
+      "GaussianFoundations.Integers.Theta",
+      "GaussianFoundations.Lin",
+      "GaussianFoundations.World",
+      "GeneralLinearForms.LanglandsGroupStatements.IsWeaklyAutomorphic",
+      "GeneralLinearForms.MainStatements₂",
+      "GeneralLinearForms.MainStatements₂.Artin",
+      "GeneralLinearForms.MainStatements₂.Every",
+      "GeneralLinearForms.MainStatements₂.Extension",
+      "GeneralLinearForms.MainStatements₂.Foundations",
+      "GeneralLinearForms.MainStatements₂.Group.OnGood",
+      "GeneralLinearForms.MainStatements₂.Lifts",
+      "GeneralLinearForms.MainStatements₂.Weil2.Free",
+      "GeneralLinearForms.MainStatements₂.Weil2.OnGood",
+      "GeneralLinearForms.SatakeSystemBackground.Sys",
+      "LanglandsGroupTheory.Equipped",
+      "LanglandsGroupTheory.Represents",
+      "MainClauses.ArithmeticGeometry.AllSums.BorelJacquetCompatibility",
+      "MainClauses.ArithmeticGeometry.AllSums.Groups",
+      "MainClauses.ArithmeticGeometry.LanglandsGroupDefinitionsAgree",
+      "MainClauses.ArithmeticGeometry.WeilDeligneParameters",
+      "ModelCorollaries.Statement.Claims",
+      "ModelCorollaries.Statement.NotEmpty",
+      "SectionsAndComplements.Close.Gr.Uniqueness",
+      "Shape.Splitting"
+    ],
+    "aliases": [],
+    "binder_lines": [
+      37651,
+      37652,
+      37653,
+      37655
+    ]
+  },
+  {
+    "name": "functoriality_all_representations",
+    "line": 37658,
+    "end": 37659,
+    "references": [
+      "MainClauses.ArithmeticGeometry.LGroupGaloisRepresentations.LGroupGaloisRepresentationsTheorem",
+      "MainClauses.ArithmeticGeometry.LGroupGaloisRepresentations.OtherForms",
+      "MainClauses.ArithmeticGeometry.Rest.WeilDeligneOperations₂.SubquotientsInductionsAboveEll",
+      "SectionsAndComplements.Close.BlockLifts.Result",
+      "SectionsAndComplements.Close.FunctorialLifts.Result",
+      "SectionsAndComplements.Close.Gq.More",
+      "SectionsAndComplements.Close.Gq.OtherForms",
+      "SectionsAndComplements.Close.Gq.Result",
+      "SectionsAndComplements.Close.Gr.Result",
+      "SectionsAndComplements.Close.Gr.ResultAdic",
+      "SectionsAndComplements.Close.LawsOfLifts.Result",
+      "SectionsAndComplements.Close.WeilForm.Result"
+    ],
+    "aliases": [],
+    "binder_lines": []
+  },
+  {
+    "name": "galois_to_automorphic",
+    "line": 37661,
+    "end": 37662,
+    "references": [
+      "LocalCorrespondence.IsLocalLanglandsData",
+      "MainClauses.ArithmeticGeometry.Field.GeometricRepresentations",
+      "MainClauses.ArithmeticGeometry.Field.PureRepresentations",
+      "MainClauses.ArithmeticGeometry.Field.TateTwistSubquotients",
+      "MainClauses.ArithmeticGeometry.Place.Compatibility",
+      "SectionsAndComplements.Close.Gs.Automorphy"
+    ],
+    "aliases": [],
+    "binder_lines": [
+      37661
+    ]
+  },
+  {
+    "name": "riemann_hypothesis_automorphic_and_sato_tate",
+    "line": 37664,
+    "end": 37670,
+    "references": [
+      "CharactersWithLocalConditions.Fld",
+      "D.IsLanglands",
+      "LocalCorrespondence.IsLocalLanglandsData",
+      "LocalLanglandsTheory.Datum",
+      "MainClauses.ArithmeticGeometry.Field.SatoTate",
+      "MainClauses.ArithmeticGeometry.GrandRiemannLifts",
+      "MainClauses.ArithmeticGeometry.Joint.Cohomology",
+      "MainClauses.ArithmeticGeometry.Joint.Groups",
+      "MainClauses.ArithmeticGeometry.Joint.Twists",
+      "MainClauses.ArithmeticGeometry.Lift.GrandRiemann",
+      "MainClauses.ArithmeticGeometry.Name.Cases",
+      "MainClauses.ArithmeticGeometry.Name.Conjugate",
+      "MainClauses.ArithmeticGeometry.Name.OverField",
+      "MainClauses.ArithmeticGeometry.Rest.ZerosAndPoles.ComplexLifts",
+      "MainClauses.ArithmeticGeometry.Rest.ZerosAndPoles.Lifts",
+      "SectionsAndComplements.Close.Gb.GrandRiemann",
+      "SectionsAndComplements.Close.Gb.SatoTate",
+      "SectionsAndComplements.Close.Gr.Result",
+      "SectionsAndComplements.Close.Gr.TwoGroups",
+      "SectionsAndComplements.Close.WeilForm.GrandRiemann"
+    ],
+    "aliases": [],
+    "binder_lines": [
+      37664,
+      37667,
+      37670
+    ]
+  },
+  {
+    "name": "automorphic_to_galois",
+    "line": 37672,
+    "end": 37675,
+    "references": [
+      "LocalCorrespondence.IsLocalLanglandsData",
+      "LocalLanglandsTheory.ConjugatesUnderAutComplex.Result",
+      "MainClauses.ArithmeticGeometry.IsobaricIndependence",
+      "MainClauses.ArithmeticGeometry.IsobaricReciprocity",
+      "MainClauses.ArithmeticGeometry.Model.AdicReciprocity",
+      "MainClauses.ArithmeticGeometry.Place.Result",
+      "ReciprocityAllWeights.GaloisConjugates.AlgebraicFormsAreArithmetic",
+      "ReciprocityAllWeights.LocalGlobalCompatibility.CrystallineAbove",
+      "ReciprocityAllWeights.LocalGlobalCompatibility.ForMatchingPairs",
+      "ReciprocityAllWeights.LocalGlobalCompatibility.SemistableAbove",
+      "ReciprocityAllWeights.LocalGlobalCompatibility.SemistableAway",
+      "ReciprocityAllWeights.LocalGlobalCompatibility.UnramifiedAway",
+      "SectionsAndComplements.Close.Gs.Result",
+      "SectionsAndComplements.Close.RationalityOfParameters.Result",
+      "SectionsAndComplements.Close.RationalityOfParameters.UniqueModelsAndConverse"
+    ],
+    "aliases": [],
+    "binder_lines": [
+      37672
+    ]
+  },
+  {
+    "name": "arithmetic_representations_de_rham",
+    "line": 37677,
+    "end": 37679,
+    "references": [
+      "CharactersWithLocalConditions.Fld",
+      "GlobalDeRham.ArithmeticRepresentationsAreDeRham",
+      "LocalCorrespondence.IsLocalLanglandsData",
+      "MainClauses.ArithmeticGeometry.DescentOverNumberFields.FontaineMazur",
+      "MainClauses.ArithmeticGeometry.Dict.AdicRepresentations",
+      "MainClauses.ArithmeticGeometry.WeightMonodromyEveryPrime.FontaineMazur"
+    ],
+    "aliases": [],
+    "binder_lines": [
+      37678,
+      37679
+    ]
+  },
+  {
+    "name": "weight_monodromy_theorem",
+    "line": 37681,
+    "end": 37682,
+    "references": [
+      "MainClauses.ArithmeticGeometry.DescentOverNumberFields.AtEveryPlace",
+      "MainClauses.ArithmeticGeometry.DescentOverNumberFields.WeightMonodromy",
+      "MainClauses.ArithmeticGeometry.Proper.WeightMonodromy",
+      "MainClauses.ArithmeticGeometry.WeightMonodromyEveryPrime.Arithmetic",
+      "MainClauses.ArithmeticGeometry.WeightMonodromyEveryPrime.Geometric"
+    ],
+    "aliases": [],
+    "binder_lines": [
+      37682
+    ]
+  },
+  {
+    "name": "artin_type_implies_artin",
+    "line": 37684,
+    "end": 37684,
+    "references": [
+      "FontaineMazurTheory.WeightZeroImpliesFiniteImage",
+      "LocalCorrespondence.IsLocalLanglandsData",
+      "MainClauses.ArithmeticGeometry.Artin.Correspondence",
+      "MainClauses.ArithmeticGeometry.DescentOverNumberFields.ArtinType",
+      "MainClauses.ArithmeticGeometry.Formal.ArtinAdicComplexComparison",
+      "SectionsAndComplements.Close.SenTheory.ContinuousRepresentationEquivalences",
+      "SectionsAndComplements.Close.SenTheory.EveryField"
+    ],
+    "aliases": [],
+    "binder_lines": [
+      37684
+    ]
+  },
+  {
+    "name": "weights_zero_one_iff_abelian_varieties",
+    "line": 37686,
+    "end": 37690,
+    "references": [
+      "AbelianMotives.ClassicalResults₂.WeightOneSystems.EveryPlace",
+      "AbelianMotives.ClassicalResults₂.WeightOneSystems.FontaineMazurWeightsZeroOne",
+      "CharactersWithLocalConditions.Fld",
+      "LocalCorrespondence.IsLocalLanglandsData",
+      "MainClauses.AbelianCuspForms.CitedAbelianVarietyFacts",
+      "MainClauses.AbelianCuspForms.WeightsZeroOneIffAbelianVarieties",
+      "MainClauses.ArithmeticGeometry.AbelGeometry.Clauses",
+      "MainClauses.ArithmeticGeometry.AbelianModularity.Forms",
+      "MainClauses.ArithmeticGeometry.Field.Converse",
+      "MainClauses.ArithmeticGeometry.Field.Example",
+      "MainClauses.ArithmeticGeometry.Field.Pairs"
+    ],
+    "aliases": [],
+    "binder_lines": [
+      37687,
+      37690
+    ]
+  },
+  {
+    "name": "hasse_weil_smooth_proper",
+    "line": 37692,
+    "end": 37697,
+    "references": [
+      "AlgebraicGeometry.Scheme",
+      "AlgebraicGeometry.Spec",
+      "CategoryTheory.Limits.pullback",
+      "CharactersWithLocalConditions.Fld",
+      "CharactersWithLocalConditions.Qb",
+      "LocalCorrespondence.IsLocalLanglandsData",
+      "MainClauses.ArithmeticGeometry.Chow.MotiveResult",
+      "MainClauses.ArithmeticGeometry.Chow.TensorResult",
+      "MainClauses.ArithmeticGeometry.Complete.Result",
+      "MainClauses.ArithmeticGeometry.Field.HasseWeilSerre",
+      "MainClauses.ArithmeticGeometry.FiniteType.Whole",
+      "MainClauses.ArithmeticGeometry.Projector.Result",
+      "MainClauses.ArithmeticGeometry.Proper.GoodReduction",
+      "MainClauses.ArithmeticGeometry.ProperChow.Result",
+      "ReciprocityAllWeights.EtaleCohomologyOfVarieties.IsVariety",
+      "UnitarySimilitudeShimura.spectrumMap₂"
+    ],
+    "aliases": [],
+    "binder_lines": [
+      37692,
+      37696,
+      37697
+    ]
+  },
+  {
+    "name": "section_conjecture_theorem",
+    "line": 37699,
+    "end": 37723,
+    "references": [
+      "AlgebraicGeometry.GeometricallyConnected",
+      "AlgebraicGeometry.IsProper",
+      "AlgebraicGeometry.SmoothOfRelativeDimension",
+      "AlgebraicGeometry.Spec",
+      "CategoryTheory.Over",
+      "MainClauses.AnabelianReciprocity.AnabelianReciprocityLaw.BothCasesOccur",
+      "MainClauses.AnabelianReciprocity.AnabelianReciprocityLaw.EntirenessCriterion",
+      "MainClauses.AnabelianReciprocity.AnabelianReciprocityLaw.Extension",
+      "MainClauses.AnabelianReciprocity.AnabelianReciprocityLaw.HodgeTateComplements",
+      "MainClauses.AnabelianReciprocity.AnabelianReciprocityLaw.LObjectArtinValues",
+      "MainClauses.AnabelianReciprocity.AnabelianReciprocityLaw.LObjectEntirenessCriterion",
+      "MainClauses.AnabelianReciprocity.AnabelianReciprocityLaw.LObjectTheorem",
+      "MainClauses.AnabelianReciprocity.AnabelianReciprocityLaw.LawComplements",
+      "MainClauses.AnabelianReciprocity.AnabelianReciprocityLaw.LawWithoutRamification",
+      "MainClauses.AnabelianReciprocity.AnabelianReciprocityLaw.LocalLaw",
+      "MainClauses.AnabelianReciprocity.AnabelianReciprocityLaw.OnePlaceCriterion",
+      "MainClauses.AnabelianReciprocity.AnabelianReciprocityLaw.ReciprocityLaw",
+      "MainClauses.AnabelianReciprocity.AnabelianReciprocityLaw.SmoothOrNodal",
+      "MainClauses.AnabelianReciprocity.Forms.HyperbolicCurveLGroup.CurvesAreParameters",
+      "MainClauses.AnabelianReciprocity.Forms.HyperbolicCurveLGroup.IharaIsomorphism",
+      "MainClauses.AnabelianReciprocity.Forms.HyperbolicCurveLGroup.LGroupTheorem",
+      "MainClauses.AnabelianReciprocity.Forms.MultiplicityOne",
+      "MainClauses.AnabelianReciprocity.Forms.SpectralDecomposition",
+      "MainClauses.AnabelianReciprocity.ProP.AsymmetricEigenformsAreCurves",
+      "MainClauses.AnabelianReciprocity.ProP.BothCasesOccurWithCusps",
+      "MainClauses.AnabelianReciprocity.ProP.ClosedProPReciprocityAtEveryPrime",
+      "MainClauses.AnabelianReciprocity.ProP.CurveIsUnique",
+      "MainClauses.AnabelianReciprocity.ProP.CurveIsUniqueUpToUniqueIso",
+      "MainClauses.AnabelianReciprocity.ProP.CurvesAreGeometric",
+      "MainClauses.AnabelianReciprocity.ProP.EigenformsAreCurves",
+      "MainClauses.AnabelianReciprocity.ProP.IsGeometric",
+      "MainClauses.AnabelianReciprocity.ProP.IsProSurfaceGroup",
+      "MainClauses.AnabelianReciprocity.ProP.IsUnramifiedAt",
+      "MainClauses.AnabelianReciprocity.ProP.ProPLawAtEveryPrime",
+      "MainClauses.AnabelianReciprocity.ProP.ProPLawWithCuspsAtEveryPrime",
+      "MainClauses.AnabelianReciprocity.ProP.ProPReciprocityAtEveryPrime",
+      "MainClauses.AnabelianReciprocity.ProP.PuncturedCurveIsUnique",
+      "MainClauses.AnabelianReciprocity.ProP.PuncturedCurvesAreGeometric",
+      "MainClauses.AnabelianReciprocity.Tower.AsymmetricCurveTheorem",
+      "MainClauses.AnabelianReciprocity.Tower.AsymmetricTowerTheorem",
+      "MainClauses.AnabelianReciprocity.Tower.AutomorphyTheorem",
+      "MainClauses.AnabelianReciprocity.Tower.CurveTheorem",
+      "MainClauses.AnabelianReciprocity.Tower.DeRhamCriterion",
+      "MainClauses.AnabelianReciprocity.Tower.DeterminationTheorem",
+      "MainClauses.AnabelianReciprocity.Tower.EigenformTheorem",
+      "MainClauses.AnabelianReciprocity.Tower.ExactCurveTheorem",
+      "MainClauses.AnabelianReciprocity.Tower.ExactMatchingTheorem",
+      "MainClauses.AnabelianReciprocity.Tower.ExactTowerTheorem",
+      "MainClauses.AnabelianReciprocity.Tower.ExampleTheorem",
+      "MainClauses.AnabelianReciprocity.Tower.FullCurveTheorem",
+      "MainClauses.AnabelianReciprocity.Tower.LiftingTheorem",
+      "MainClauses.AnabelianReciprocity.Tower.LimitTheorem",
+      "MainClauses.AnabelianReciprocity.Tower.MetabelianTheorem",
+      "MainClauses.AnabelianReciprocity.Tower.MultiplierTheorem",
+      "MainClauses.AnabelianReciprocity.Tower.NormalisationExampleTheorem",
+      "MainClauses.AnabelianReciprocity.Tower.NormalisationTheorem",
+      "MainClauses.AnabelianReciprocity.Tower.OuterActionTheorem",
+      "MainClauses.AnabelianReciprocity.Tower.TowerExistenceTheorem",
+      "MainClauses.AnabelianReciprocity.Tower.TowerTheorem",
+      "SectionsAndComplements.BirationalConjecture",
+      "SectionsAndComplements.OpenConjecture",
+      "SectionsAndComplements.SectionConjecture",
+      "SectionsAndComplements.genus",
+      "X.hom"
+    ],
+    "aliases": [],
+    "binder_lines": [
+      37699,
+      37710,
+      37712
+    ]
+  },
+  {
+    "name": "p_curvature_theorem",
+    "line": 37725,
+    "end": 37728,
+    "references": [
+      "GrothendieckKatz.FunctionField",
+      "GrothendieckKatz.GrothendieckConjecture",
+      "GrothendieckKatz.GrothendieckOnLine",
+      "GrothendieckKatz.InCoordinates",
+      "GrothendieckKatz.IndependenceOnVarieties",
+      "GrothendieckKatz.IndependenceOverFunctionFields",
+      "GrothendieckKatz.KatzConjecture",
+      "GrothendieckKatz.LieAlgebraIsSubspace",
+      "PCurvatureTheory.FieldForm",
+      "PCurvatureTheory.Grothendieck",
+      "PCurvatureTheory.ReductionForm",
+      "PCurvatureTheory.ScalarForm"
+    ],
+    "aliases": [],
+    "binder_lines": []
+  },
+  {
+    "name": "ramanujan",
+    "line": 37730,
+    "end": 37730,
+    "references": [],
+    "aliases": [
+      "ramanujan_selberg"
+    ],
+    "binder_lines": []
+  },
+  {
+    "name": "riemannForMotives",
+    "line": 37732,
+    "end": 37732,
+    "references": [],
+    "aliases": [
+      "purity_and_riemann_hypothesis",
+      "galois_to_automorphic",
+      "hasse_weil_smooth_proper"
+    ],
+    "binder_lines": []
+  },
+  {
+    "name": "automorphyOfMotives",
+    "line": 37734,
+    "end": 37734,
+    "references": [],
+    "aliases": [
+      "galois_to_automorphic",
+      "hasse_weil_smooth_proper"
+    ],
+    "binder_lines": []
+  },
+  {
+    "name": "grandRiemann",
+    "line": 37736,
+    "end": 37736,
+    "references": [],
+    "aliases": [
+      "riemann_hypothesis_standard_and_pairs",
+      "riemann_hypothesis_automorphic_and_sato_tate"
+    ],
+    "binder_lines": []
+  },
+  {
+    "name": "eigenvalueOneQuarter",
+    "line": 37738,
+    "end": 37738,
+    "references": [],
+    "aliases": [
+      "eigenvalue_one_quarter_implies_artin",
+      "artin_type_implies_artin"
+    ],
+    "binder_lines": []
+  },
+  {
+    "name": "points_are_zeros_definition",
+    "line": 37753,
+    "end": 37753,
+    "references": [
+      "GaussianFoundations.Points.HardExampleExists",
+      "GaussianFoundations.Points.PointsAreZeros",
+      "GaussianFoundations.Points.ZerosArePoints",
+      "MainClauses.ArithmeticGeometry.Zeros.PresentationsExist"
+    ],
+    "aliases": [],
+    "binder_lines": []
+  },
+  {
+    "name": "shtukas_definition",
+    "line": 37755,
+    "end": 37755,
+    "references": [
+      "AbelianMotives.Base",
+      "AbelianMotives.Shtukas",
+      "B.R.curve",
+      "GaussianFoundations.Crossings"
+    ],
+    "aliases": [],
+    "binder_lines": [
+      37755
+    ]
+  },
+  {
+    "name": "periodRings",
+    "line": 37757,
+    "end": 37757,
+    "references": [
+      "MainClauses.ArithmeticGeometry.Ring.Functors",
+      "MainClauses.ArithmeticGeometry.Ring.Rings"
+    ],
+    "aliases": [],
+    "binder_lines": []
+  },
+  {
+    "name": "arthurForm",
+    "line": 37770,
+    "end": 37773,
+    "references": [
+      "ArthurParameters.ArthurRamanujanSplitReductive",
+      "ArthurParameters.Cartan",
+      "ArthurParameters.Chevalley",
+      "ArthurParameters.DualLieAlgebra.exists_dual",
+      "G.InSpectrum",
+      "IsDedekindDomain.HeightOneSpectrum",
+      "NumberField.RingOfIntegers",
+      "SectionsAndComplements.Close.SplitReductiveGroups.Result"
+    ],
+    "aliases": [],
+    "binder_lines": [
+      37770,
+      37772,
+      37773
+    ]
+  },
+  {
+    "name": "genericTempered",
+    "line": 37775,
+    "end": 37775,
+    "references": [
+      "ArthurParameters.GenericIwahoriTemperedness"
+    ],
+    "aliases": [],
+    "binder_lines": []
+  }
+]

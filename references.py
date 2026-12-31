@@ -1,5 +1,6 @@
 """Small offline reading index. Summaries are editorial, not Lean output."""
 import re
+import clause_index
 import unicodedata
 
 REVISION = "9924a353b78b2920c20fdf585ae0e302d6206451"
@@ -68,13 +69,17 @@ REFERENCES = {
 def reading(problem):
     hits = related(problem)
     declarations = theorem_links(problem)
-    if not hits and not declarations:
+    uses = clause_index.lookup(problem)
+    if not hits and not declarations and not uses:
         return ""
     lines = ["## Related material in constantterm/gln",
              "Keyword matches from the local index. Matches do not certify proofs."]
     for _, line, name, summary in hits:
         refs = ", ".join(REFERENCES[line])
         lines.append(f"- [{name}]({BASE}#L{line}) — {summary} Source references: {refs}.")
+    if uses:
+        lines.append("### Results statement references (unverified)")
+        lines.extend(clause_index.describe(row, BASE) for row in uses)
     if declarations:
         lines.append("### Source declarations (not verified)")
         for _, line, name, placeholder in declarations:
