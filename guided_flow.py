@@ -8,6 +8,7 @@ import re
 from typing import Optional
 
 from counterexamples import scan
+from estimation import study as studies
 
 STAGES = ("goal", "evidence", "assumptions", "result", "feedback", "done")
 GOALS = ("Bir miktarı tahmin et", "Bir iddiayı sına", "Karşı örnek ara",
@@ -56,6 +57,34 @@ class GuidedFlow:
     actual: str = ""
     difference: str = ""
     review: list[str] = field(default_factory=list)
+    study: dict = field(default_factory=dict)
+    next_step: str = ""
+
+    def start_study(self, kind, values, series="", conditions=""):
+        item = studies.prepare(kind, values, series, conditions)
+        self.__init__(stage="assumptions", goal=GOALS[0], evidence=studies.describe(item),
+                      assumptions=dict.fromkeys(studies.CHECKS[kind]), study=item)
+
+    def _study_result(self, path):
+        try:
+            report = studies.solve(self.study, list(self.assumptions.values()), path)
+        except (ValueError, ArithmeticError, TypeError, KeyError, OSError, IndexError) as exc:
+            self.recommendation = "evidence"
+            self.uncertainty = "Girdi veya kayıt okunamadı"
+            self.reasons = [str(exc)]
+            self.result = "Hesaplanamadı · " + (str(exc) if str(exc).endswith(".") else "Örnek biçimini kontrol et.")
+            return
+        self.result = report["result"]
+        self.estimate = report["estimate"]
+        self.interval = report["interval"]
+        self.uncertainty = report["uncertainty"]
+        self.reasons = report["reasons"]
+        self.raw = json.dumps(report["details"], ensure_ascii=False, indent=2)
+        self.next_step = report["next_step"]
+        self.recommendation = "feedback"
+        self.unverified = "Koşullar ve bağımsız ölçümle uyum"
+        self.confidence = "Koşullu · kapsam dışında bilinmiyor"
+
 
     @property
     def position(self):
@@ -64,9 +93,9 @@ class GuidedFlow:
     def back(self):
         self.stage = STAGES[max(0, self.position - 2)]
 
-    def advance(self):
+    def advance(self, path=None):
         if self.stage == "assumptions" and not self.result:
-            self.evaluate()
+            self.evaluate(path)
         self.stage = STAGES[min(self.position, len(STAGES)-1)]
 
     def skip(self):
@@ -107,7 +136,7 @@ class GuidedFlow:
         if self.assumptions[question] is not value:
             self.assumptions[question] = value
             self.__init__(stage=self.stage, goal=self.goal, evidence=self.evidence,
-                          assumptions=self.assumptions)
+                          assumptions=self.assumptions, study=self.study)
 
     @property
     def unknown(self):
@@ -122,6 +151,8 @@ class GuidedFlow:
             return "Farkı açıklamak için işaretli adımları tekrar incele."
         if self.stage == "result" and not self.evidence:
             return "Sonuç için bilgi gerekiyor, geri dönüp bir örnek seç."
+        if self.stage == "result" and self.study:
+            return self.next_step or "Girilen değerleri örnekle karşılaştırıp düzelt."
         if self.stage == "result" and self.next_action == "evidence":
             return "Hesap için ölçümleri boşlukla ayrılmış sayılar olarak yeniden gir."
         if self.stage == "result" and self.next_action == "compare_models":
@@ -139,7 +170,7 @@ class GuidedFlow:
             "done": "Karşılaştırmayı tekrarlayabilmek için kaydını dışa aktar.",
         }[self.stage]
 
-    def evaluate(self):
+    def evaluate(self, path=None):
         self.confidence = "Düşük"
         self.interval = "Yalnızca girilen bilgi"
         self.result = "Sonuç açık kaldı"
@@ -148,6 +179,8 @@ class GuidedFlow:
         if not self.evidence:
             self.reasons = ["Bilgi adımı atlandı."]
             self.uncertainty = "Girdi yok"
+        elif self.study:
+            self._study_result(path)
         elif self.goal == GOALS[0]:
             self._mean()
         elif self.goal in GOALS[1:4]:
@@ -240,7 +273,7 @@ class GuidedFlow:
         return "\n\n".join(["# Araştırma kaydı", self.summary(), "## Gerekçe", *self.reasons,
                             "## Girdiler ve gözlem", self.evidence_text(), "## Yerel çıktı", self.raw])
 
-    def record(self, actual, path, refuted=False):
+    def record(self, actual, path, refuted=False, independent=False):
         actual = actual.strip()
         if not actual or self.stage != "feedback":
             raise ValueError("Önce gerçek sonucu gir.")
@@ -256,6 +289,15 @@ class GuidedFlow:
         affected_steps = ["Girdi"] if refuted else (["Sonuç"] if mismatch else [])
         review = affected({"Hesap": ["Girdi"], "Sonuç": ["Hesap"]}, affected_steps)
         data = dict(stage="done", actual=actual, difference=delta, review=review)
+        if self.study:
+            if independent and (refuted or not all(self.assumptions.values()) or
+                                not self.study["series"] or not self.study["conditions"] or not self.next_step):
+                raise ValueError("Öğrenme için geçerli bir hesap, onaylı koşullar ve seri adı gerekli.")
+            data["study"] = studies.observe(self.study, actual, independent)
+            if self.study["kind"] == "class" and self.next_step:
+                probabilities = json.loads(self.raw)["probabilities"]
+                if actual in probabilities:
+                    data["difference"] = f"Gerçek sınıfa verilen olasılık %{100*probabilities[actual]:.2f}"
         entry = dict(asdict(self), **data, saved=datetime.now(timezone.utc).isoformat())
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
