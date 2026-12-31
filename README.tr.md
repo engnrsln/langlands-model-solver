@@ -55,6 +55,28 @@ En olası kayıp 10, olasılıklarla ağırlıklandırılmış ortalama 40’tı
 
 Dil değiştirirken seri adını, koşulları ve sınıf veya senaryo tanımlarını aynı tut. Örnek verileri gerçek seriye ekleme. Yerel hesaplar güncellenir, dil modeli eğitilmez. [Ölçüm, geri bildirim ve çevrimdışı cihaz örnekleri](docs/estimation.md) bölümünde ayrıntılar bulunur.
 
+## Deney defteri
+
+Hedef ekranında **Deney defteri** düğmesine bas. Teorem veya formül burada gözlemle karşılaştırılabilecek bir tahmin üretir. **Bu istatistik teoremi kanıtlamaz; hangi senaryoda güvenilir olduğunu ölçer.** “Tuttu” yalnızca incelenen değerlerin uyuştuğunu bildirir. Kayıtların seçim biçimi, ölçüm hataları ve eksik koşullar oranı etkiler.
+
+1. Üst listeden bir şablon seç. **Örnek yükle** ile biçimi incele. Örneği düzenlesen de istatistiğe girmez. Kendi verin için **Yeni deney** ile boş bir form aç.
+2. Teorem adını, girdileri, bağımsız gözlemi ve ölçüm yöntemini yaz. Örneğin A şablonunda eğri için `[-1,0]`, asallar için `5,7` gir. 5 asalında 8 nokta sayılır ve tahmin `5+1−8 = −2` olur. Ayrı bir kaynaktan aldığın katsayıları `5:-2,7:0` biçiminde yaz. Tahmini gözlem olarak kopyalama.
+3. **Tahmini ve gözlemi karşılaştır** ile farkları incele. Koşulları **Evet**, **Hayır** veya **Bilmiyorum** olarak işaretle. Koşullar karşılaştırmayı bağlama yerleştirir. Bir koşulun geçerliliğini karşılaştırmanın kendisi göstermez.
+4. Fark varsa ölçüm hatası, eksik koşul veya karşı örnek adayı seçebilirsin. Emin değilsen sınıflandırmayı boş bırak. **Sonucu ve sınıflandırmayı onaylıyorum** kutusunu işaretleyip **Deneyi kaydet** düğmesine bas. Model tahmin, gözlem, sonuç veya sınıflandırma yazamaz.
+5. **İstatistikler** içinde teorem, koşul, fark ve kayıt sekmelerini incele. Her deney bir kez sayılır. Bir asal için fark bulunması deneyin tamamını “Tutmadı” yapar. Hiç fark yoksa ve istenen bir ölçüm eksikse sonuç “Belirsiz” olur. Oran, tutan deney sayısının belirsizler dahil toplam deney sayısına bölümüdür. Koşul satırları da deney düzeyindedir. Örneğin `divides_level@5` satırı yalnız 5 asalına ait bir başarı oranı vermez. Aynı teorem için tutarlı bir ad kullan.
+
+| Şablon | Hesabın kapsamı |
+|---|---|
+| A · Eliptik eğri / BSD | `[a,b]` kısa Weierstrass denklemi veya `[a1,a2,a3,a4,a6]` kullanılır. Yalnızca LMFDB etiketi girersen sayımı elle ver. Analitik rank için s=1 noktasındaki sıfır mertebesini gir. Daha az bağımsız nokta bulmak belirsizdir. Eşitlik bile üst sınırı kanıtlamaz. |
+| B · Galois ve otomorfik katsayılar | Polinomu en yüksek dereceden başlayarak yaz. Örneğin `[1,0,-2]` için 5 asalında desen `[2]`, 7 asalında `[1,1]` olur. Permütasyon izi doğrusal çarpan sayısı, standart iz bundan bir eksiktir. Başka temsiller için beklenen izleri belirt. Tekrarlı çarpanlar belirsiz kalır. |
+| C · Sıfırlar ve büyüme | Örneğin `2*n^((k-1)/2)` ile mutlak katsayıları karşılaştır. En yakın indis ve sınır eksi büyüklük kaydedilir. Sıfırlar için normalizasyonu, doğruyu, toleransı ve arama yöntemini açıkla. Sayısal sapma yalnızca adaydır. |
+| D · Motif / varyete | Weierstrass eğrilerinde yerel sayım yapılır. Boyutu 1 olan eğrilerde zeta payı `P(T)=1+c₁T+…` için `N=q+1+c₁` ve katsayı karşılıklılığı sınanır. Diğer varyetelerde bağımsız beklenen ve gözlenen sayıları gir. |
+| E · Ağırlık 0 veya 1 | Rasyonel girdiler için cebirsel tam sayılığın karşılığı tam sayılıktır. Beklenen sonlu iz listesini girersen üyelik de sınanır. Sonlu örneklerden temsilin sonlu görüntülü olduğu çıkarılamaz. |
+
+Yerel asal sınırı 2003, polinom derecesi en fazla 12, liste uzunluğu en fazla 40’tır. D şablonunda asal olmayan asal kuvvetlerinde q ≤ 125 desteklenir. Tekil indirgemeden otomatik iz çıkarılmaz. Etiket üzerinden otomatik ağ isteği yapılmaz. Desteklenmeyen hesaplar için **Elle karşılaştır** ile tahmin ve gözlemi metin olarak gir. Metinler birebir karşılaştırılır. Kesirleri listelerde çift tırnak içine al.
+
+Onaylanan her kayıt `~/.langlands-solver/experiments.sqlite3` dosyasına ayrı bir işlemle yazılır. Bu dosya normal tahmin geri bildiriminden ayrıdır. Bozuk JSON satırları sayılıp atlanır. Örnekler kayıtlarda görünür, istatistiklerden çıkarılır. Girilen değerler ve ham kayıt anahtarları çevrilmez.
+
 ## Uzman modu
 
 **Uzman modu** ile model ayarlarına, biçimsel denetimlere ve dış veri araçlarına ulaşabilirsin. Çalışmana dönmek için **← Basit moda dön** düğmesini kullan. Kullanıcı girdileri, model yanıtları ve araçların ham çıktıları özgün dilinde kalır.

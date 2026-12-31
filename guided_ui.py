@@ -6,6 +6,7 @@ from tkinter import filedialog, messagebox
 from tkinter.scrolledtext import ScrolledText
 
 from estimation.study import FORMS, LEARN
+from experiments.ui import Notebook
 from guided_flow import GuidedFlow, GOALS, ANSWERS
 
 INK, TEAL, PAPER, MUTED = "#17304a", "#006c63", "#f4f8fa", "#435a70"
@@ -74,6 +75,8 @@ class Guide:
         tk.Label(top, text=self.t('   Araştırma   /   {0} / 6').format(f.position), bg=PAPER, fg=TEAL,
                  font=("Arial", 12, "bold")).pack(side="left")
         self.button(top, self.t("Uzman modu"), self.app.show_expert, side="right")
+        if f.stage == "goal":
+            self.button(top, self.t("Deney defteri"), self.open_experiments, side="right")
         if f.stage == "goal" and not f.evidence:
             self.button(top, "English" if f.language == "tr" else "Türkçe",
                         self.switch_language, side="right")
@@ -103,6 +106,9 @@ class Guide:
         getattr(self, f.stage)()
         self.label(self.t("Önerilen adım"), 11, TEAL, True)
         self.label(f.suggestion())
+
+    def open_experiments(self):
+        self.experiments = Notebook(self.app.root, self.flow.language)
 
     def move(self, transition):
         transition()

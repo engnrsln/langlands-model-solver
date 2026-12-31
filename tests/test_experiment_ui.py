@@ -1,0 +1,125 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import tkinter as tk
+from tkinter import ttk
+from unittest import TestCase
+from unittest.mock import patch
+
+from experiments import ledger
+from experiments.session import prepare
+from experiments.specs import SPECS
+from experiments.statistics import summarize
+from langlands_solver import LanglandsModelGUI
+
+
+class StatisticsTests(TestCase):
+    def test_denominators(self):
+        def row(answer, value, example=False, name="T"):
+            preview = prepare("free", name, {"description":"x", "expected_text":"1"},
+                              {"observed_text":value}, "manual", example, "good")
+            return preview.record({"good":answer}, "missing_condition" if value == "0" else None)
+        results = summarize([row(True, "1"), row(False, "0"), row(None, ""),
+                             row(None, "1"), row(False, "1", True), row(True, "1", name="U")])
+        self.assertEqual(results["theorems"]["T"], dict(total=4, matched=2, mismatched=1,
+                                                       inconclusive=1, rate=.5))
+        for answer, rate in ((True, 1), (False, 0), (None, .5)):
+            self.assertEqual(results["conditions"]["T", "good", answer]["rate"], rate)
+        self.assertEqual(results["classes"]["missing_condition"], 1)
+        self.assertEqual(len(results["differences"]), 1)
+        self.assertEqual(results["excluded"], 1)
+        self.assertEqual(results["theorems"]["U"]["total"], 1)
+
+
+class DesktopExperiments(TestCase):
+    def setUp(self):
+        try:
+            self.root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(str(exc))
+        self.addCleanup(self.root.destroy)
+        self.app = LanglandsModelGUI(self.root)
+        self.addCleanup(self.app.pool.shutdown)
+        self.errors = []
+        self.root.report_callback_exception = lambda *args: self.errors.append(args)
+        self.root.update()
+
+    def click(self, parent, label):
+        def walk(widget):
+            for child in widget.winfo_children():
+                if isinstance(child, (tk.Button, ttk.Button)) and child.winfo_ismapped():
+                    yield child
+                yield from walk(child)
+        options = {w.cget("text"): w for w in walk(parent)}
+        self.assertIn(label, options)
+        options[label].invoke()
+        self.root.update()
+        self.assertEqual(self.errors, [])
+
+    @patch("urllib.request.urlopen", side_effect=AssertionError("offline"))
+    @patch("experiments.ui.messagebox.showerror")
+    def test_templates(self, errors, request):
+        with TemporaryDirectory() as folder:
+            for en in (False, True):
+                if en:
+                    self.click(self.root, "English")
+                self.click(self.root, "Experiment notebook" if en else "Deney defteri")
+                book = self.app.guide.experiments
+                book.path = Path(folder) / "ledger.db"
+                for i, kind in enumerate(SPECS):
+                    book.menu.current(i)
+                    book.menu.event_generate("<<ComboboxSelected>>")
+                    self.root.update()
+                    self.click(book.win, "Load example" if en else "Örnek yükle")
+                    self.click(book.win, "Compare prediction and observation" if en else "Tahmini ve gözlemi karşılaştır")
+                    self.assertFalse(errors.called, errors.call_args)
+                    if i == 0:
+                        self.click(book.win, "Save experiment" if en else "Deneyi kaydet")
+                        errors.assert_called_once()
+                        errors.reset_mock()
+                    if kind == "E":
+                        book.classification.current(3)
+                    book.approve.set(True)
+                    self.click(book.win, "Save experiment" if en else "Deneyi kaydet")
+                    self.assertFalse(errors.called, errors.call_args)
+                    records, damaged = ledger.read(book.path)
+                    self.assertEqual(records[-1]["template"], kind)
+                    self.assertEqual(damaged, 0)
+                    if kind == "E":
+                        self.assertEqual(records[-1]["discrepancy_class"], "counterexample_candidate")
+                self.assertFalse(summarize(records)["theorems"])
+                book.win.destroy()
+                self.root.update()
+            request.assert_not_called()
+
+    def test_real_record_and_statistics(self):
+        with TemporaryDirectory() as folder:
+            self.click(self.root, "Deney defteri")
+            book = self.app.guide.experiments
+            book.path = Path(folder) / "real.db"
+            book.theorem.insert(0, "E")
+            book.fields["curve"].insert(0, "-1,0")
+            book.fields["primes"].insert(0, "5,7")
+            book.observed["coefficients"].insert(0, "5:-2,7:1")
+            book.method.insert(0, "independent table")
+            self.click(book.win, "Tahmini ve gözlemi karşılaştır")
+            book.answers["divides_level@5"].set("n")
+            book.answers["divides_level@7"].set("y")
+            book.classification.current(2)
+            book.approve.set(True)
+            self.click(book.win, "Deneyi kaydet")
+            rows, bad = ledger.read(book.path)
+            self.assertEqual(bad, 0)
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["discrepancy_class"], "missing_condition")
+            self.assertIn("a_p[7]", rows[0]["difference"])
+            self.assertFalse(rows[0]["is_example"])
+            stats = summarize(rows)
+            self.assertEqual(stats["conditions"]["E", "divides_level@5", False]["rate"], 0)
+            self.assertEqual(stats["conditions"]["E", "divides_level@7", True]["mismatched"], 1)
+            self.assertEqual(stats["conditions"]["E", "modular", None]["total"], 1)
+            tabs = next(w for w in book.body.winfo_children() if isinstance(w, ttk.Notebook))
+            self.assertEqual(len(tabs.tabs()), 4)
+            for tab in tabs.tabs():
+                tabs.select(tab)
+                self.root.update()
+            self.assertFalse(self.errors)

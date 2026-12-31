@@ -53,6 +53,28 @@ The most likely loss is 10. The probability-weighted average is 40. Only the sce
 
 **Save and compare** writes plain text to `~/.langlands-solver/feedback.jsonl`. Both languages share this file. Avoid sensitive inputs. For visibility, scenarios and classification, provide a **Series name** and **Conditions**, confirm the assumptions and opt in to using an independent observation. Reuse the same names, conditions and scenario or class definitions across languages. Example data should stay out of real studies. The app updates local estimates without training a language model.
 
+## Experiment notebook
+
+Select **Experiment notebook** on the goal screen. Use a theorem or formula to predict something you can observe. **These statistics measure reliability across scenarios. A match is not a proof.** Selection bias, measurement errors and missing conditions can all affect the rate.
+
+1. Pick a template. **Load example** fills a practice record that remains excluded from statistics even after edits. Select **New experiment** for a blank form.
+2. Enter a theorem name, inputs, independent observations and the measurement method. For A, try curve `[-1,0]` and primes `5,7`. There are 8 points at 5, predicting `5+1−8 = −2`. Enter independent coefficients in the format `5:-2,7:0`. Do not copy the prediction into the observation.
+3. Select **Compare prediction and observation**. Review each condition using **Yes**, **No** or **I don't know**. Conditions describe the scope. A numerical match cannot establish them.
+4. For a mismatch, optionally choose measurement error, missing condition or counterexample candidate. Leave it unclassified if unsure. Tick **I confirm the outcome and classification** and select **Save experiment**. No model supplies predictions, observations, outcomes or classifications.
+5. Open **Statistics** for the theorem, condition, difference and record tabs. Each experiment counts once. Any discrepancy makes the experiment mismatched. Missing requested observations with no discrepancy make it inconclusive. The rate is matches divided by all non-example experiments, including inconclusive cases. Condition rows also count whole experiments. For example, `divides_level@5` groups experiments by the answer for 5, not by the outcome at 5 alone. Keep theorem names consistent.
+
+| Template | Scope of comparison |
+|---|---|
+| A · Elliptic curve / BSD | Enter short Weierstrass coefficients `[a,b]` or `[a1,a2,a3,a4,a6]`. A label alone requires manual counts. Enter the order of vanishing at s=1 as analytic rank. Finding fewer independent points is inconclusive. Finding exactly that many still cannot prove an upper bound. |
+| B · Galois and automorphic coefficients | Enter coefficients in descending order. For `[1,0,-2]`, degrees are `[2]` at 5 and `[1,1]` at 7. The permutation trace counts linear factors. The standard trace subtracts one. Supply expected traces for other representations. Repeated factors remain inconclusive. |
+| C · Zeros and growth | Compare absolute coefficients with a bound such as `2*n^((k-1)/2)`. The nearest index and signed margin are recorded. For zeros, specify normalization, line, tolerance and search method. Numerical deviations remain candidates. |
+| D · Motive / variety | Local counts support Weierstrass curves. For curves of dimension 1 the zeta numerator `P(T)=1+c₁T+…` gives `N=q+1+c₁` and a coefficient reciprocity check. For other varieties supply independent expected and observed counts. |
+| E · Weight 0 or 1 | Rational algebraic integers are integers. The notebook also checks membership in a supplied finite trace list. Finite samples cannot establish finite image. |
+
+Local calculations support primes up to 2003, polynomials of degree at most 12 and lists of up to 40 primes or field sizes. D also supports non-prime prime powers up to 125. Singular reductions do not yield automatic traces. Labels trigger no network requests. For unsupported cases, **Compare manually** compares the supplied prediction and observation as literal text. Quote fractions in lists.
+
+Each confirmed record is committed atomically to `~/.langlands-solver/experiments.sqlite3`, separate from estimation feedback. Damaged JSON records are counted and skipped. Examples remain visible in the record tab. User data and raw record keys retain their original text.
+
 ## Expert mode
 
 Select **Expert mode** to access model settings, formal checks and external data. Select **← Guided mode** to return. User inputs, model replies and raw tool output retain their original language.

@@ -1,5 +1,12 @@
 # Development goals
 
+## Experimental evidence
+
+- [x] Save confirmed local trials as JSON in atomic SQLite transactions. Skip damaged rows and separate examples from statistics.
+- [x] Compare five scoped predictions with independent observations. Test finite-field counts, polynomial factors, coefficient bounds, zeta reciprocity and rational integrality.
+- [x] Expose bilingual guided forms and report per-theorem frequencies, unknown assumptions and user-classified discrepancies. A match is not a proof.
+- [ ] Extend local coverage beyond Weierstrass curves and rational coefficient inputs. Preserve manual entry for unsupported cases.
+
 ## Feedback-driven state estimation
 
 - [x] 1. Group regression tests under tests/ and keep unittest discovery working.
