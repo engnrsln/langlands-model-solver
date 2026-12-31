@@ -494,6 +494,8 @@ class LanglandsModelGUI:
             if not key: raise ValueError("API key required")
             url = "https://api.openai.com/v1/chat/completions"
             data = {"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": 0.3}
+            if tokens != 1500:
+                data["max_completion_tokens"] = tokens
             req = urllib.request.Request(url, data=json.dumps(data).encode(), headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
             with urllib.request.urlopen(req, timeout=90) as resp:
                 return json.loads(resp.read().decode())["choices"][0]["message"]["content"]
@@ -501,7 +503,7 @@ class LanglandsModelGUI:
         elif provider == "Anthropic":
             if not key: raise ValueError("API key required")
             url = "https://api.anthropic.com/v1/messages"
-            data = {"model": model, "max_tokens": 1500, "messages": [{"role": "user", "content": prompt}]}
+            data = {"model": model, "max_tokens": tokens, "messages": [{"role": "user", "content": prompt}]}
             req = urllib.request.Request(url, data=json.dumps(data).encode(), headers={"x-api-key": key, "anthropic-version": "2023-06-01", "Content-Type": "application/json"})
             with urllib.request.urlopen(req, timeout=90) as resp:
                 return json.loads(resp.read().decode())["content"][0]["text"]

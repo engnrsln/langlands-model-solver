@@ -17,8 +17,8 @@
 - [x] Round-trip JSON and CSV snapshots with links, examples, Unicode and refutations. Test user cancellation, duplicate skips and transaction rollback on conflicting IDs. Up to 8 MB and 10,000 rows, CSV field limits apply. Schema validation cannot authenticate imported conclusions.
 
 ### P2 · Release and external validation
-- [ ] Exercise live OpenAI and Anthropic configurations with authorized credentials.
-- [ ] Independently verify a pinned gln build with adequate hardware and trusted inputs.
+- [ ] Exercise live OpenAI and Anthropic configurations with authorized credentials. Require a nonempty reply to the isolated 16-token probe on each authorized model, recording exact compliance separately. Both key variables are absent. tests.test_external_checks uses mocks only.
+- [ ] Independently verify a pinned gln build with adequate hardware and trusted inputs. Check the source digest, index, revision, clean tree, Lean 4.34.1, axiom lists and separate full kernel replay. All 29 source entries match the local Challenge.lean. No trusted solution build here. See resource limits below.
 - [ ] Build and smoke-test Windows, Linux and macOS packages on their target platforms.
 
 ## Experimental evidence

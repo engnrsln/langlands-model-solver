@@ -23,6 +23,8 @@ def main():
     key_name = {"OpenAI": "OPENAI_API_KEY", "Anthropic": "ANTHROPIC_API_KEY",
                 "Custom API": "SOLVER_CUSTOM_API_KEY"}.get(args.provider)
     key = os.environ.get(key_name, "") if key_name else ""
+    if args.provider in ("OpenAI", "Anthropic") and not key.strip():
+        parser.error(f"Set {key_name} before running the live check")
     if args.provider == "Custom API" and not args.endpoint:
         parser.error("Custom API needs --endpoint")
     endpoint = args.endpoint or "http://localhost:11434/api/generate"
