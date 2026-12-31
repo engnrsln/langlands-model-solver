@@ -5,7 +5,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog, ttk
 from tkinter.scrolledtext import ScrolledText
 
-from . import ledger, lmfdb, review_ui
+from . import chart, ledger, lmfdb, review_ui
 from .history import review as review_links
 from .messages import LABELS, HINTS
 from .session import prepare
@@ -397,6 +397,9 @@ class Notebook:
         links_tab = ttk.Frame(tabs, padding=8)
         tabs.add(links_tab, text=self.t("Bağlantılar", "Dependencies"))
         review_ui.review_panel(self, links_tab, records, links)
+        timeline = ttk.Frame(tabs, padding=8)
+        tabs.add(timeline, text=self.t("Aylık geçmiş", "Monthly history"))
+        chart.render(self, timeline, records, reasons)
         if review:
             tabs.select(links_tab)
         headers = [self.t("Toplam", "Total"), *map(self.label, ledger.OUTCOMES), self.t("Oran", "Rate")]

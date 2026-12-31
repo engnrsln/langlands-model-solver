@@ -13,6 +13,15 @@ from langlands_solver import LanglandsModelGUI
 
 
 class StatisticsTests(TestCase):
+    def test_months(self):
+        from experiments.statistics import monthly
+        row = dict(created_at="2025-02-01T00:10:00+02:00", theorem="T", is_example=False,
+                   id="1", outcome="matched")
+        rows = [row, dict(row, id="2", outcome="inconclusive"), dict(row,id="3",is_example=True),
+                dict(row,id="4"), dict(row,id="5",theorem="U")]
+        self.assertEqual(monthly(rows, {"4"}, "T"), [("2025-01", dict(total=2, matched=1,
+                         mismatched=0, inconclusive=1, rate=.5))])
+
     def test_denominators(self):
         def row(answer, value, example=False, name="T"):
             preview = prepare("free", name, {"description":"x", "expected_text":"1"},
@@ -118,7 +127,7 @@ class DesktopExperiments(TestCase):
             self.assertEqual(stats["conditions"]["E", "divides_level@7", True]["mismatched"], 1)
             self.assertEqual(stats["conditions"]["E", "modular", None]["total"], 1)
             tabs = next(w for w in book.body.winfo_children() if isinstance(w, ttk.Notebook))
-            self.assertEqual(len(tabs.tabs()), 5)
+            self.assertEqual(len(tabs.tabs()), 6)
             for tab in tabs.tabs():
                 tabs.select(tab)
                 self.root.update()

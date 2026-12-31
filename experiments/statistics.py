@@ -35,3 +35,17 @@ def summarize(records):
         "differences": discrepancies,
         "excluded": excluded,
     }
+
+
+def monthly(records, pending, theorem=None):
+    """Calendar months in UTC. Use the same denominator as the notebook."""
+    from datetime import datetime, timezone
+    periods = defaultdict(Counter)
+    for row in records:
+        if row["is_example"] or row["id"] in pending:
+            continue
+        if theorem is not None and row["theorem"] != theorem:
+            continue
+        date = datetime.fromisoformat(row["created_at"]).astimezone(timezone.utc)
+        periods[date.isoformat()[:7]][row["outcome"]] += 1
+    return [(month, counts(periods[month])) for month in sorted(periods)]

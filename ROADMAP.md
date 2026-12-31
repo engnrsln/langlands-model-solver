@@ -13,7 +13,7 @@
 - [x] Test exact quadratic integrality by trace and norm. Check the golden ratio, i/2 and equivalent radicals in tests.test_quadratic. Rational a,b and integer |d| ≤ 10⁶ only. No higher extensions.
 - [x] Find independent rank evidence on nonsingular short integral curves with |x| ≤ 10,000. Test y²=x³−2 at (3,5), torsion-only search, singular rejection and discrepancies. Nonintegral x(2P) yields rank ≥1 by Nagell–Lutz. No upper bound or exact rank certification.
 - [x] Probe Riemann zeta from an off-line seed. Test convergence near 14.134725i, nonconvergence and precision disagreement. Newton at 35/60 digits, 14 steps, radius 1, open critical strip, 0 < t ≤ 100. Residual and drift are diagnostics only. No certified zeros or exhaustive exclusion.
-- [ ] Visualize experimental history with denominators, inconclusive cases and example exclusion.
+- [x] Chart UTC months and filter by theorem. Test offset crossing a month boundary, denominator including inconclusive trials, pending and example exclusions, and Tk tab rendering. Only months with eligible records appear.
 - [ ] Import and export JSON and CSV with schema checks and duplicate handling.
 
 ### P2 · Release and external validation
