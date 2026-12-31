@@ -1,0 +1,2 @@
+{"series":"A","sensors":{"seen":300,"condition":1,"water":1},"limits":{"water":5}}
+{"series":"A","sensors":{"seen":150,"condition":2,"water":12,"recovered":40,"removed":30,"lost":10,"additions":0},"limits":{"water":5}}
