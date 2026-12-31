@@ -1,0 +1,97 @@
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import tkinter as tk
+import unittest
+from unittest.mock import patch
+
+from langlands_solver import LanglandsModelGUI
+from guided_flow import GOALS, GuidedFlow
+
+
+class IntegrationTests(unittest.TestCase):
+    def test_context(self):
+        flow = GuidedFlow(goal=GOALS[0])
+        flow.submit("3 5", "Bütün meyveler görünür mü?")
+        self.assertIn("Bütün meyveler görünür mü? — Bilmiyorum", flow.problem)
+        self.assertNotIn("Bilmiyorum", flow.evidence)
+        self.assertEqual(flow.next_action, "assumptions")
+
+    @patch("langlands_solver.messagebox.askyesno", return_value=False)
+    def test_no_silent_request(self, confirm):
+        from unittest.mock import Mock
+        app = Mock(busy=False)
+        app.settings.return_value = ("OpenAI", "secret", "model", "")
+        LanglandsModelGUI.guided_action(app, "analyze_with_model")
+        confirm.assert_called_once()
+        app.analyze_with_model.assert_not_called()
+        self.assertNotIn("secret", str(confirm.call_args))
+
+
+class DesktopTests(unittest.TestCase):
+    def setUp(self):
+        try:
+            self.root = tk.Tk()
+        except tk.TclError as error:
+            self.skipTest(str(error))
+        self.addCleanup(self.root.destroy)
+        self.app = LanglandsModelGUI(self.root)
+        self.addCleanup(self.app.pool.shutdown)
+        self.root.geometry("1100x720")
+        self.root.update()
+        self.guide = self.app.guide
+
+    def widgets(self, parent, kind):
+        for child in parent.winfo_children():
+            if isinstance(child, kind) and child.winfo_ismapped():
+                yield child
+            yield from self.widgets(child, kind)
+
+    def click(self, text):
+        options = {w.cget("text"): w for w in self.widgets(self.root, (tk.Button, tk.Radiobutton))}
+        self.assertIn(text, options)
+        options[text].invoke()
+        self.root.update()
+
+    def test_start_and_feedback(self):
+        self.assertFalse(self.app.expert.winfo_ismapped())
+        self.click("Uzman modu")
+        self.assertTrue(self.app.expert.winfo_ismapped())
+        self.click("←  Basit moda dön")
+        self.click(GOALS[0])
+        self.click("Hiçbir şeyim yok, bana yol göster")
+        self.click("Devam et")
+        self.click("Bilmiyorum")
+        self.click("Sonucu göster")
+        self.assertIn(self.guide.flow.unknown, self.guide.flow.suggestion())
+        self.click("Güveni nasıl artırırım?")
+        self.click("Evet")
+        self.click("Sonucu göster")
+        self.click("Neden bu sonuç?")
+        self.click("Kanıtları göster")
+        self.click("Teknik ayrıntı")
+        self.click("Kapat")
+        self.click("Gerçek sonucu gir")
+        with TemporaryDirectory() as folder:
+            self.guide.path = Path(folder) / "feedback.jsonl"
+            next(self.widgets(self.root, tk.Entry)).insert(0, "18")
+            self.click("Kaydet ve karşılaştır")
+            saved = json.loads(self.guide.path.read_text(encoding="utf-8"))
+            self.assertEqual(saved["difference"], "Gerçek − tahmin = 3")
+            self.assertTrue(any("yeniden incelenecek" in w.cget("text")
+                                for w in self.widgets(self.root, tk.Label)))
+
+    def test_expert_transfer(self):
+        self.click(GOALS[2])
+        self.click("Hiçbir şeyim yok, bana yol göster")
+        self.click("Devam et")
+        self.click("Evet")
+        self.click("Sonucu göster")
+        self.click("Neden bu sonuç?")
+        self.click("Teknik ayrıntı")
+        with patch.object(self.app, "find_counterexample") as check:
+            self.click("İddiayı çürütmeye çalış")
+            check.assert_called_once_with("n^2 > n")
+        self.assertIn("Evet", self.app.problem_text)
+        self.click("←  Basit moda dön")
+        self.assertEqual(self.guide.flow.stage, "result")

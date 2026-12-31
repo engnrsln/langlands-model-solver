@@ -1,5 +1,6 @@
 """Finite exact checks for user-supplied arithmetic claims."""
 import ast
+from typing import NamedTuple, Optional
 from fractions import Fraction
 from math import isqrt
 import operator
@@ -46,7 +47,18 @@ def arithmetic(source):
     return build(tree.body)
 
 
+class Scan(NamedTuple):
+    report: str
+    checked: int
+    skipped: int
+    witness: Optional[tuple[int, Fraction, Fraction]]
+
+
 def search(claim, start, end, primes=False):
+    return scan(claim, start, end, primes).report
+
+
+def scan(claim, start, end, primes=False):
     if (type(start) is not int or type(end) is not int or type(primes) is not bool
             or not 1 <= start <= end <= 10**6 or end - start >= 5000):
         raise ValueError("Choose up to 5000 consecutive values between 1 and 1000000")
@@ -60,6 +72,7 @@ def search(claim, start, end, primes=False):
     domain = "primes" if primes else "integers"
     lines = ["## Local exact check", f"Claim: `{claim}`",
              f"Domain: {domain}, {start} ≤ n ≤ {end} (inclusive, ascending)"]
+    witness = None
     checked = skipped = 0
     for n in range(start, end + 1):
         if primes and (n < 2 or any(n % d == 0 for d in range(2, isqrt(n) + 1))):
@@ -73,10 +86,11 @@ def search(claim, start, end, primes=False):
             continue
         checked += 1
         if not RELATIONS[relation](a, b):
+            witness = (n, a, b)
             lines.append(f"Counterexample: n={n}, left={a}, right={b}")
             break
     else:
         lines.append("No counterexample among defined points. No general proof."
                      if checked else "Inconclusive: no defined points tested.")
     lines.append(f"Defined points checked: {checked}. Undefined points skipped: {skipped}.")
-    return "\n\n".join(lines)
+    return Scan("\n\n".join(lines), checked, skipped, witness)

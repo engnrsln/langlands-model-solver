@@ -64,6 +64,33 @@ class FlowTests(unittest.TestCase):
             flow.submit("42")
             self.assertFalse(flow.actual or flow.result)
 
+    def test_refuted_step_and_return(self):
+        flow = self.run_case(3)
+        self.assertEqual(flow.follow_suggestion(), "check_nat")
+        flow.advance()
+        with TemporaryDirectory() as folder:
+            flow.record("Koşul hatalı", Path(folder) / "log", refuted=True)
+        self.assertEqual(set(flow.review), {"Girdi", "Hesap", "Sonuç"})
+        for _ in range(3):
+            flow.back()
+        flow.advance()
+        self.assertIn("yeniden incelenecek", flow.markdown())
+        flow.back()
+        flow.answer(next(iter(flow.assumptions)), None)
+        flow.advance()
+        self.assertFalse(flow.actual or flow.review)
+        flow.follow_suggestion()
+        self.assertEqual(flow.stage, "assumptions")
+
+    def test_invalid_measurement_and_failed_write(self):
+        flow = self.run_case(0, "ölçüm yok")
+        self.assertEqual(flow.next_action, "evidence")
+        flow.advance()
+        with TemporaryDirectory() as folder, self.assertRaises(OSError):
+            flow.record("12", folder)
+        self.assertFalse(flow.actual)
+        self.assertEqual(flow.stage, "feedback")
+
     def test_dependencies(self):
         self.assertEqual(affected({"b": ["a"], "c": ["b"], "d": ["other"]}, ["a"]),
                          ["a", "b", "c"])

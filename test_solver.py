@@ -77,7 +77,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(run.call_args.kwargs["input"], "example : 2 * 3 = 6 := by decide\n")
 
     def test_gui_setup(self):
-        with patch("langlands_solver.tk"), patch("langlands_solver.ttk"), patch("langlands_solver.scrolledtext"):
+        with patch("guided_ui.tk"), patch("langlands_solver.tk"), patch("langlands_solver.ttk"), patch("langlands_solver.scrolledtext"):
             gui = LanglandsModelGUI(Mock())
             gui.pool.shutdown()
             self.assertIn("GRH", gui.core_logic)

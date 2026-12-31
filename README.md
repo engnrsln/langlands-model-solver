@@ -4,6 +4,22 @@ Explore mathematical questions with Langlands-inspired prompts, local arithmetic
 
 **Educational software.** Model explanations and status labels are unverified. Lean results apply only to the displayed formal statements. Numerical examples cannot prove a conjecture.
 
+## Basit modda ilk araştırma
+
+Uygulama hedef seçimiyle açılır. Örnek akış için **Bir miktarı tahmin et** ve ardından **Hiçbir şeyim yok, bana yol göster** düğmelerine bas. Örnek değerleri inceleyip devam et. Koşullar için **Bilmiyorum** seçilebilir. Bu durumda güven düşer ve ilk öneri açık kalan soruya döner.
+
+- Örnek ölçümler 12, 15 ve 18 için tahmin aritmetik ortalama olan 15’tir. Gösterilen 12–18 yalnızca gözlenen aralıktır. **Gerçek sonucu gir** ile 18 kaydedildiğinde gerçek değer eksi tahmin 3 olur. Fark sonucu yeniden incelemeye açar. Girdi çürütüldüğünde ona bağlı hesap ve sonuç da işaretlenir.
+- İddia ve karşı örnek akışında `n^2 > n` denenebilir. Yerel tarama 1–100 arasındaki tam sayılarda ilk karşı örnekte durur. Tanımsız noktaları atlar ve sayar. Özel koşullar kendiliğinden filtreye dönüşmez. Başka bir aralık veya yalnızca asal sayılar için teknik ayrıntılardan **İddiayı çürütmeye çalış** seçilir.
+- **Neden bu sonuç?** altında gerekçe, kanıtlar, kaynak arama ve teknik ayrıntılar bulunur. Serbest metinlerde yerel denetim yapılamazsa sonuç açık kalır. Model çağrıları isteğe bağlıdır. Uzman raporundaki yorumlar yerel güven düzeyini değiştirmez.
+- **Kaydet ve karşılaştır** girdiyi, koşulları, yerel sonucu ve gözlemi cihazda düz metin olarak `~/.langlands-solver/feedback.jsonl` dosyasına ekler. Hassas bilgi girmeyin. Otomatik model eğitimi yapılmaz. Basit modun Markdown kaydı ile Uzman modunun raporu ayrı dışa aktarılır.
+- **Uzman modu** önceki araçları açar. **Basit moda dön** ile araştırmaya devam edilir. Linux’ta Türkçe harfler bozuk görünüyorsa sistem Python’ı ve Xft destekli Tk ile başlatmayı deneyin.
+
+## Değişiklik ve test özeti
+
+İlk ekrandaki araç kalabalığını azaltmak için altı aşamalı akış eklendi. Karar ve hesap kuralları `guided_flow.py` içinde, Tk ekranları `guided_ui.py` içinde yer alır. İki mod aynı yerel karşı örnek taramasını kullanır. Yeni bağımlılık yoktur.
+
+`python -m unittest -v` tüm testleri çalıştırır. Tk pencere testleri için masaüstü veya `xvfb-run -a python -m unittest -v` kullanın. `python desktop_check.py` ayrıca uzman düğmelerini, iptali, kaynakları ve grafikleri sınar.
+
 ## Quick start
 
 Use Python 3.10+ with Tk and a desktop display. On Debian or Ubuntu install python3-tk if missing.
@@ -15,15 +31,15 @@ python -m pip install -r requirements.txt
 python langlands_solver.py
 ```
 
-On Windows activate with `.venv\Scripts\activate`. Choose OpenAI or Anthropic and enter an available model ID and key, or start Ollama with a locally installed model. Custom API sends JSON with prompt and model. It accepts a response or text field, a report object, or newline-delimited response chunks up to 2 MB total. Test Connection makes a real request.
+On Windows activate with `.venv\Scripts\activate`. Open **Uzman modu**. Choose OpenAI or Anthropic and enter an available model ID and key, or start Ollama with a locally installed model. Custom API sends JSON with prompt and model. It accepts a response or text field, a report object, or newline-delimited response chunks up to 2 MB total. Bağlantıyı sına makes a real request.
 
 ## Try an example
 
-1. Choose Edit Problem and enter “For a weight 2 normalized holomorphic cuspidal newform of trivial character, explain the good prime bound at p=7. Use n for p.”
-2. Analyze requests JSON steps with explanations, formulas, claim labels and a conclusion. Malformed responses remain visible as raw text. View History shows recent excerpts.
-3. Set Parameters to n=7, k=2 and ε=0.01. Try Process Formula with `2*n^((k-1)/2)`. The expected bound is approximately 5.2915. The plot illustrates the formula and does not check whether a prime divides the level.
-4. Auto Process evaluates locally. Formula Loop sends the examples and problem to the selected model for interpretation. Edit Steps accepts the same JSON format as Analyze. Export MD includes the conclusion and latest loop.
-5. Try LMFDB Query with `11.a1`. Suggestions use up to three candidate conductors extracted from the problem. Compare Models sends the problem to two configurations.
+1. Choose Problemi düzenle and enter “For a weight 2 normalized holomorphic cuspidal newform of trivial character, explain the good prime bound at p=7. Use n for p.”
+2. İddiayı parçala requests JSON steps with explanations, formulas, claim labels and a conclusion. Malformed responses remain visible as raw text. Geçmiş shows recent excerpts.
+3. Set Parametreler to n=7, k=2 and ε=0.01. Try Formülü işle with `2*n^((k-1)/2)`. The expected bound is approximately 5.2915. The plot illustrates the formula and does not check whether a prime divides the level.
+4. Otomatik hesap evaluates locally. Formül döngüsü sends the examples and problem to the selected model for interpretation. Adımları düzenle accepts the same JSON format as İddiayı parçala. MD dışa aktar includes the conclusion and latest loop.
+5. Try LMFDB sorgusu with `11.a1`. Suggestions use up to three candidate conductors extracted from the problem. Modelleri karşılaştır sends the problem to two configurations.
 
 Arithmetic supports n, k, epsilon or ε, decimal numbers, parentheses and + - * / ^. Complexity and exponent limits apply. Functions, nested powers, assignments and general LaTeX are unsupported.
 

@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 from typing import Optional
 
-from counterexamples import search
+from counterexamples import scan
 
 STAGES = ("goal", "evidence", "assumptions", "result", "feedback", "done")
 GOALS = ("Bir miktarı tahmin et", "Bir iddiayı sına", "Karşı örnek ara",
@@ -51,6 +51,7 @@ class GuidedFlow:
     unverified: str = "Genel geçerlilik"
     reasons: list[str] = field(default_factory=list)
     raw: str = ""
+    recommendation: str = "analyze_with_model"
     estimate: Optional[str] = None
     actual: str = ""
     difference: str = ""
@@ -64,7 +65,7 @@ class GuidedFlow:
         self.stage = STAGES[max(0, self.position - 2)]
 
     def advance(self):
-        if self.stage == "assumptions":
+        if self.stage == "assumptions" and not self.result:
             self.evaluate()
         self.stage = STAGES[min(self.position, len(STAGES)-1)]
 
@@ -74,7 +75,8 @@ class GuidedFlow:
         if self.stage == "evidence":
             self.submit("")
         if self.stage == "assumptions":
-            self.assumptions = dict.fromkeys(self.assumptions)
+            for q in self.assumptions:
+                self.answer(q, None)
         self.advance()
 
     def choose(self, goal):
@@ -91,14 +93,21 @@ class GuidedFlow:
         text = text.strip()
         default = ("Sayılar aynı şeyi aynı birimde ölçüyor mu?" if self.goal == GOALS[0]
                    else "Verdiğin bilgi, incelemek istediğin durumu tam olarak anlatıyor mu?")
-        questions = dict.fromkeys([default] + ([question.strip()] if question.strip() else []))
+        if self.goal in GOALS[1:4] and re.search(r"\bn\b", text):
+            default = "İfaden 1 ile 100 arasındaki tüm tam sayıları kapsıyor mu?"
+        if self.goal == GOALS[4]:
+            default = "Açıklamalar aynı olayı mı anlatıyor?"
+        questions = dict.fromkeys([default] + ([question.strip()] if question.strip() else [])) if text else {}
         if text != self.evidence or questions.keys() != self.assumptions.keys():
             self.__init__(stage="evidence", goal=self.goal, evidence=text, assumptions=questions)
 
     def answer(self, question, value):
         if question not in self.assumptions or (value is not None and type(value) is not bool):
             raise ValueError(question)
-        self.assumptions[question] = value
+        if self.assumptions[question] is not value:
+            self.assumptions[question] = value
+            self.__init__(stage=self.stage, goal=self.goal, evidence=self.evidence,
+                          assumptions=self.assumptions)
 
     @property
     def unknown(self):
@@ -113,6 +122,8 @@ class GuidedFlow:
             return "Farkı açıklamak için işaretli adımları tekrar incele."
         if self.stage == "result" and not self.evidence:
             return "Sonuç için bilgi gerekiyor, geri dönüp bir örnek seç."
+        if self.stage == "result" and self.next_action == "evidence":
+            return "Hesap için ölçümleri boşlukla ayrılmış sayılar olarak yeniden gir."
         if self.stage == "result" and self.next_action == "compare_models":
             return "Farklı yorumları görmek için iki modelin açıklamasını karşılaştır."
         if self.stage == "result" and self.next_action == "check_nat":
@@ -129,8 +140,6 @@ class GuidedFlow:
         }[self.stage]
 
     def evaluate(self):
-        self.__init__(stage=self.stage, goal=self.goal, evidence=self.evidence,
-                      assumptions=self.assumptions)
         self.confidence = "Düşük"
         self.interval = "Yalnızca girilen bilgi"
         self.result = "Sonuç açık kaldı"
@@ -156,11 +165,13 @@ class GuidedFlow:
         try:
             values = [number(x) for x in self.evidence.split()]
         except ValueError:
+            self.recommendation = "evidence"
             self.reasons = ["Karşılaştırılabilir sayıları boşlukla ayırarak yeniden gir."]
             return
         mean = sum(values) / len(values)
         self.estimate = str(mean)
-        self.result = "Koşullu tahmin ≈ " + display(mean)
+        self.recommendation = "feedback"
+        self.result = "Koşullu tahmin · " + display(mean)
         self.interval = f"Gözlenen {display(min(values))} – {display(max(values))}"
         self.uncertainty = "Ölçümler bütünü temsil etmeyebilir"
         self.unverified = "Yeni ölçümün bu aralıkta kalacağı"
@@ -169,36 +180,43 @@ class GuidedFlow:
 
     def _check(self):
         try:
-            self.raw = search(self.evidence, 1, 100)
+            report = scan(self.evidence, 1, 100)
+            self.raw = report.report
         except (ValueError, ArithmeticError, RecursionError):
             self.reasons = ["Bu ifadeyi yerel olarak sınayamadık. Örnek biçim: n^2 >= n"]
             return
         self.interval = "1–100 arasındaki tam sayılar · ilk karşı örneğe kadar"
         self.uncertainty = "Taranmayan veya tanımsız değerler"
-        counts = re.search(r"Defined points checked: (\d+). Undefined points skipped: (\d+)", self.raw)
-        if not counts:
+        self.reasons = [f"Tam kesirlerle {report.checked} değer sınandı, "
+                        f"{report.skipped} tanımsız değer atlandı."]
+        if not report.checked:
             return
-        checked, skipped = counts.groups()
-        self.reasons = [f"Tam kesirlerle {checked} değer sınandı, {skipped} tanımsız değer atlandı."]
-        if int(checked):
-            self.confidence = "Yalnızca hesaplanan değerler için yüksek"
-            hit = re.search(r"Counterexample: n=(\d+), left=(.*), right=(.*)", self.raw)
-            self.result = (f"Karşı örnek bulundu · n={hit[1]}, sol {hit[2]}, sağ {hit[3]}" if hit
-                           else "Sınanan değerlerde karşı örnek yok. Genel kanıt yok.")
+        self.confidence = "Yalnızca hesaplanan değerler için yüksek"
+        self.recommendation = "feedback"
+        if report.witness:
+            n, left, right = report.witness
+            self.result = f"Karşı örnek bulundu · n={n}, sol {left}, sağ {right}"
+        else:
+            self.result = "Sınanan değerlerde karşı örnek yok. Genel kanıt yok."
+            if self.goal == GOALS[3]:
+                self.recommendation = "check_nat"
 
     @property
     def next_action(self):
-        if not self.evidence:
-            return "evidence"
-        if any(a is not True for a in self.assumptions.values()):
+        if self.unknown:
             return "assumptions"
+        if not self.evidence or False in self.assumptions.values():
+            return "evidence"
         if self.goal == GOALS[4]:
             return "compare_models"
-        if self.result == "Sonuç açık kaldı":
-            return "analyze_with_model"
-        if self.goal == GOALS[3] and "Karşı örnek bulundu" not in self.result:
-            return "check_nat"
-        return "feedback"
+        return self.recommendation
+
+    def follow_suggestion(self):
+        action = self.next_action
+        if action in STAGES:
+            self.stage = action
+            return None
+        return action
 
     def outcome_text(self):
         return "\n".join(["Aralık / kapsam · " + self.interval,
@@ -209,8 +227,12 @@ class GuidedFlow:
     def summary(self):
         return "\n".join([self.goal, self.result, self.outcome_text(), self.suggestion()])
 
+    @property
+    def problem(self):
+        return "\n".join([self.evidence, *(f"{q} — {ANSWERS[a]}" for q, a in self.assumptions.items())])
+
     def evidence_text(self):
-        return "\n".join([self.evidence, *(f"{q} — {ANSWERS[a]}" for q, a in self.assumptions.items()),
+        return "\n".join([self.problem,
                           "Gerçek sonuç · " + (self.actual or "girilmedi"),
                           self.difference or "Fark henüz bilinmiyor"])
 
@@ -231,7 +253,8 @@ class GuidedFlow:
                 mismatch = bool(diff)
             except ValueError:
                 pass
-        review = affected({"Hesap": ["Girdi"], "Sonuç": ["Hesap"]}, ["Girdi"] if refuted else (["Sonuç"] if mismatch else []))
+        affected_steps = ["Girdi"] if refuted else (["Sonuç"] if mismatch else [])
+        review = affected({"Hesap": ["Girdi"], "Sonuç": ["Hesap"]}, affected_steps)
         data = dict(stage="done", actual=actual, difference=delta, review=review)
         entry = dict(asdict(self), **data, saved=datetime.now(timezone.utc).isoformat())
         path = Path(path)

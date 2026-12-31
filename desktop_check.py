@@ -29,7 +29,10 @@ if __name__ == "__main__":
     app = LanglandsModelGUI(root)
     root.geometry("1200x760")
     root.update()
-    for frame in root.winfo_children():
+    assert app.guide.frame.winfo_ismapped() and not app.expert.winfo_ismapped()
+    app.show_expert()
+    root.update()
+    for frame in app.expert.winfo_children():
         for button in frame.winfo_children():
             if isinstance(button, tk.Button):
                 assert button.winfo_ismapped(), button.cget("text")
