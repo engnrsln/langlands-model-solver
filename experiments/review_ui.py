@@ -9,6 +9,7 @@ from .specs import conditions_for, field_text, parse_field
 def follow_up(book, row):
     """Reuse an input specification, never an outcome, answer or measurement."""
     book.source = None
+    book.question = str(row["input"].get("research_question", ""))
     book.menu.current(book.names.index(row["template"]))
     fields = {key: field_text(v) for key, v in row["input"].items()}
     manual = bool(row["input"].get("manual_comparison"))

@@ -78,3 +78,33 @@ class ProblemTests(unittest.TestCase):
         f.advance()
         with self.assertRaises(ValueError):
             f.record("10",None,independent=True)
+
+    def test_explicit_claim_and_retest(self):
+        f = GuidedFlow()
+        f.begin("n^2 > n için karşı örnek ara")
+        self.assertEqual((f.goal, f.evidence), (GOALS[2],"n^2 > n"))
+        self.assertEqual(propose("Verify: x > 0 => x/x = 1").evidence,"x > 0 => x/x = 1")
+        self.assertFalse(propose("Verify: n > 2 if n is prime").evidence)
+        f.submit(f.evidence)
+        f.advance()
+        f.answer(f.unknown,True)
+        f.advance()
+        f.repeat()
+        self.assertTrue(f.unknown)
+        self.assertFalse(f.result or f.actual)
+        self.assertIn("karşı örnek",f.question)
+
+    def test_distinguishing_observation(self):
+        f = GuidedFlow(language="en")
+        f.begin("Compare explanations")
+        f.submit("A | 12\nB | 18")
+        f.advance()
+        f.answer(f.unknown,True)
+        f.advance()
+        self.assertEqual(f.next_action,"feedback")
+        f.advance()
+        with TemporaryDirectory() as folder:
+            f.record("14", Path(folder)/"study")
+            self.assertIn("A · 2",f.difference)
+            self.assertIn("B · -4",f.difference)
+            self.assertIn("cannot prove",f.difference)

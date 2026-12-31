@@ -7,11 +7,13 @@ from tkinter.scrolledtext import ScrolledText
 
 from estimation.study import FORMS, LEARN
 from experiments.ui import Notebook
+from experiments.messages import LABELS
+from research import propose, hypothesis
 from guided_flow import GuidedFlow, GOALS, ANSWERS
 
 INK, TEAL, PAPER, MUTED = "#17304a", "#006c63", "#f4f8fa", "#435a70"
 PAGES = {
-    "goal": ("Ne yapmak istiyorsun?", "Bir amaç seç. Sonraki soruyu buna göre hazırlayacağız."),
+    "goal": ("Problemin nedir?", "Sorunu kendi sözlerinle veya bir formülle yaz. İlk öneri cihazında hazırlanır."),
     "evidence": ("Elinde ne var?", "İddianı, formülünü veya verini yaz. Böylece neyi sınayacağımız belli olur."),
     "assumptions": ("Hangi koşullar geçerli?", "Bildiklerini işaretle. Emin değilsen devam edebilirsin."),
     "result": ("Ne öğrendik?", "Sonucun sınırlarına bak. Kendi gözleminle karşılaştırabilirsin."),
@@ -32,6 +34,7 @@ TOOLS = (
 class Guide:
     def __init__(self, app):
         self.app = app
+        self.draft = None
         self.flow = GuidedFlow()
         self.path = Path.home() / ".langlands-solver" / "feedback.jsonl"
         self.frame = tk.Frame(app.root, bg=PAPER)
@@ -42,6 +45,7 @@ class Guide:
         return self.flow.t(message)
 
     def switch_language(self):
+        self.draft = self.question_input.get("1.0", "end-1c")
         self.flow.language = "en" if self.flow.language == "tr" else "tr"
         self.app.localize_expert(self.flow.language)
         self.render()
@@ -85,7 +89,7 @@ class Guide:
         back = self.button(nav, self.t("←  Geri"), lambda: self.move(f.back))
         if f.position == 1:
             back.config(state="disabled")
-        self.button(nav, self.t("Adımı atla"), self.restart if f.stage == "done" else lambda: self.move(f.skip))
+        self.button(nav, self.t("Adımı atla"), self.restart if f.stage == "done" else self.skip)
         canvas = tk.Canvas(self.frame, bg=PAPER, highlightthickness=0)
         bar = tk.Scrollbar(self.frame, command=canvas.yview)
         bar.pack(side="right", fill="y")
@@ -103,9 +107,22 @@ class Guide:
         self.label(self.t(hint), 12, MUTED)
         if f.position < 4:
             self.label(self.t("Güven · Henüz sonuç yok"), 11, MUTED)
+        if f.question and f.stage != "goal":
+            self.label(self.t("Sorun · ") + f.question[:220] + ("…" if len(f.question)>220 else ""), 11, MUTED)
         getattr(self, f.stage)()
+        if f.stage == "goal":
+            return
         self.label(self.t("Önerilen adım"), 11, TEAL, True)
         self.label(f.suggestion())
+
+    def skip(self):
+        if self.flow.stage == "goal":
+            text = self.question_input.get("1.0", "end-1c").strip()
+            if len(text) > 4000:
+                return messagebox.showerror(self.t("Girdi"), self.t("Sorunu en fazla 4000 karakterle yaz."))
+            self.kind = self.flow.begin(text, GOALS[5])
+            return self.render()
+        self.move(self.flow.skip)
 
     def open_experiments(self):
         self.experiments = Notebook(self.app.root, self.flow.language)
@@ -119,21 +136,82 @@ class Guide:
         self.render()
 
     def goal(self):
-        def select(goal):
-            self.kind = self.flow.study.get("kind", "") if goal == self.flow.goal else ""
-            self.flow.choose(goal)
-            self.move(self.flow.advance)
-        for goal in GOALS:
-            b = self.button(self.body, self.t(goal), lambda g=goal: select(g), side="top")
-            b.pack_configure(fill="x")
-            b.configure(anchor="w")
+        f = self.flow
+        box = self.question_input = ScrolledText(self.body, height=3, wrap="word",
+                                                 font=("Arial", 14), relief="solid", bd=1, padx=10, pady=8)
+        box.pack(fill="x", pady=6)
+        box.insert("1.0", self.draft if self.draft is not None else f.question)
+        self.draft = None
+        box.focus_set()
+        actions = self.row()
+        panel = self.row()
+
+        def current():
+            return box.get("1.0", "end-1c").strip()
+
+        def select(goal=None):
+            try:
+                self.kind = f.begin(current(), goal)
+            except ValueError:
+                return messagebox.showerror(self.t("Girdi"), self.t("Sorunu en fazla 4000 karakterle yaz."))
+            self.render()
+
+        def note(text, color=MUTED):
+            tk.Label(panel, text=text, fg=color, bg=PAPER, font=("Arial", 12), anchor="w",
+                     justify="left", wraplength=770).pack(fill="x", pady=2)
+
+        def preview():
+            for w in panel.winfo_children():
+                w.destroy()
+            question = current()
+            if not question:
+                return note(self.t("Önce bir soru yaz veya aşağıdan bir amaç seç."))
+            try:
+                plan = propose(question)
+            except ValueError:
+                return note(self.t("Sorunu en fazla 4000 karakterle yaz."))
+            if plan.goal == 5:
+                note(self.t("Tek bir amaç belirleyemedim."), TEAL)
+                return note(self.t(hypothesis(5)))
+            title = self.t(GOALS[plan.goal])
+            if plan.kind:
+                title += "  /  " + self.t(FORMS[plan.kind][0])
+            if plan.template:
+                title += "  /  " + LABELS[plan.template][int(f.language == "en")]
+            note(self.t("Öneri · ") + title, TEAL)
+            note(self.t(hypothesis(plan.goal, plan.kind, plan.template)))
+            if plan.cue:
+                note(self.t("İpucu · ") + plan.cue)
+
+            def accept():
+                if current() != question:
+                    return preview()
+                if plan.template:
+                    self.experiments = Notebook(self.app.root, f.language, template=plan.template, question=question)
+                else:
+                    select()
+            self.button(panel, self.t("Öneriyi kullan"), accept, True, side="top")
+
+        self.button(actions, self.t("Yol öner"), preview, True)
+        self.label(self.t("Amacı kendin seç"), 11, MUTED, True)
+        for i in range(0, len(GOALS), 2):
+            row = self.row()
+            for goal in GOALS[i:i+2]:
+                button = self.button(row, self.t(goal), lambda g=goal: select(g))
+                button.pack_configure(fill="x", expand=True)
+                button.configure(anchor="w", width=24)
 
     def study_fields(self, kind):
         f = self.flow
         _, fields = FORMS[kind]
         current = f.study if f.study.get("kind") == kind else {}
         self.label(self.t("Ondalıklar için nokta kullan. Örnekleri kendi ölçümlerinle değiştirebilirsin."), 11, MUTED)
+        if kind == "forecast":
+            self.label(self.t("Önce kayıpları aynı birimde yaz. Her satırda olasılık ve kaybı boşlukla ayır. Olasılıklar toplamı 1 olmalı."), 11, MUTED)
         entries = []
+        self.measurements = entries
+        example_values = [self.t(value) for _, value in fields]
+        practice = f.practice and bool(current)
         for i, (name, example) in enumerate(fields):
             self.label(self.t(name), 11)
             height = max(1, example.count("\n")+1)
@@ -152,6 +230,8 @@ class Guide:
             self.label(self.t("Ad ve koşullar eşleşirse onaylı eski gözlemler hesapta kullanılır."), 10, MUTED)
 
         def example():
+            nonlocal practice
+            practice = True
             for entry, (_, value) in zip(entries, fields):
                 entry.delete("1.0", "end")
                 entry.insert("1.0", self.t(value))
@@ -161,10 +241,13 @@ class Guide:
         def submit():
             values = [e.get("1.0", "end").strip() for e in entries]
             try:
-                f.start_study(kind, values, series.get(), conditions.get())
+                f.start_study(kind, values, series.get(), conditions.get(),
+                              practice=bool(f.question and practice and values == example_values))
             except (ValueError, OverflowError):
                 return messagebox.showerror(self.t("Girdi"), self.t("Alanları örnekteki sırayla ve biçimde doldur."))
             self.render()
+        if kind in ("forecast", "class"):
+            self.label(self.t("İlk tahminin ağırlığı, kaç bağımsız gözleme eşdeğer sayılacağını belirtir."), 11, MUTED)
         self.button(self.navigation, self.t("Devam et"), submit, True, side="right")
         self.button(self.navigation, self.t("Hiçbir şeyim yok, bana yol göster"), example, side="right")
 
@@ -185,17 +268,23 @@ class Guide:
             menu.configure(bg="white", fg=INK, anchor="w", font=("Arial", 12), relief="flat")
             menu.pack(fill="x")
             if selected:
+                if f.question:
+                    self.label(self.t(hypothesis(0, selected)), 11, TEAL)
                 return self.study_fields(selected)
+        if f.question:
+            self.label(self.t(hypothesis(GOALS.index(f.goal))), 11, TEAL)
 
         if f.goal == GOALS[0]:
             self.label(self.t("Aynı birimdeki ölçümleri boşlukla ayır. Ortalamayı tahmin olarak kullanacağız."))
         elif f.goal == GOALS[4]:
             self.label(self.t("Her açıklamayı ayrı satıra yaz."))
+            self.label(self.t("Sayısal karşılaştırma için her satıra ad ve öngörü yaz. Örneğin A | 12 ve B | 18."), 11, MUTED)
         elif f.goal in GOALS[1:4]:
             self.label(self.t("Örneğin n^2 >= n yazarsan 1 ile 100 arasındaki tam sayıları sınarız."))
         self.input = ScrolledText(self.body, height=4, wrap="word", font=("Arial", 13))
         self.input.pack(fill="x", pady=6)
         self.input.insert("1.0", "" if f.study else f.evidence)
+        practice = f.practice
         self.label(self.t("Varsa ayrıca kontrol edilecek bir koşulu soru olarak yaz."), 11, MUTED)
         question = tk.Entry(self.body, font=("Arial", 12))
         question.pack(fill="x", ipady=5)
@@ -203,6 +292,8 @@ class Guide:
             question.insert(0, list(f.assumptions)[1])
 
         def example():
+            nonlocal practice
+            practice = True
             self.input.delete("1.0", "end")
             self.input.insert("1.0", f.example)
             question.delete(0, "end")
@@ -211,7 +302,7 @@ class Guide:
             value = self.input.get("1.0", "end").strip()
             if not value:
                 return example()
-            f.submit(value, question.get())
+            f.submit(value, question.get(), practice=bool(f.question and practice and value == f.example))
             self.move(f.advance)
 
         actions = self.row()
@@ -220,6 +311,10 @@ class Guide:
 
     def assumptions(self):
         f = self.flow
+        if f.plan:
+            self.label(f.plan, 11, TEAL)
+        if f.practice:
+            self.label(self.t("Bu bir alıştırma. Sonuç kendi sorun için bir tahmin değildir."), 11, TEAL, True)
         self.label(f.evidence[:200] or self.t("Bilgi adımı atlandı."), 11, MUTED)
         choices = {}
         for question, answer in f.assumptions.items():
@@ -282,7 +377,7 @@ class Guide:
         if study.get("kind") in LEARN:
             if study["kind"] == "class":
                 self.label(self.t("Gözlem alanına doğru sınıfın adını yaz."), 11)
-            if study["series"] and study["conditions"] and all(self.flow.assumptions.values()) and self.flow.next_step:
+            if not self.flow.practice and study["series"] and study["conditions"] and all(self.flow.assumptions.values()) and self.flow.next_step:
                 tk.Checkbutton(self.body, text=self.t("Bağımsız gözlem · aynı koşullardaki yeni tahminlerde kullan"),
                                variable=independent, bg=PAPER, font=("Arial", 11)).pack(anchor="w")
             else:
@@ -303,14 +398,15 @@ class Guide:
         self.button(row, self.t("Araştırma kaydını dışa aktar"), self.export, True)
         self.button(row, self.t("Neden böyle düşündük?"), self.why)
         self.button(row, self.t("Yeni araştırma"), self.restart)
+        if self.flow.question and not self.flow.study:
+            self.button(self.row(), self.t("Bu verilerle yeniden sına"), self.new_measurement)
         if self.flow.study:
             if self.flow.study.get("independent"):
                 self.label(self.t("Gözlem eşleşen yeni tahminlerde kullanılacak."), 11, TEAL)
             self.button(self.row(), self.t("Aynı seride yeni ölçüm"), self.new_measurement)
 
     def new_measurement(self):
-        self.flow.stage = "evidence"
-        self.render()
+        self.move(self.flow.repeat)
 
     def export(self):
         path = filedialog.asksaveasfilename(defaultextension=".md")
@@ -367,7 +463,8 @@ class Guide:
                     output.extend([self.t("Son model yanıtı · doğrulanmadı"), original])
             show("\n\n".join(output), TOOLS)
 
-        short = lambda: show("\n".join(f.reasons))
+        def short():
+            show("\n".join(([f.plan] if f.plan else []) + f.reasons))
         self.button(controls, self.t("Kısa gerekçe"), short)
         self.button(controls, self.t("Kanıtları göster"), evidence)
         self.button(controls, self.t("Teknik ayrıntı"), technical)

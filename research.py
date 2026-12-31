@@ -64,13 +64,16 @@ def propose(text):
         return next((cue for cue in options if " "+normalize(cue)+" " in words), "")
 
     # Retain the complete expression, including any user-supplied premises.
-    if len(text) <= 160:
+    wrapped = re.fullmatch(r"(?:verify|check|counterexample|doğrula|karşı örnek|sına)\s*:\s*(.+)", text, re.I)
+    suffix = re.fullmatch(r"(.+?)\s+(?:doğru mu|için karşı örnek ara)\??", text, re.I)
+    expression = (wrapped or suffix)[1].strip() if wrapped or suffix else text
+    if len(expression) <= 160:
         try:
-            theorem(text)
+            theorem(expression)
         except (ValueError, ArithmeticError, SyntaxError, RecursionError):
             pass
         else:
-            return Proposal(3, evidence=text)
+            return Proposal(2 if match(("counterexample","karşı örnek")) else 3, evidence=expression)
     if re.fullmatch(r"[-+]?\d+(?:[.,]\d+)?(?:\s+[-+]?\d+(?:[.,]\d+)?)+", text):
         return Proposal(0, evidence=text)
     hit = suggest(text)
@@ -83,7 +86,7 @@ def propose(text):
         cue = match(cues)
         if cue:
             return Proposal(goal, cue=cue)
-    matches = [(kind, match(options)) for kind, options in CUES.items() if match(options)]
+    matches = [(kind, cue) for kind, options in CUES.items() if (cue := match(options))]
     if len(matches) == 1:
         kind, cue = matches[0]
         return Proposal(0, "" if kind == "mean" else kind, cue=cue)

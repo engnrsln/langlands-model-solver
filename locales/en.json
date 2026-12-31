@@ -408,5 +408,15 @@
   "İlk tahminin ağırlığı, kaç bağımsız gözleme eşdeğer sayılacağını belirtir.": "The starting weight is the number of independent observations you consider equivalent to the initial estimate.",
   "Bu verilerle yeniden sına": "Retest with these inputs",
   "Ölçümleri kendi verilerinle değiştir.": "Replace the example measurements with your data.",
-  "Koşul sağlanmadı · yalnızca varsayımsal hesap": "Condition not met · hypothetical calculation only"
+  "Koşul sağlanmadı · yalnızca varsayımsal hesap": "Condition not met · hypothetical calculation only",
+  "Öngörüler aynı olay ve aynı birim için mi?": "Do the predictions concern the same event and use the same units?",
+  "Gerçek ölçüm geldiğinde her öngörünün hatasını hesaplayacağız.": "Enter the actual measurement to calculate each prediction error.",
+  "Öngörüler · ": "Predictions · ",
+  "Hangi açıklamanın doğru olduğu": "Which explanation is correct",
+  "Karşılaştırmak için sayısal bir ölçüm gir.": "Enter a numerical observation to compare.",
+  "Gerçek − tahmin · Tek gözlem bir açıklamayı kanıtlamaz.": "Actual − prediction · One observation cannot prove an explanation.",
+  "Sayısal karşılaştırma için her satıra ad ve öngörü yaz. Örneğin A | 12 ve B | 18.": "For numerical comparison, enter one name and prediction per line. Try A | 12 and B | 18.",
+  "Yalnızca girilen ifade": "Only the supplied expression",
+  "Karşılaştırma tutmadı · sol {0}, sağ {1}": "Comparison failed · left {0}, right {1}",
+  "Yerel hesapta karşılaştırma tuttu. Biçimsel denetim yapılmadı.": "The local calculation matched. No formal check has run."
 }

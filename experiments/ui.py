@@ -20,7 +20,8 @@ def dump(value):
 
 
 class Notebook:
-    def __init__(self, parent, language, path=ledger.DEFAULT):
+    def __init__(self, parent, language, path=ledger.DEFAULT, *, template="A", question=""):
+        self.question = question
         self.en = language == "en"
         self.path = path
         self.win = tk.Toplevel(parent)
@@ -35,13 +36,13 @@ class Notebook:
                                  values=[self.label(k) for k in self.names])
         self.menu.pack(side="left")
         self.menu.bind("<<ComboboxSelected>>", lambda _: self.form())
-        self.menu.current(0)
+        self.menu.current(self.names.index(template))
         ttk.Button(header, text=self.t("Şablon öner", "Suggest template"),
                    command=self.route).pack(side="left", padx=6)
         ttk.Button(header, text=self.t("İstatistikler", "Statistics"),
                    command=self.stats).pack(side="right")
         ttk.Button(header, text=self.t("Yeni deney", "New experiment"),
-                   command=self.form).pack(side="right", padx=5)
+                   command=self.new_trial).pack(side="right", padx=5)
         note = self.t(ledger.NOTE + " Tuttu ≠ kanıtlandı.",
                       "These statistics measure reliability across scenarios. A match is not a proof.")
         tk.Label(self.win, text=note, anchor="w", bg="#fff1cc", fg="#553500",
@@ -52,6 +53,10 @@ class Notebook:
 
     def t(self, tr, en):
         return en if self.en else tr
+
+    def new_trial(self):
+        self.question = ""
+        self.form()
 
     def route(self):
         problem = simpledialog.askstring(self.win.title(), self.t(
@@ -70,6 +75,7 @@ class Notebook:
         prompt += self.t("Kaydedilmemiş formu kapatıp boş bir deney açmak ister misin?",
                          "Discard any unsaved form and start a blank experiment?")
         if messagebox.askyesno(self.win.title(), prompt, parent=self.win):
+            self.question = problem.strip()
             self.menu.current(self.names.index(kind))
             self.form()
 
@@ -113,6 +119,9 @@ class Notebook:
         if example and not restore:
             theorem = self.label(self.kind)
             method = self.t("Örnek veri ve yerel hesap", "Example data and local calculation")
+        if self.question and not example:
+            ttl = self.t("Sorun · ", "Question · ") + self.question
+            ttk.Label(self.body, text=ttl[:200], wraplength=980, foreground="#006c63").pack(anchor="w")
         ttk.Label(self.body, text=self.t(*HINTS[self.kind]), wraplength=980).pack(anchor="w")
         bar = ttk.Frame(self.body)
         bar.pack(fill="x", pady=6)
@@ -253,6 +262,8 @@ class Notebook:
                     if set(current["primes"]) != set(self.source["sources"][-1]["indices"]):
                         return self.source_error()
                 preview.comparison.observation["lmfdb"] = self.source
+            if self.question and not self.example:
+                preview.data["research_question"] = self.question
             dump(preview.comparison.observation)
         except (ValueError, TypeError, KeyError, IndexError, SyntaxError, ArithmeticError, RecursionError):
             return messagebox.showerror(self.win.title(), self.t(

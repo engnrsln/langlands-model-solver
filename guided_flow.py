@@ -34,6 +34,23 @@ def display(value):
     return str(value) if value.denominator == 1 else f"{value} (≈ {float(value):.5g})"
 
 
+def alternatives(text):
+    """Opt-in comparison, one label and one predicted measurement per line."""
+    predictions = {}
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        name, sep, raw = line.partition("|")
+        name = name.strip()
+        if not sep or not name or name in predictions or len(predictions) >= 12:
+            return {}
+        try:
+            predictions[name] = number(raw.strip())
+        except ValueError:
+            return {}
+    return predictions if len(predictions) >= 2 else {}
+
+
 def affected(dependencies, refuted):
     marked = set(refuted)
     while True:
@@ -81,8 +98,10 @@ class GuidedFlow:
         kind = proposal.kind if proposal and goal == GOALS[0] else ""
         evidence = ""
         if question and not kind:
-            if goal == GOALS[5] or (proposal.evidence and proposal.goal == 3 and goal in GOALS[1:4]):
+            if goal == GOALS[5]:
                 evidence = question
+            elif proposal.goal in (2, 3) and goal in GOALS[1:4]:
+                evidence = proposal.evidence
             elif proposal.goal == 0 and goal == GOALS[0]:
                 evidence = proposal.evidence
         if question != self.question or goal != self.goal or not self.evidence:
@@ -91,6 +110,13 @@ class GuidedFlow:
         self.stage = "evidence"
         return self.study.get("kind", kind)
 
+
+    def repeat(self):
+        """Keep the measurement form, but require fresh approval and a new observation."""
+        self.__init__(language=self.language, stage="evidence", goal=self.goal,
+                      question=self.question, plan=self.plan, practice=self.practice,
+                      evidence=self.evidence, assumptions=dict.fromkeys(self.assumptions),
+                      study=self.study)
 
     def t(self, message):
         return translate(message, self.language)
@@ -165,7 +191,7 @@ class GuidedFlow:
         if self.goal in GOALS[1:4] and re.search(r"\bn\b", text):
             default = self.t("İfaden 1 ile 100 arasındaki tüm tam sayıları kapsıyor mu?")
         if self.goal == GOALS[4]:
-            default = self.t("Açıklamalar aynı olayı mı anlatıyor?")
+            default = self.t("Öngörüler aynı olay ve aynı birim için mi?") if alternatives(text) else self.t("Açıklamalar aynı olayı mı anlatıyor?")
         questions = dict.fromkeys([default] + ([question.strip()] if question.strip() else [])) if text else {}
         if practice != self.practice or self.study or text != self.evidence or questions.keys() != self.assumptions.keys():
             self.__init__(language=self.language, stage="evidence", goal=self.goal, evidence=text, practice=practice,
@@ -238,9 +264,15 @@ class GuidedFlow:
         elif self.goal in GOALS[1:4]:
             self._check()
         elif self.goal == GOALS[4]:
-            alternatives = [s for s in self.evidence.splitlines() if s.strip()]
-            self.result = self.t('{0} açıklama girildi, üstünlük belirlenemedi').format(len(alternatives))
-            self.reasons = [self.t("Her satırı ayrı ele aldık. Ayırt edici bir gözlem gerekli.")] + alternatives
+            lines = [s for s in self.evidence.splitlines() if s.strip()]
+            self.result = self.t('{0} açıklama girildi, üstünlük belirlenemedi').format(len(lines))
+            self.reasons = [self.t("Her satırı ayrı ele aldık. Ayırt edici bir gözlem gerekli.")] + lines
+            predictions = alternatives(self.evidence)
+            if predictions:
+                self.recommendation = "feedback"
+                self.result = self.t("Gerçek ölçüm geldiğinde her öngörünün hatasını hesaplayacağız.")
+                self.interval = self.t("Öngörüler · ") + " – ".join(display(fn(predictions.values())) for fn in (min, max))
+                self.unverified = self.t("Hangi açıklamanın doğru olduğu")
         if self.practice:
             self.result = self.t("Bu bir alıştırma. Sonuç kendi sorun için bir tahmin değildir.") + "\n" + self.result
         if False in self.assumptions.values():
@@ -270,7 +302,8 @@ class GuidedFlow:
 
     def _check(self):
         try:
-            report = scan(self.evidence, 1, 100)
+            variable = "n" in self.evidence
+            report = scan(self.evidence, 1, 100 if variable else 1)
             self.raw = report.report
         except (ValueError, ArithmeticError, RecursionError):
             try:
@@ -286,7 +319,9 @@ class GuidedFlow:
         self.interval = self.t("1–100 arasındaki tam sayılar · ilk karşı örneğe kadar")
         self.uncertainty = self.t("Taranmayan veya tanımsız değerler")
         self.reasons = [self.t('Tam kesirlerle {0} değer sınandı, {1} tanımsız değer atlandı.').format(report.checked, report.skipped)]
-        if report.witness and "n" in self.evidence:
+        if not variable:
+            self.interval = self.t("Yalnızca girilen ifade")
+        if report.witness and variable:
             self.reasons.append(self.t("Artan sırada taradık. Bu, aralıkta ifadeyi bozan en küçük tanımlı değerdir."))
         if not report.checked:
             return
@@ -294,9 +329,12 @@ class GuidedFlow:
         self.recommendation = "feedback"
         if report.witness:
             n, left, right = report.witness
-            self.result = self.t('Karşı örnek bulundu · n={0}, sol {1}, sağ {2}').format(n, left, right)
+            self.result = (self.t('Karşı örnek bulundu · n={0}, sol {1}, sağ {2}').format(n, left, right)
+                           if variable else self.t("Karşılaştırma tutmadı · sol {0}, sağ {1}").format(left, right))
         else:
             self.result = self.t("Sınanan değerlerde karşı örnek yok. Genel kanıt yok.")
+            if not variable:
+                self.result = self.t("Yerel hesapta karşılaştırma tuttu. Biçimsel denetim yapılmadı.")
             if self.goal == GOALS[3]:
                 self.recommendation = "check_nat"
 
@@ -308,7 +346,7 @@ class GuidedFlow:
             return "assumptions"
         if not self.evidence or False in self.assumptions.values():
             return "evidence"
-        if self.goal == GOALS[4]:
+        if self.goal == GOALS[4] and self.recommendation != "feedback":
             return "compare_models"
         return self.recommendation
 
@@ -355,6 +393,15 @@ class GuidedFlow:
                 mismatch = bool(diff)
             except ValueError:
                 pass
+        if self.goal == GOALS[4] and all(self.assumptions.values()) and not refuted:
+            predictions = alternatives(self.evidence)
+            if predictions:
+                try:
+                    measured = number(actual)
+                except ValueError:
+                    raise ValueError(self.t("Karşılaştırmak için sayısal bir ölçüm gir.")) from None
+                errors = [f"{label} · {display(measured-pred)}" for label, pred in predictions.items()]
+                delta = self.t("Gerçek − tahmin · Tek gözlem bir açıklamayı kanıtlamaz.") + "\n" + "\n".join(errors)
         affected_steps = ["Girdi"] if refuted else (["Sonuç"] if mismatch else [])
         review = affected({"Hesap": ["Girdi"], "Sonuç": ["Hesap"]}, affected_steps)
         data = dict(stage="done", actual=actual, difference=delta, review=review)

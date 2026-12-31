@@ -154,3 +154,71 @@ class DesktopTests(unittest.TestCase):
         self.click("Uzman modu")
         self.click("←  Basit moda dön")
         self.click(GOALS[0])
+
+    @patch("urllib.request.urlopen", side_effect=AssertionError("offline"))
+    def test_question_to_feedback(self, request):
+        from tests.test_research import GARDEN
+        g = self.guide
+        with TemporaryDirectory() as folder:
+            g.path = Path(folder)/"actual.jsonl"
+            g.question_input.insert("1.0", GARDEN)
+            self.click("Yol öner")
+            self.assertEqual(g.flow.stage,"goal")
+            self.click("Öneriyi kullan")
+            self.assertEqual(g.kind,"forecast")
+            for w, v in zip(g.measurements, ("0.8 10\n0.2 60", "40", "4")):
+                self.assertEqual(w.get("1.0","end-1c"), "")
+                w.insert("1.0", v)
+            for e, v in zip(self.widgets(self.root, tk.Entry), ("A", "rain")):
+                e.insert(0, v)
+            self.click("Devam et")
+            self.click("Evet")
+            self.click("Sonucu göster")
+            self.assertEqual(float(g.flow.estimate),20)
+            self.click("Gerçek sonucu gir")
+            next(self.widgets(self.root,tk.Entry)).insert(0,"60")
+            next(w for w in self.widgets(self.root,tk.Checkbutton)
+                 if w.cget("text").startswith("Bağımsız")).invoke()
+            self.click("Kaydet ve karşılaştır")
+            self.assertEqual(json.loads(g.path.read_text())["question"],GARDEN)
+            self.click("Aynı seride yeni ölçüm")
+            self.click("Devam et")
+            self.click("Evet")
+            self.click("Sonucu göster")
+            self.assertEqual(float(g.flow.estimate),28)
+            self.assertIn(GARDEN,g.flow.markdown())
+        request.assert_not_called()
+
+    def test_language_and_revised_question(self):
+        g = self.guide
+        g.question_input.insert("1.0","What happens tomorrow?")
+        self.click("English")
+        self.click("Suggest a plan")
+        g.question_input.delete("1.0","end")
+        g.question_input.insert("1.0","n^2 > n")
+        self.click("Use this plan")
+        self.assertEqual(g.flow.stage,"goal")
+        self.click("Use this plan")
+        self.assertEqual(g.input.get("1.0","end-1c"),"n^2 > n")
+        self.click("Continue")
+        self.click("Yes")
+        self.click("Show result")
+        self.assertIn("n=1",g.flow.result)
+        for _ in range(3):
+            self.click("←  Back")
+        self.assertEqual(g.question_input.get("1.0","end-1c"),"n^2 > n")
+
+    def test_experiment_plan(self):
+        g = self.guide
+        for key, term in zip("ABCDE", ("BSD","Galois","kritik çizgi","varyete","ağırlık 1")):
+            g.question_input.delete("1.0","end")
+            g.question_input.insert("1.0",term)
+            self.click("Yol öner")
+            self.click("Öneriyi kullan")
+            book = g.experiments
+            self.assertEqual((book.kind,book.question),(key,term))
+            self.assertTrue(all(not w.get() for w in book.observed.values()))
+            book.new_trial()
+            self.assertFalse(book.question)
+            book.win.destroy()
+            self.root.update()
