@@ -65,7 +65,7 @@ Select **Experiment notebook** on the goal screen. Use a theorem or formula to p
 
 | Template | Scope of comparison |
 |---|---|
-| A · Elliptic curve / BSD | Enter short Weierstrass coefficients `[a,b]` or `[a1,a2,a3,a4,a6]`. A label alone requires manual counts. Enter the order of vanishing at s=1 as analytic rank. Finding fewer independent points is inconclusive. Finding exactly that many still cannot prove an upper bound. |
+| A · Elliptic curve / BSD | Enter short Weierstrass coefficients `[a,b]` or `[a1,a2,a3,a4,a6]`. For short integral models an optional abs(x) limit searches for a point whose double has nonintegral x. This gives rank ≥1 by Nagell–Lutz. An unsuccessful search is inconclusive. A label alone requires manual counts. Enter the order of vanishing at s=1 as analytic rank. Finding fewer independent points is inconclusive. Finding exactly that many still cannot prove an upper bound. |
 | B · Galois and automorphic coefficients | Enter coefficients in descending order. For `[1,0,-2]`, degrees are `[2]` at 5 and `[1,1]` at 7. The permutation trace counts linear factors. The standard trace subtracts one. Supply expected traces for other representations. Repeated factors remain inconclusive. |
 | C · Zeros and growth | Compare absolute coefficients with a bound such as `2*n^((k-1)/2)`. The nearest index and signed margin are recorded. For zeros, specify normalization, line, tolerance and search method. Numerical deviations remain candidates. |
 | D · Motive / variety | Local counts support Weierstrass curves. For curves of dimension 1 the zeta numerator `P(T)=1+c₁T+…` gives `N=q+1+c₁` and a coefficient reciprocity check. For other varieties supply independent expected and observed counts. |

@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 import sympy as sp
 
 from . import geometry
-from .local import algebraic, integrality, bound, extension_points, factor_pattern, indices, integer, points, rational, require
+from .local import rank_witness, algebraic, integrality, bound, extension_points, factor_pattern, indices, integer, points, rational, require
 
 
 @dataclass
@@ -61,7 +61,14 @@ def elliptic(data, obs, result):
         delta = None if ap is None or coefficient is None else coefficient-ap
         result.check(key, ap, rec, None if delta is None else delta == 0, delta)
     rank, found = data.get("analytic_rank"), obs.get("independent_points")
-    if rank is not None or found is not None:
+    if "search_radius" in data:
+        witness = rank_witness(model, data["search_radius"])
+        result.observation["rank_search"] = witness
+        if found is not None:
+            result.observation["manual_lower_bound"] = integer(found, 0)
+        if witness["lower_bound"]:
+            found = max(found or 0, witness["lower_bound"])
+    if rank is not None or found is not None or "search_radius" in data:
         if rank is not None:
             integer(rank, 0)
         if found is not None:

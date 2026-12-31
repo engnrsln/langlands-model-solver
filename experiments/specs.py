@@ -7,7 +7,7 @@ from .templates import compare, Comparison
 # Input fields, independent observations, condition keys, illustrative inputs and observations.
 SPECS = {
     "A": (
-        ("curve", "label", "primes", "level", "analytic_rank"),
+        ("curve", "label", "primes", "level", "analytic_rank", "search_radius"),
         ("coefficients", "counts", "independent_points"),
         ("modular", "rank_known"),
         dict(curve=[-1, 0], primes=[5, 7], level=32, analytic_rank=0),

@@ -67,7 +67,7 @@ Hedef ekranında **Deney defteri** düğmesine bas. Teorem veya formül burada g
 
 | Şablon | Hesabın kapsamı |
 |---|---|
-| A · Eliptik eğri / BSD | `[a,b]` kısa Weierstrass denklemi veya `[a1,a2,a3,a4,a6]` kullanılır. Yalnızca LMFDB etiketi girersen sayımı elle ver. Analitik rank için s=1 noktasındaki sıfır mertebesini gir. Daha az bağımsız nokta bulmak belirsizdir. Eşitlik bile üst sınırı kanıtlamaz. |
+| A · Eliptik eğri / BSD | `[a,b]` kısa Weierstrass denklemi veya `[a1,a2,a3,a4,a6]` kullanılır. Kısa tam sayılı modelde isteğe bağlı abs(x) sınırıyla iki katının x koordinatı tam sayı olmayan bir nokta aranır. Nagell–Lutz ile rank ≥1 elde edilir. Nokta bulunamazsa sonuç belirsizdir. Yalnızca LMFDB etiketi girersen sayımı elle ver. Analitik rank için s=1 noktasındaki sıfır mertebesini gir. Daha az bağımsız nokta bulmak belirsizdir. Eşitlik bile üst sınırı kanıtlamaz. |
 | B · Galois ve otomorfik katsayılar | Polinomu en yüksek dereceden başlayarak yaz. Örneğin `[1,0,-2]` için 5 asalında desen `[2]`, 7 asalında `[1,1]` olur. Permütasyon izi doğrusal çarpan sayısı, standart iz bundan bir eksiktir. Başka temsiller için beklenen izleri belirt. Tekrarlı çarpanlar belirsiz kalır. |
 | C · Sıfırlar ve büyüme | Örneğin `2*n^((k-1)/2)` ile mutlak katsayıları karşılaştır. En yakın indis ve sınır eksi büyüklük kaydedilir. Sıfırlar için normalizasyonu, doğruyu, toleransı ve arama yöntemini açıkla. Sayısal sapma yalnızca adaydır. |
 | D · Motif / varyete | Weierstrass eğrilerinde yerel sayım yapılır. Boyutu 1 olan eğrilerde zeta payı `P(T)=1+c₁T+…` için `N=q+1+c₁` ve katsayı karşılıklılığı sınanır. Diğer varyetelerde bağımsız beklenen ve gözlenen sayıları gir. |

@@ -155,3 +155,25 @@ def integrality(value):
     trace, norm = 2*a, a*a-d*b*b
     return (trace.denominator == norm.denominator == 1,
             {"trace": str(trace), "norm": str(norm), "radicand": d})
+
+
+def rank_witness(model, radius):
+    """Nagell–Lutz: a nonintegral double rules out torsion on a short integral model."""
+    from math import isqrt
+    integer(radius, 1, 10000)
+    require(isinstance(model, list) and len(model) == 2)
+    a, b = map(integer, model)
+    require(4*a**3+27*b*b != 0)
+    result = dict(method="Nagell-Lutz", x_radius=radius, lower_bound=None)
+    for x in range(-radius, radius+1):
+        rhs = x**3+a*x+b
+        if rhs <= 0:
+            continue
+        y = isqrt(rhs)
+        if y*y != rhs:
+            continue
+        x2 = Fraction(3*x*x+a, 2*y)**2-2*x
+        if x2.denominator != 1:
+            result.update(point=[x,y], double_x=str(x2), lower_bound=1)
+            break
+    return result

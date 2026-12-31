@@ -11,6 +11,7 @@ LABELS = {
     "label": ("LMFDB etiketi", "LMFDB label"),
     "primes": ("Asallar", "Primes"),
     "level": ("Seviye", "Level"),
+    "search_radius": ("İsteğe bağlı |x| sınırı · [a,b], 1–10000", "Optional |x| limit · [a,b], 1–10000"),
     "analytic_rank": ("L(E,s) sıfır mertebesi (s=1)", "Order of vanishing of L(E,s) at s=1"),
     "coefficients": ("Katsayılar (indis:değer)", "Coefficients (index:value)"),
     "counts": ("Elle nokta sayıları (p veya q:sayı)", "Manual point counts (p or q:count)"),
