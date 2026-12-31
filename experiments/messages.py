@@ -67,8 +67,8 @@ HINTS = {
           "Compare |aₙ| with a bound. For zeros supply the line, tolerance and search method. The nearest coefficient and signed margin are recorded."),
     "D": ("Eğrilerde P(T) için N=q+1+c₁ ve karşılıklılık sınanır. Diğer durumlarda beklenen sayıları gir. Asal cisimde xy=1 örneği için varyeteye FpAffine:[[1,1,1],[-1,0,0]] yaz.",
           "For curves test N=q+1+c₁ and reciprocity of P(T). Otherwise supply expected counts. For xy=1 over a prime field enter FpAffine:[[1,1,1],[-1,0,0]] as the variety."),
-    "E": ("Rasyonel katsayıların tam sayılığını ve verdiğin iz listesini sına. Sonlu örnekler temsilin sonlu görüntülü olduğunu göstermez.",
-          "Test rational coefficients for integrality and membership in your trace list. Finite samples cannot establish finite image."),
+    "E": ("a+b√d için [a,b,d] gir. Cebirsel tam sayılık ve iz listesi sınanır. Sonlu örnekler temsilin sonlu görüntülü olduğunu göstermez.",
+          "Enter [a,b,d] for a+b√d. Test algebraic integrality and trace membership. Finite samples cannot establish finite image."),
     "free": ("Metinler birebir karşılaştırılır. Ölçülmeyen sonucu boş bırak.",
              "Text is compared literally. Leave an unmeasured observation blank."),
 }

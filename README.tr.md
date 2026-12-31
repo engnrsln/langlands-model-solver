@@ -71,7 +71,7 @@ Hedef ekranında **Deney defteri** düğmesine bas. Teorem veya formül burada g
 | B · Galois ve otomorfik katsayılar | Polinomu en yüksek dereceden başlayarak yaz. Örneğin `[1,0,-2]` için 5 asalında desen `[2]`, 7 asalında `[1,1]` olur. Permütasyon izi doğrusal çarpan sayısı, standart iz bundan bir eksiktir. Başka temsiller için beklenen izleri belirt. Tekrarlı çarpanlar belirsiz kalır. |
 | C · Sıfırlar ve büyüme | Örneğin `2*n^((k-1)/2)` ile mutlak katsayıları karşılaştır. En yakın indis ve sınır eksi büyüklük kaydedilir. Sıfırlar için normalizasyonu, doğruyu, toleransı ve arama yöntemini açıkla. Sayısal sapma yalnızca adaydır. |
 | D · Motif / varyete | Weierstrass eğrilerinde yerel sayım yapılır. Boyutu 1 olan eğrilerde zeta payı `P(T)=1+c₁T+…` için `N=q+1+c₁` ve katsayı karşılıklılığı sınanır. Diğer varyetelerde bağımsız beklenen ve gözlenen sayıları gir. |
-| E · Ağırlık 0 veya 1 | Rasyonel girdiler için cebirsel tam sayılığın karşılığı tam sayılıktır. Beklenen sonlu iz listesini girersen üyelik de sınanır. Sonlu örneklerden temsilin sonlu görüntülü olduğu çıkarılamaz. |
+| E · Ağırlık 0 veya 1 | a+b√d için `[a,b,d]` gir. Örnek olarak `["1/2","1/2",5]` kullan. İrrasyonel ikinci derece sayılarda iz ve norm tam sayı olmalı. Rasyonel girdiler için cebirsel tam sayılığın karşılığı tam sayılıktır. Beklenen sonlu iz listesini girersen üyelik de sınanır. Sonlu örneklerden temsilin sonlu görüntülü olduğu çıkarılamaz. |
 
 **Şablon öner** girdiğin Türkçe veya İngilizce sorudaki ayırt edici ifadeleri cihazda arar. Birden fazla aday çıkarsa mevcut form korunur. Uygun boş formu açmaya sen karar verirsin.
 

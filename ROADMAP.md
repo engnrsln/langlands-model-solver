@@ -10,7 +10,7 @@
 
 ### P1 · Computation and data
 - [x] Count affine and homogeneous projective hypersurfaces over prime fields. Test xy=1 and XZ=Y² at 2, 3, 5, 7, reject mixed degrees and fall back to manual counts outside scope. Limits · 4 variables, 24 terms, exponents ≤12, primes ≤2003, 600,000 term evaluations per trial. No smoothness or zeta inference.
-- [ ] Check algebraic integrality beyond rational coefficients using exact algebraic inputs.
+- [x] Test exact quadratic integrality by trace and norm. Check the golden ratio, i/2 and equivalent radicals in tests.test_quadratic. Rational a,b and integer |d| ≤ 10⁶ only. No higher extensions.
 - [ ] Compute independent elliptic curve rank evidence, distinguishing search lower bounds from certified results.
 - [ ] Investigate numerical zero candidates off the critical line with precision and error controls.
 - [ ] Visualize experimental history with denominators, inconclusive cases and example exclusion.

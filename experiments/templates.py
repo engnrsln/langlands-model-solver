@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 import sympy as sp
 
 from . import geometry
-from .local import bound, extension_points, factor_pattern, indices, integer, points, rational, require
+from .local import algebraic, integrality, bound, extension_points, factor_pattern, indices, integer, points, rational, require
 
 
 @dataclass
@@ -192,15 +192,17 @@ def weight(data, obs, result):
     alphabet = data.get("allowed")
     if alphabet is not None:
         require(isinstance(alphabet, list) and 0 < len(alphabet) <= 100)
-        allowed = set(map(rational, alphabet))
+        allowed = set(map(algebraic, alphabet))
     for key, raw in coefficients.items():
-        value = rational(raw)
-        result.check(f"integral[{key}]", "integer", raw, value.denominator == 1)
+        value = algebraic(raw)
+        integral, evidence = integrality(value)
+        result.observation[f"arithmetic[{key}]"] = evidence
+        result.check(f"integral[{key}]", "algebraic integer", raw, integral)
         if alphabet is not None:
             result.check(f"trace[{key}]", alphabet, raw, value in allowed)
     if not coefficients:
         result.check("integral", "integer", None, None)
-    result.observation["distinct"] = len(set(map(rational, coefficients.values())))
+    result.observation["distinct"] = len(set(map(algebraic, coefficients.values())))
 
 
 TEMPLATES = dict(A=elliptic, B=galois, C=growth, D=variety, E=weight)

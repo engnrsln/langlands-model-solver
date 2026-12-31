@@ -128,3 +128,30 @@ def extension_points(coefficients, q):
             total += squares[add(mul(linear, linear), mul(constant(4), rhs))]
     return dict(points=total, singular=base["singular"], characteristic=p, degree=d,
                 modulus=[*modulus, 1])
+
+
+def algebraic(raw):
+    """Canonical a+b√d with square-free signed d. Scalars retain rational semantics."""
+    if not isinstance(raw, list):
+        return rational(raw), 0, 0
+    require(len(raw) == 3 and all(type(x) in (str, int) for x in raw))
+    a, b = map(rational, raw[:2])
+    d = integer(raw[2], -10**6, 10**6)
+    if not d or not b:
+        return a, 0, 0
+    squarefree = -1 if d < 0 else 1
+    for p, e in sp.factorint(abs(d)).items():
+        b *= int(p)**(e//2)
+        squarefree *= int(p)**(e % 2)
+    if squarefree == 1:
+        return a+b, 0, 0
+    return a, b, squarefree
+
+
+def integrality(value):
+    a, b, d = value
+    if not b:
+        return a.denominator == 1, {"rational": str(a)}
+    trace, norm = 2*a, a*a-d*b*b
+    return (trace.denominator == norm.denominator == 1,
+            {"trace": str(trace), "norm": str(norm), "radicand": d})
