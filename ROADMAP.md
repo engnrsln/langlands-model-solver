@@ -3,8 +3,8 @@
 ## Feedback-driven state estimation
 
 - [x] 1. Group regression tests under tests/ and keep unittest discovery working.
-- [ ] 2. Separate present counts, past balances, forecasts, risk and classification. Check counting assumptions and flag residuals.
-- [ ] 3. Estimate totals by stratified sampling and visibility with explicit uncertainty.
+- [x] 2. Separate present counts, past balances, forecasts, risk and classification. Check counting assumptions and flag residuals.
+- [x] 3. Estimate totals by stratified sampling and visibility with explicit uncertainty.
 - [ ] 4. Compute exact discrete risks, correlated simulation, conditional damage and probabilistic classes with unseen diversity.
 - [ ] 5. Capture offline observations and sensor conditions. Learn visibility, forecast and label corrections from independent feedback. Target informative measurements.
 - [ ] 6. Connect the Turkish workflow to the local engine. Document scope, test replay and preserve mathematical proof boundaries.
