@@ -5,8 +5,8 @@
 ### P0 · Guided research loop
 - [x] Import LMFDB curve inputs and user-selected newform coefficients into experiments with source review, explicit consent, bounded requests and offline mocks.
 - [x] Suggest A–E from Turkish or English free text. Explain the selection and abstain when ambiguous. Never supply missing assumptions or outcomes.
-- [ ] Use non-example history to propose one follow-up based on gaps, unknowns and discrepancies. Show the reason and let the user decide.
-- [ ] Link experiments explicitly, record user-refuted assumptions and mark direct and transitive dependents for review without rewriting historical outcomes.
+- [x] Use non-example history to propose one follow-up based on gaps, unknowns and discrepancies. Show the reason and let the user decide.
+- [x] Link experiments explicitly, record user-refuted assumptions and mark direct and transitive dependents for review without rewriting historical outcomes.
 
 ### P1 · Computation and data
 - [ ] Extend local point counting beyond Weierstrass models with explicit geometric scope.

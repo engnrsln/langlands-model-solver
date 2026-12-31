@@ -118,7 +118,7 @@ class DesktopExperiments(TestCase):
             self.assertEqual(stats["conditions"]["E", "divides_level@7", True]["mismatched"], 1)
             self.assertEqual(stats["conditions"]["E", "modular", None]["total"], 1)
             tabs = next(w for w in book.body.winfo_children() if isinstance(w, ttk.Notebook))
-            self.assertEqual(len(tabs.tabs()), 4)
+            self.assertEqual(len(tabs.tabs()), 5)
             for tab in tabs.tabs():
                 tabs.select(tab)
                 self.root.update()
@@ -160,3 +160,35 @@ class DesktopExperiments(TestCase):
             record = ledger.read(book.path)[0][0]
             self.assertEqual(record["observation"]["lmfdb"]["sources"][1]["label"], "11.2.a.a")
             self.assertEqual(record["outcome"], "inconclusive")
+
+    @patch("experiments.review_ui.messagebox.askyesno", return_value=True)
+    def test_history_actions(self, confirm):
+        from experiments.history import review
+        from tests.test_ledger import sample
+        with TemporaryDirectory() as folder:
+            self.click(self.root, "English")
+            self.click(self.root, "Experiment notebook")
+            book = self.app.guide.experiments
+            book.path = Path(folder)/"trials.db"
+            for good in (True,False):
+                ledger.save(sample(conditions={"P":good},inputs={"description":"trial"}), confirmed=True,path=book.path)
+            self.click(book.win, "Statistics")
+            def select(index):
+                tabs = next(w for w in book.body.winfo_children() if isinstance(w,ttk.Notebook))
+                tabs.select(4)
+                fields = [w for w in tabs.nametowidget(tabs.select()).winfo_children() if isinstance(w,ttk.Combobox)]
+                fields[index].current(0)
+                fields[index].event_generate("<<ComboboxSelected>>")
+                self.root.update()
+            select(2)
+            self.click(book.win, "Depend on this earlier trial")
+            select(0)
+            select(1)
+            self.click(book.win, "Mark answer as refuted")
+            self.assertEqual(len(review(book.path,ledger.read(book.path)[0])[2]),2)
+            book.source = {"sources": ["previous"]}
+            self.click(book.win, "Start follow-up")
+            self.assertIsNone(book.source)
+            self.assertEqual(book.extra.get("1.0", "end-1c"), "P")
+            self.assertEqual(book.fields["description"].get(),"trial")
+            self.assertFalse(book.observed["observed_text"].get())

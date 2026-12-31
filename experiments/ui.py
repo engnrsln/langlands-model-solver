@@ -5,7 +5,8 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog, ttk
 from tkinter.scrolledtext import ScrolledText
 
-from . import ledger, lmfdb
+from . import ledger, lmfdb, review_ui
+from .history import review as review_links
 from .messages import LABELS, HINTS
 from .session import prepare
 from .specs import SPECS, field_text, parse_field, parse_fields
@@ -366,20 +367,26 @@ class Notebook:
             return
         self.stats(record["id"])
 
-    def stats(self, saved=""):
+    def stats(self, saved="", review=False):
         try:
             records, damaged = ledger.read(self.path)
+            links = review_links(self.path, records)
+            reasons = links[2]
         except (sqlite3.Error, OSError) as error:
             messagebox.showerror(self.win.title(), str(error), parent=self.win)
             return
         self.clear()
-        stats = summarize(records)
+        stats = summarize(r for r in records if r["id"] not in reasons)
         if saved:
             ttk.Label(self.body, text=self.t("Kaydedildi · ", "Saved · ") + saved).pack(anchor="w")
         summary = self.t("Oran = tutan / toplam (belirsizler dahil). Örnekler hariç",
                          "Rate = matched / total (including inconclusive). Examples excluded")
         ttk.Label(self.body, text=f"{summary} · {stats['excluded']}   |   " +
                   self.t("Bozuk kayıt", "Damaged records") + f" · {damaged}").pack(anchor="w", pady=6)
+        if reasons:
+            ttk.Label(self.body, text=self.t("Yeniden incelenecek · oranlardan çıkarıldı",
+                                             "Needs review · excluded from rates") + f" · {len(reasons)}").pack(anchor="w")
+        review_ui.suggestion(self, records, reasons)
         tabs = ttk.Notebook(self.body)
         tabs.pack(fill="both", expand=True)
         main, breakdown, gaps, history = [ttk.Frame(tabs) for _ in range(4)]
@@ -387,6 +394,11 @@ class Notebook:
                 ("Teoremler", "Koşullar", "Farklar", "Tüm kayıtlar"),
                 ("Theorems", "Conditions", "Differences", "All records"))):
             tabs.add(tab, text=title)
+        links_tab = ttk.Frame(tabs, padding=8)
+        tabs.add(links_tab, text=self.t("Bağlantılar", "Dependencies"))
+        review_ui.review_panel(self, links_tab, records, links)
+        if review:
+            tabs.select(links_tab)
         headers = [self.t("Toplam", "Total"), *map(self.label, ledger.OUTCOMES), self.t("Oran", "Rate")]
 
         def table(tab, first, rows):
