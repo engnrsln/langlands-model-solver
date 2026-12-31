@@ -2,7 +2,7 @@
 import json
 import sqlite3
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import messagebox, simpledialog, ttk
 from tkinter.scrolledtext import ScrolledText
 
 from . import ledger
@@ -10,6 +10,7 @@ from .messages import LABELS, HINTS
 from .session import prepare
 from .specs import SPECS, field_text
 from .statistics import summarize
+from .routing import suggest
 
 
 def dump(value):
@@ -33,6 +34,8 @@ class Notebook:
         self.menu.pack(side="left")
         self.menu.bind("<<ComboboxSelected>>", lambda _: self.form())
         self.menu.current(0)
+        ttk.Button(header, text=self.t("Şablon öner", "Suggest template"),
+                   command=self.route).pack(side="left", padx=6)
         ttk.Button(header, text=self.t("İstatistikler", "Statistics"),
                    command=self.stats).pack(side="right")
         ttk.Button(header, text=self.t("Yeni deney", "New experiment"),
@@ -47,6 +50,26 @@ class Notebook:
 
     def t(self, tr, en):
         return en if self.en else tr
+
+    def route(self):
+        problem = simpledialog.askstring(self.win.title(), self.t(
+            "Sorunu yaz. Yalnızca cihazında uygun bir şablon aranır.",
+            "Describe your question. Matching runs locally."), parent=self.win)
+        if not problem:
+            return
+        candidate = suggest(problem)
+        if candidate is None:
+            messagebox.showinfo(self.win.title(), self.t(
+                "Tek bir şablon belirlenemedi. Listeden kendin seçebilirsin.",
+                "No unique suggestion. Choose a template from the list."), parent=self.win)
+            return
+        kind, cue = candidate
+        prompt = self.t("Eşleşme", "Match") + f" · {cue}\n{self.label(kind)}\n\n"
+        prompt += self.t("Kaydedilmemiş formu kapatıp boş bir deney açmak ister misin?",
+                         "Discard any unsaved form and start a blank experiment?")
+        if messagebox.askyesno(self.win.title(), prompt, parent=self.win):
+            self.menu.current(self.names.index(kind))
+            self.form()
 
     def label(self, key):
         if key in LABELS:

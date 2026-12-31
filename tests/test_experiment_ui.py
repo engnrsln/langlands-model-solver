@@ -123,3 +123,15 @@ class DesktopExperiments(TestCase):
                 tabs.select(tab)
                 self.root.update()
             self.assertFalse(self.errors)
+
+    @patch("experiments.ui.messagebox.askyesno", side_effect=[False, True])
+    @patch("experiments.ui.simpledialog.askstring", return_value="Kritik çizgi")
+    def test_routing_requires_confirmation(self, prompt, confirm):
+        self.click(self.root, "Deney defteri")
+        book = self.app.guide.experiments
+        book.theorem.insert(0, "retain")
+        self.click(book.win, "Şablon öner")
+        self.assertEqual(book.theorem.get(), "retain")
+        self.click(book.win, "Şablon öner")
+        self.assertEqual(book.kind, "C")
+        self.assertFalse(any(w.get() for w in book.fields.values()))
