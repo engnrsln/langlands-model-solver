@@ -8,13 +8,13 @@
 |---|---|---|
 | Şu an kaç tane var? | Görüş, tekrar, sınıf, zaman ve gizlenme koşulları | Beş yanıt da evet olursa kullanıcı beyanına bağlı tam sayım. Aksi halde yalnız gözlem. |
 | Ne kadarı açıklanamıyor? | Başlangıç + eklenen − kalan − ayrılan sağlam − bilinen kayıp − alınan | Pozitif veya negatif farkın nedeni bilinmez. Akışlar aynı aralık ve birimde olmalı. |
-| Örnekten toplam | Grup ortalamaları × grup büyüklükleri | Yerine koymadan rastgele örnekleme ve bağımsız gruplar varsayılır. Yaklaşık iki standart hata küçük örneklerde yanıltabilir. Tek örnekle varyans bilinmez. |
-| Görünmeyen miktar | Gözlenen / görülme oranı | Ters oran sınırları yalnız görünürlük belirsizliğini taşır. Sıfır gözlem yokluk kanıtı değildir. |
+| Birkaç ölçümden toplamı tahmin et | Grup ortalamaları × grup büyüklükleri | Yerine koymadan rastgele örnekleme ve bağımsız gruplar varsayılır. Yaklaşık iki standart hata küçük örneklerde yanıltabilir. Tek örnekle varyans bilinmez. |
+| Görünmeyenleri hesaba kat | Gözlenen / görülme oranı | Ters oran sınırları yalnız görünürlük belirsizliğini taşır. Sıfır gözlem yokluk kanıtı değildir. |
 | Yarın ne olabilir? | Ayrık olasılıklar, beklenen değer, modlar, en kötü sonuç, eşiği aşma | Olasılıklar toplamı 1 olmalı. Eşiğe eşit sonuç aşım sayılmaz. |
-| Ortak olay riski | 10.000 Monte Carlo tekrarı, sabit tohum 42 | Her turda ortak olay ve grup başına iki eş olasılıklı çarpandan biri seçilir. Birim riski × olay × grup çarpanı en fazla 1 olabilir. Gösterilen orta %90, simülasyon dağılımıdır. |
-| Zarar | Ölçüm × katsayı toplamı | Katsayıları kullanıcı verir. Örnekte 240, 10 cm × 24 saat anlamına gelir. Etkileşimler ayrıca girilir. |
-| Sınıf | Ön olasılık × gözlem olabilirliği, ardından normalleştirme | Bir sınıfın kesinleştiği anlamına gelmez. |
-| Tür sayısı | Gözlenen türler ve düzeltilmiş Chao1 | Seyrek türler için örnekleme duyarlıdır. Güvenilir bir üst sınır çıkarılmaz. |
+| Ortak bir olay riski nasıl değiştirir? | 10.000 Monte Carlo tekrarı, sabit tohum 42 | Her turda ortak olay ve grup başına iki eş olasılıklı çarpandan biri seçilir. Birim riski × olay × grup çarpanı en fazla 1 olabilir. Gösterilen orta %90, simülasyon dağılımıdır. |
+| Koşullar zararı nasıl etkiler? | Ölçüm × katsayı toplamı | Katsayıları kullanıcı verir. Örnekte 240, 10 cm × 24 saat anlamına gelir. Etkileşimler ayrıca girilir. |
+| Hangisi daha olası? | Ön olasılık × gözlem olabilirliği, ardından normalleştirme | Bir sınıfın kesinleştiği anlamına gelmez. |
+| Kaç farklı tür olabilir? | Gözlenen türler ve düzeltilmiş Chao1 | Seyrek türler için örnekleme duyarlıdır. Güvenilir bir üst sınır çıkarılmaz. |
 
 Örnekleme önerisi önce varyansı bilinmeyen gruba yönelir. Diğer gruplar, bir ek gözlemin toplam tahmin varyansında sağlaması beklenen azalma bölü maliyet ile sıralanır. Grup içinde rastgele seçime devam et. Bir grup tekil sayımı tamamlandıysa seçimden çıkar.
 

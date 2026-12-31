@@ -1,0 +1,89 @@
+# Langlands Solver Pro
+
+[English](README.md) · **Türkçe** · [Geliştirme hedefleri](ROADMAP.md)
+
+Matematiksel iddiaları sınamak ve gözlemlerden tahmin üretmek için masaüstü uygulaması. Aşağıdaki ilk örneği internet bağlantısı ve API anahtarı olmadan deneyebilirsin. Modele verilen yönergeler [constantterm/gln](https://github.com/constantterm/gln) projesinden esinlenir. Uygulama bu projenin Lean kanıtlarını içe aktarmaz.
+
+**Model yanıtı kanıt değildir.** Yerel hesap yalnızca verilen girdileri sınar. Lean sonucu gösterilen biçimsel ifade ve varsayımlarıyla sınırlıdır. Sayısal örnekler genel bir iddiayı kanıtlamaz.
+
+## Kurulum
+
+Python 3.10 veya daha yeni bir sürüm, Tk ve grafik masaüstü gerekir. Debian veya Ubuntu’da Tk eksikse `python3-tk` paketini kur. Proje klasöründe aşağıdaki komutları çalıştır. Windows’ta ikinci satır yerine `.venv\Scripts\activate` kullan.
+
+```sh
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python langlands_solver.py
+```
+
+Uygulama Türkçe açılır. Dil seçimi sağ üsttedir. Bir çalışmayı bitirdikten sonra **Yeni araştırma** ile dil seçimine dönebilirsin. Linux’ta Türkçe harfler bozuk görünüyorsa sistem Python’ını ve Xft destekli Tk’yi dene.
+
+![Türkçe hedef seçimi ve sağ üstte Uzman modu](docs/tr/goals.png)
+
+## İlk tahminini yap
+
+1. **Bir miktarı tahmin et** düğmesine bas. **Hangi soruya yanıt arıyorsun?** listesinden **Yarın ne olabilir?** seçeneğini aç.
+2. **Hiçbir şeyim yok, bana yol göster** ile dört örnek senaryoyu yükle. Her satırda bir olasılık ve kayıp sayısı bulunur. Alıştırma için seri adını ve koşulları boş bırakıp **Devam et** düğmesine bas.
+3. Bu örnekte senaryoların birbirini dışladığını ve bütün olasılıkları kapsadığını kabul ediyoruz. **Evet** ve ardından **Sonucu göster** düğmesine bas. Gerçek bir çalışmada emin değilsen **Bilmiyorum** ile ilerleyebilirsin. Sistem bu koşulu yeniden kontrol etmeni önerir.
+
+![Beklenen kayıp 40, en olası kayıp 10 ve 100’ü aşma olasılığı yüzde 5](docs/tr/forecast.png)
+
+En olası kayıp 10, olasılıklarla ağırlıklandırılmış ortalama 40’tır. Yalnızca 220 kayıplı senaryo 100 eşiğini aşıyor. Bu nedenle eşiğin aşılma olasılığı %5’tir. Bu sonuçlar girilen senaryolara bağlıdır.
+
+- **Neden bu sonuç?** bölümünde **Kısa gerekçe**, **Kanıtları göster** ve **Teknik ayrıntı** seçeneklerini incele. **Güveni nasıl artırırım?** ile önerilen adıma geç.
+- Gözlemin varsa **Gerçek sonucu gir** düğmesine bas. Örneğin 35 yazıp **Kaydet ve karşılaştır** seçeneğini kullanırsan gerçek değer ile tahmin arasındaki fark −5 çıkar. Sonucu henüz bilmiyorsan **Adımı atla** ile ilerle.
+- **Araştırma kaydını dışa aktar** ile özeti Markdown olarak kaydet. **Aynı seride yeni ölçüm** ile aynı çalışmanın girdilerini tekrar aç.
+
+## Aynı menüdeki diğer seçenekler
+
+| Menü seçeneği | Ne hesaplanır? |
+|---|---|
+| Ölçümlerin ortalaması | Ortalama ve gözlenen aralık. Yeni bir ölçümün bu aralıkta kalacağı garanti edilmez. |
+| Şu an kaç tane var? | Gözlenen sayı ve tam sayım için gereken beş koşul. |
+| Ne kadarı açıklanamıyor? | Eklenen, alınan ve kaybolan miktarlardan sonra açıklanamayan fark. Sayım hatası da fark doğurabilir. |
+| Birkaç ölçümden toplamı tahmin et | Grup büyüklüklerine göre ağırlıklandırılmış toplam ve sonraki ölçüm önerisi. |
+| Görünmeyenleri hesaba kat | Görülen sayının görünürlük oranına bölünmesiyle bulunan tahmin ve oran sınırlarına bağlı aralık. |
+| Ortak bir olay riski nasıl değiştirir? | 10.000 benzetimde ortak olayların ve grup etkilerinin kayıplara etkisi. |
+| Koşullar zararı nasıl etkiler? | Girdiğin katsayılarla hesaplanan ağırlıklı toplam. |
+| Hangisi daha olası? | Gözlemle güncellenen sınıf olasılıkları. |
+| Kaç farklı tür olabilir? | Gözlenen tür sayısı ve seyrek görülen türlerden hesaplanan Chao1 tahmini. |
+
+### Geri bildirim ve gizlilik
+
+**Kaydet ve karşılaştır** bilgileri `~/.langlands-solver/feedback.jsonl` dosyasına düz metin olarak ekler. İki dil aynı dosyayı kullanır. Hassas bilgi girme. Görünürlük, senaryo ve sınıflandırma hesaplarında **Seri adı** ile **Koşullar** alanlarını doldur. Varsayımlar geçerliyse ve bağımsız bir ölçüm yaptıysan **Bağımsız gözlem · aynı koşullardaki yeni tahminlerde kullan** kutusunu işaretle.
+
+Dil değiştirirken seri adını, koşulları ve sınıf veya senaryo tanımlarını aynı tut. Örnek verileri gerçek seriye ekleme. Yerel hesaplar güncellenir, dil modeli eğitilmez. [Ölçüm, geri bildirim ve çevrimdışı cihaz örnekleri](docs/estimation.md) bölümünde ayrıntılar bulunur.
+
+## Uzman modu
+
+**Uzman modu** ile model ayarlarına, biçimsel denetimlere ve dış veri araçlarına ulaşabilirsin. Çalışmana dönmek için **← Basit moda dön** düğmesini kullan. Kullanıcı girdileri, model yanıtları ve araçların ham çıktıları özgün dilinde kalır.
+
+![Türkçe uzman panelinde model ayarları, hesap ve denetim araçları](docs/tr/expert.png)
+
+### İnternet gerektirmeyen kontroller
+
+- **Problemi düzenle** ile “Selberg varsayımı ve Maass formları nasıl ilişkilidir?” yaz. **Kaynak bul** yerel dizindeki eşleşmeleri gösterir. Eşleşme, kaynağın iddiayı desteklediği anlamına gelmez.
+- **Karşı örnek ara** ile `n^2 <= 2*n` ifadesini 1’den 100’e kadar tüm tam sayılar için sına. İlk karşı örnek n=3 olur. Sol taraf 9, sağ taraf 6’dır. Yalnızca asal sayıları da seçebilirsin. Sonlu aralıkta karşı örnek bulunmaması genel kanıt sağlamaz.
+- **Parametreler** ile n=7, k=2 ve ε=0.01 belirle. **Formülü işle** ile `2*n^((k-1)/2)` ifadesini hesapla. Sonuç yaklaşık 5,2915’tir. **Sınırı çiz** formülü görselleştirir. Asalın seviyeyi bölmediğini denetlemez.
+- **Formülü diz** bir formül önizlemesi, **L-fonksiyonları** ise kritik doğru üzerinde sayısal bir grafik açar. Örneklenen küçük değerler sıfırların yerini veya katlılığını kanıtlamaz.
+
+### Model ve dış veriler
+
+1. Sağlayıcıyı ve model adını seç. Gerekiyorsa API anahtarını gir. **Bağlantıyı sına** gerçek bir istek gönderir. Ücret oluşabilir.
+2. **Problemi düzenle** ile sorunu gir. **İddiayı parçala** modelden gerekçe, formül ve iddia içeren adımlar ister. **Geçmiş** son yanıtların özetlerini gösterir.
+3. **Otomatik hesap** formülleri yerel olarak işler. **Formül döngüsü** problemi ve hesap örneklerini yorumlaması için modele iletir. **Adımları düzenle** ile değişiklik yaptıktan sonra **Adımları denetle** ile yerel kontrolleri yeniden çalıştır.
+4. **Modelleri karşılaştır** soruyu iki model yapılandırmasına iletir. **Eleştir** için farklı bir model seç. Onay verirsen rapor seçilen sağlayıcıya gönderilir.
+5. **LMFDB sorgusu** ile `11.a1` etiketini dene. **LMFDB öner** problemden en fazla üç aday iletken çıkarır. **Sonucu oluştur** raporu gösterir, **MD dışa aktar** dosyaya kaydeder.
+
+**Oturumu kaydet** girdileri, geçmişi ve raporu düz metin olarak saklar. API anahtarı alanı kaydedilmez. **İptal** bekleyen sonuçları bırakır. Başlamış istekler arka planda tamamlanabilir. **Sage çalıştır** yerel kodu kullanıcı yetkilerinle çalıştırır. Yalnızca güvendiğin kodu çalıştır.
+
+### Lean ile denetim
+
+Git kurulu ve birkaç GB boş disk alanı bulunan güvenilir bir makinede **Lean kur** düğmesiyle indirmeyi başlat. İlk kurulum internet gerektirir. Ardından **Lean 4** ile `2 * 3 = 6`, `(x+y)^2 = x^2 + 2*x*y + y^2` veya `n != 0 => n/n = 1` ifadelerini dene. Son örnekte sıfırdan farklılık koşulu ifadenin parçasıdır.
+
+Denetim yalnızca gösterilen ifadeye uygulanır. Zaman aşımı veya başarısız bir kanıt denemesi, ifadenin yanlış olduğunu göstermez. **Oturumu aç** sonrasında yerel kontrolleri yeniden çalıştır.
+
+## Testler
+
+`python -m unittest -v` testleri çalıştırır. Tk testleri için grafik masaüstü veya sanal ekran gerekir. `python desktop_check.py` düğmeleri, iptali, kaynak aramayı ve grafiği denetler. İki dilde toplam yedi ekran görüntüsünü yeniler. Başka pencerelerin görüntüye girmemesi için ayrı bir ekran kullan.

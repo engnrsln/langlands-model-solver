@@ -1,4 +1,5 @@
 """Offline Tk regression. Run on a desktop or with xvfb-run."""
+from pathlib import Path
 import time
 import tkinter as tk
 from unittest.mock import patch
@@ -21,7 +22,55 @@ def wait(root, predicate):
 def capture(win, filename):
     win.update()
     x, y = win.winfo_rootx(), win.winfo_rooty()
+    Path(filename).parent.mkdir(parents=True, exist_ok=True)
     ImageGrab.grab(bbox=(x, y, x+win.winfo_width(), y+win.winfo_height())).save(filename)
+
+
+def visible(parent, kind):
+    for child in parent.winfo_children():
+        if isinstance(child, kind) and child.winfo_ismapped():
+            yield child
+        yield from visible(child, kind)
+
+
+def guided_screens(app, language):
+    root = app.root
+    t = app.guide.t
+
+    def click(label):
+        button = next(w for w in visible(root, (tk.Button, tk.Radiobutton))
+                      if w.cget("text") == t(label))
+        button.invoke()
+        root.update()
+
+    root.geometry("1000x660")
+    root.update()
+    if language == "en":
+        click("English")
+    folder = Path("docs") / language
+    capture(root, folder / "goals.png")
+    click("Bir miktarı tahmin et")
+    menu = next(visible(root, tk.OptionMenu))
+    menu["menu"].invoke(t("Yarın ne olabilir?"))
+    root.update()
+    click("Hiçbir şeyim yok, bana yol göster")
+    click("Devam et")
+    click("Evet")
+    click("Sonucu göster")
+    assert float(app.guide.flow.estimate) == 40
+    capture(root, folder / "forecast.png")
+    click("Adımı atla")
+    click("Adımı atla")
+    click("Yeni araştırma")
+    root.geometry("1200x650")
+    click("Uzman modu")
+    for frame in app.expert.winfo_children():
+        for button in frame.winfo_children():
+            if isinstance(button, tk.Button):
+                assert button.winfo_ismapped(), button.cget("text")
+    if language == "tr":
+        capture(root, folder / "expert.png")
+        click("←  Basit moda dön")
 
 
 if __name__ == "__main__":
@@ -30,15 +79,11 @@ if __name__ == "__main__":
     root.geometry("1200x760")
     root.update()
     assert app.guide.frame.winfo_ismapped() and not app.expert.winfo_ismapped()
-    app.show_expert()
-    root.update()
-    for frame in app.expert.winfo_children():
-        for button in frame.winfo_children():
-            if isinstance(button, tk.Button):
-                assert button.winfo_ismapped(), button.cget("text")
+    guided_screens(app, "tr")
+    guided_screens(app, "en")
     app.problem_text = "Explain the Selberg conjecture and the role of Maass forms."
     app.find_sources()
-    capture(root, "sources.png")
+    capture(root, "docs/sources.png")
     unblocked = threading.Event()
     app.background(lambda: unblocked.wait(3), lambda _: app.set_text("stale"))
     app.cancel_job()
@@ -53,7 +98,7 @@ if __name__ == "__main__":
     win = explorer(root)
     wait(root, lambda: any("samples" in str(w.cget("text")) for w in win.winfo_children()
                            if w.winfo_class() == "TLabel"))
-    capture(win, "critical-line.png")
+    capture(win, "docs/critical-line.png")
     root.destroy()
     app.pool.shutdown()
     print("Desktop checks passed")
