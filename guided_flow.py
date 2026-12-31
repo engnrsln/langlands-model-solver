@@ -8,6 +8,7 @@ import re
 from typing import Optional
 
 from counterexamples import scan
+from locales import translate
 from estimation import study as studies
 
 STAGES = ("goal", "evidence", "assumptions", "result", "feedback", "done")
@@ -59,20 +60,25 @@ class GuidedFlow:
     review: list[str] = field(default_factory=list)
     study: dict = field(default_factory=dict)
     next_step: str = ""
+    language: str = "tr"
+
+    def t(self, message):
+        return translate(message, self.language)
+
 
     def start_study(self, kind, values, series="", conditions=""):
         item = studies.prepare(kind, values, series, conditions)
-        self.__init__(stage="assumptions", goal=GOALS[0], evidence=studies.describe(item),
-                      assumptions=dict.fromkeys(studies.CHECKS[kind]), study=item)
+        self.__init__(language=self.language, stage="assumptions", goal=GOALS[0], evidence=studies.describe(item, self.t),
+                      assumptions=dict.fromkeys(map(self.t, studies.CHECKS[kind])), study=item)
 
     def _study_result(self, path):
         try:
-            report = studies.solve(self.study, list(self.assumptions.values()), path)
+            report = studies.solve(self.study, list(self.assumptions.values()), path, self.t)
         except (ValueError, ArithmeticError, TypeError, KeyError, OSError, IndexError) as exc:
             self.recommendation = "evidence"
-            self.uncertainty = "Girdi veya kayıt okunamadı"
-            self.reasons = [str(exc)]
-            self.result = "Hesaplanamadı · " + (str(exc) if str(exc).endswith(".") else "Örnek biçimini kontrol et.")
+            self.uncertainty = self.t("Girdi veya kayıt okunamadı")
+            self.reasons = [self.t(str(exc))]
+            self.result = self.t("Hesaplanamadı · ") + (self.t(str(exc)) if str(exc).endswith(".") else self.t("Örnek biçimini kontrol et."))
             return
         self.study["records"] = report["records"]
         self.result = report["result"]
@@ -83,8 +89,8 @@ class GuidedFlow:
         self.raw = json.dumps(report["details"], ensure_ascii=False, indent=2)
         self.next_step = report["next_step"]
         self.recommendation = "feedback"
-        self.unverified = "Koşullar ve bağımsız ölçümle uyum"
-        self.confidence = "Koşullu · kapsam dışında bilinmiyor"
+        self.unverified = self.t("Koşullar ve bağımsız ölçümle uyum")
+        self.confidence = self.t("Koşullu · kapsam dışında bilinmiyor")
 
 
     @property
@@ -113,30 +119,30 @@ class GuidedFlow:
         if goal not in GOALS:
             raise ValueError(goal)
         if self.goal != goal:
-            self.__init__(goal=goal)
+            self.__init__(language=self.language, goal=goal)
 
     @property
     def example(self):
-        return EXAMPLES[GOALS.index(self.goal)]
+        return self.t(EXAMPLES[GOALS.index(self.goal)])
 
     def submit(self, text, question=""):
         text = text.strip()
-        default = ("Sayılar aynı şeyi aynı birimde ölçüyor mu?" if self.goal == GOALS[0]
-                   else "Verdiğin bilgi, incelemek istediğin durumu tam olarak anlatıyor mu?")
+        default = (self.t("Sayılar aynı şeyi aynı birimde ölçüyor mu?") if self.goal == GOALS[0]
+                   else self.t("Verdiğin bilgi, incelemek istediğin durumu tam olarak anlatıyor mu?"))
         if self.goal in GOALS[1:4] and re.search(r"\bn\b", text):
-            default = "İfaden 1 ile 100 arasındaki tüm tam sayıları kapsıyor mu?"
+            default = self.t("İfaden 1 ile 100 arasındaki tüm tam sayıları kapsıyor mu?")
         if self.goal == GOALS[4]:
-            default = "Açıklamalar aynı olayı mı anlatıyor?"
+            default = self.t("Açıklamalar aynı olayı mı anlatıyor?")
         questions = dict.fromkeys([default] + ([question.strip()] if question.strip() else [])) if text else {}
         if text != self.evidence or questions.keys() != self.assumptions.keys():
-            self.__init__(stage="evidence", goal=self.goal, evidence=text, assumptions=questions)
+            self.__init__(language=self.language, stage="evidence", goal=self.goal, evidence=text, assumptions=questions)
 
     def answer(self, question, value):
         if question not in self.assumptions or (value is not None and type(value) is not bool):
             raise ValueError(question)
         if self.assumptions[question] is not value:
             self.assumptions[question] = value
-            self.__init__(stage=self.stage, goal=self.goal, evidence=self.evidence,
+            self.__init__(language=self.language, stage=self.stage, goal=self.goal, evidence=self.evidence,
                           assumptions=self.assumptions, study=self.study)
 
     @property
@@ -145,41 +151,41 @@ class GuidedFlow:
 
     def suggestion(self):
         if self.unknown and self.stage in STAGES[2:]:
-            return f'Kapsamı etkilediği için önce şu soruyu kontrol et — {self.unknown}'
+            return self.t('Kapsamı etkilediği için önce şu soruyu kontrol et — {0}').format(self.unknown)
         if self.stage in STAGES[3:] and False in self.assumptions.values():
-            return "Bir koşul sağlanmadığı için bilgiyi düzeltip tekrar dene."
+            return self.t("Bir koşul sağlanmadığı için bilgiyi düzeltip tekrar dene.")
         if self.review and self.stage in STAGES[3:]:
-            return "Farkı açıklamak için işaretli adımları tekrar incele."
+            return self.t("Farkı açıklamak için işaretli adımları tekrar incele.")
         if self.stage == "result" and not self.evidence:
-            return "Sonuç için bilgi gerekiyor, geri dönüp bir örnek seç."
+            return self.t("Sonuç için bilgi gerekiyor, geri dönüp bir örnek seç.")
         if self.stage == "result" and self.study:
-            return self.next_step or "Girilen değerleri örnekle karşılaştırıp düzelt."
+            return self.next_step or self.t("Girilen değerleri örnekle karşılaştırıp düzelt.")
         if self.stage == "result" and self.next_action == "evidence":
-            return "Hesap için ölçümleri boşlukla ayrılmış sayılar olarak yeniden gir."
+            return self.t("Hesap için ölçümleri boşlukla ayrılmış sayılar olarak yeniden gir.")
         if self.stage == "result" and self.next_action == "compare_models":
-            return "Farklı yorumları görmek için iki modelin açıklamasını karşılaştır."
+            return self.t("Farklı yorumları görmek için iki modelin açıklamasını karşılaştır.")
         if self.stage == "result" and self.next_action == "check_nat":
-            return "Sonlu taramanın ötesine geçmek için ifadenin kendisini biçimsel olarak denetle."
+            return self.t("Sonlu taramanın ötesine geçmek için ifadenin kendisini biçimsel olarak denetle.")
         if self.stage == "result" and self.next_action == "analyze_with_model":
-            return "İddianın koşullarını görmek için onu küçük parçalara ayır."
+            return self.t("İddianın koşullarını görmek için onu küçük parçalara ayır.")
         return {
-            "goal": "Amacını seç ki uygun bir örnekle başlayabilelim.",
-            "evidence": "Koşulları belirlemek için elindekini yaz veya örneği kullan.",
-            "assumptions": "Sonucun nerede geçerli olduğunu anlamak için koşulu değerlendir.",
-            "result": "Yanılma payını görmek için bağımsız gözlemini gir.",
-            "feedback": "Sonuçla karşılaştırmak için gerçekte ne olduğunu kaydet.",
-            "done": "Karşılaştırmayı tekrarlayabilmek için kaydını dışa aktar.",
+            "goal": self.t("Amacını seç ki uygun bir örnekle başlayabilelim."),
+            "evidence": self.t("Koşulları belirlemek için elindekini yaz veya örneği kullan."),
+            "assumptions": self.t("Sonucun nerede geçerli olduğunu anlamak için koşulu değerlendir."),
+            "result": self.t("Yanılma payını görmek için bağımsız gözlemini gir."),
+            "feedback": self.t("Sonuçla karşılaştırmak için gerçekte ne olduğunu kaydet."),
+            "done": self.t("Karşılaştırmayı tekrarlayabilmek için kaydını dışa aktar."),
         }[self.stage]
 
     def evaluate(self, path=None):
-        self.confidence = "Düşük"
-        self.interval = "Yalnızca girilen bilgi"
-        self.result = "Sonuç açık kaldı"
-        self.uncertainty = "Bağımsız kontrol eksik"
-        self.reasons = ["Bu bilgi tek başına ölçülebilir bir sonuç vermiyor."]
+        self.confidence = self.t("Düşük")
+        self.interval = self.t("Yalnızca girilen bilgi")
+        self.result = self.t("Sonuç açık kaldı")
+        self.uncertainty = self.t("Bağımsız kontrol eksik")
+        self.reasons = [self.t("Bu bilgi tek başına ölçülebilir bir sonuç vermiyor.")]
         if not self.evidence:
-            self.reasons = ["Bilgi adımı atlandı."]
-            self.uncertainty = "Girdi yok"
+            self.reasons = [self.t("Bilgi adımı atlandı.")]
+            self.uncertainty = self.t("Girdi yok")
         elif self.study:
             self._study_result(path)
         elif self.goal == GOALS[0]:
@@ -188,28 +194,28 @@ class GuidedFlow:
             self._check()
         elif self.goal == GOALS[4]:
             alternatives = [s for s in self.evidence.splitlines() if s.strip()]
-            self.result = f"{len(alternatives)} açıklama girildi, üstünlük belirlenemedi"
-            self.reasons = ["Her satırı ayrı ele aldık. Ayırt edici bir gözlem gerekli."] + alternatives
+            self.result = self.t('{0} açıklama girildi, üstünlük belirlenemedi').format(len(alternatives))
+            self.reasons = [self.t("Her satırı ayrı ele aldık. Ayırt edici bir gözlem gerekli.")] + alternatives
         if False in self.assumptions.values() or self.unknown:
-            self.confidence = "Çok düşük · koşul eksik"
+            self.confidence = self.t("Çok düşük · koşul eksik")
             self.uncertainty = self.unknown or next(q for q, a in self.assumptions.items() if not a)
-            self.interval += " · hedefe uygulanabilirliği belirsiz"
+            self.interval += self.t(" · hedefe uygulanabilirliği belirsiz")
 
     def _mean(self):
         try:
             values = [number(x) for x in self.evidence.split()]
         except ValueError:
             self.recommendation = "evidence"
-            self.reasons = ["Karşılaştırılabilir sayıları boşlukla ayırarak yeniden gir."]
+            self.reasons = [self.t("Karşılaştırılabilir sayıları boşlukla ayırarak yeniden gir.")]
             return
         mean = sum(values) / len(values)
         self.estimate = str(mean)
         self.recommendation = "feedback"
-        self.result = "Koşullu tahmin · " + display(mean)
-        self.interval = f"Gözlenen {display(min(values))} – {display(max(values))}"
-        self.uncertainty = "Ölçümler bütünü temsil etmeyebilir"
-        self.unverified = "Yeni ölçümün bu aralıkta kalacağı"
-        self.reasons = [f"{len(values)} ölçümün ortalamasını aldık. Uçlar yalnızca gözlenen değerler."]
+        self.result = self.t("Koşullu tahmin · ") + display(mean)
+        self.interval = self.t('Gözlenen {0} – {1}').format(display(min(values)), display(max(values)))
+        self.uncertainty = self.t("Ölçümler bütünü temsil etmeyebilir")
+        self.unverified = self.t("Yeni ölçümün bu aralıkta kalacağı")
+        self.reasons = [self.t('{0} ölçümün ortalamasını aldık. Uçlar yalnızca gözlenen değerler.').format(len(values))]
         self.raw = f"({self.evidence}) → {sum(values)} / {len(values)} = {mean}"
 
     def _check(self):
@@ -217,21 +223,20 @@ class GuidedFlow:
             report = scan(self.evidence, 1, 100)
             self.raw = report.report
         except (ValueError, ArithmeticError, RecursionError):
-            self.reasons = ["Bu ifadeyi yerel olarak sınayamadık. Örnek biçim: n^2 >= n"]
+            self.reasons = [self.t("Bu ifadeyi yerel olarak sınayamadık. Örnek biçim: n^2 >= n")]
             return
-        self.interval = "1–100 arasındaki tam sayılar · ilk karşı örneğe kadar"
-        self.uncertainty = "Taranmayan veya tanımsız değerler"
-        self.reasons = [f"Tam kesirlerle {report.checked} değer sınandı, "
-                        f"{report.skipped} tanımsız değer atlandı."]
+        self.interval = self.t("1–100 arasındaki tam sayılar · ilk karşı örneğe kadar")
+        self.uncertainty = self.t("Taranmayan veya tanımsız değerler")
+        self.reasons = [self.t('Tam kesirlerle {0} değer sınandı, {1} tanımsız değer atlandı.').format(report.checked, report.skipped)]
         if not report.checked:
             return
-        self.confidence = "Yalnızca hesaplanan değerler için yüksek"
+        self.confidence = self.t("Yalnızca hesaplanan değerler için yüksek")
         self.recommendation = "feedback"
         if report.witness:
             n, left, right = report.witness
-            self.result = f"Karşı örnek bulundu · n={n}, sol {left}, sağ {right}"
+            self.result = self.t('Karşı örnek bulundu · n={0}, sol {1}, sağ {2}').format(n, left, right)
         else:
-            self.result = "Sınanan değerlerde karşı örnek yok. Genel kanıt yok."
+            self.result = self.t("Sınanan değerlerde karşı örnek yok. Genel kanıt yok.")
             if self.goal == GOALS[3]:
                 self.recommendation = "check_nat"
 
@@ -253,37 +258,37 @@ class GuidedFlow:
         return action
 
     def outcome_text(self):
-        return "\n".join(["Aralık / kapsam · " + self.interval,
-                          "Güven · " + self.confidence, "En büyük belirsizlik · " + self.uncertainty,
-                          "Doğrulanmayan · " + self.unverified,
-                          *[f"{s} · {REVIEW}" for s in self.review]])
+        return "\n".join([self.t("Aralık / kapsam · ") + self.interval,
+                          self.t("Güven · ") + self.confidence, self.t("En büyük belirsizlik · ") + self.uncertainty,
+                          self.t("Doğrulanmayan · ") + self.t(self.unverified),
+                          *[f"{self.t(s)} · {self.t(REVIEW)}" for s in self.review]])
 
     def summary(self):
-        return "\n".join([self.goal, self.result, self.outcome_text(), self.suggestion()])
+        return "\n".join([self.t(self.goal), self.result, self.outcome_text(), self.suggestion()])
 
     @property
     def problem(self):
-        return "\n".join([self.evidence, *(f"{q} — {ANSWERS[a]}" for q, a in self.assumptions.items())])
+        return "\n".join([self.evidence, *(f"{q} — {self.t(ANSWERS[a])}" for q, a in self.assumptions.items())])
 
     def evidence_text(self):
         return "\n".join([self.problem,
-                          "Gerçek sonuç · " + (self.actual or "girilmedi"),
-                          self.difference or "Fark henüz bilinmiyor"])
+                          self.t("Gerçek sonuç · ") + (self.actual or self.t("girilmedi")),
+                          self.difference or self.t("Fark henüz bilinmiyor")])
 
     def markdown(self):
-        return "\n\n".join(["# Araştırma kaydı", self.summary(), "## Gerekçe", *self.reasons,
-                            "## Girdiler ve gözlem", self.evidence_text(), "## Yerel çıktı", self.raw])
+        return "\n\n".join([self.t("# Araştırma kaydı"), self.summary(), self.t("## Gerekçe"), *self.reasons,
+                            self.t("## Girdiler ve gözlem"), self.evidence_text(), self.t("## Yerel çıktı"), self.raw])
 
     def record(self, actual, path, refuted=False, independent=False):
         actual = actual.strip()
         if not actual or self.stage != "feedback":
-            raise ValueError("Önce gerçek sonucu gir.")
-        delta = "Sayısal fark hesaplanamadı"
+            raise ValueError(self.t("Önce gerçek sonucu gir."))
+        delta = self.t("Sayısal fark hesaplanamadı")
         mismatch = False
         if self.estimate is not None:
             try:
                 diff = number(actual) - Fraction(self.estimate)
-                delta = "Gerçek − tahmin = " + display(diff)
+                delta = self.t("Gerçek − tahmin = ") + display(diff)
                 mismatch = bool(diff)
             except ValueError:
                 pass
@@ -293,12 +298,12 @@ class GuidedFlow:
         if self.study:
             if independent and (refuted or not all(self.assumptions.values()) or
                                 not self.study["series"] or not self.study["conditions"] or not self.next_step):
-                raise ValueError("Öğrenme için geçerli bir hesap, onaylı koşullar ve seri adı gerekli.")
+                raise ValueError(self.t("Öğrenme için geçerli bir hesap, onaylı koşullar ve seri adı gerekli."))
             data["study"] = studies.observe(self.study, actual, independent)
             if self.study["kind"] == "class" and self.next_step:
                 probabilities = json.loads(self.raw)["probabilities"]
                 if actual in probabilities:
-                    data["difference"] = f"Gerçek sınıfa verilen olasılık %{100*probabilities[actual]:.2f}"
+                    data["difference"] = self.t('Gerçek sınıfa verilen olasılık %{0:.2f}').format(100 * probabilities[actual])
         entry = dict(asdict(self), **data, saved=datetime.now(timezone.utc).isoformat())
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
