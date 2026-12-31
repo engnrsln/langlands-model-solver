@@ -75,6 +75,8 @@ Select **Experiment notebook** on the goal screen. Use a theorem or formula to p
 
 For a live comparison choose A in a new experiment. Enter label `11.a1` and primes `2,3,5,7`. Select **LMFDB**, supply newform label `11.2.a.a`, approve the request and review the returned values before adding them. The notebook stores the URLs, retrieval times and selected values. It never infers a correspondence from matching labels or treats the database rank as an independent point search. Record the method separately for any additional manual measurements. Without a point search the rank check remains inconclusive. B, C and E also accept coefficients from an explicitly selected one-dimensional newform. Only the labels are sent. Existing conflicting values are rejected. Start a fresh form to replace imported data.
 
+Under **All records**, use **Export · JSON / CSV** and **Import · JSON / CSV** for trusted notebook snapshots. CSV cells contain JSON values. Imports preserve examples and dependencies, skip exact duplicates and roll back on conflicting IDs. Review before accepting. Values are not recomputed. Limit 8 MB and 10,000 records.
+
 **Monthly history** groups trials by UTC month. Filter by theorem to see matched, mismatched and inconclusive counts in legend order, the denominator and the match rate.
 
 In **Statistics → Dependencies**, select a trial and an earlier supporting experiment. Confirm **Depend on this earlier trial**. Links are explicit. If evidence contradicts an answer, select the answer in the original trial and confirm **Mark answer as refuted**. That trial and every trial depending on it are marked **Needs review**. Historical outcomes stay intact. **Remove refutation** restores eligibility if no other reason for review remains.

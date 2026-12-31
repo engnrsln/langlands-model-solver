@@ -100,6 +100,26 @@ class DesktopExperiments(TestCase):
                 self.root.update()
             request.assert_not_called()
 
+    def test_transfer(self):
+        from tests.test_ledger import sample
+        with TemporaryDirectory() as folder:
+            self.click(self.root, "Deney defteri")
+            book = self.app.guide.experiments
+            book.path = Path(folder)/"db"
+            ledger.save(sample(), confirmed=True, path=book.path)
+            self.click(book.win, "İstatistikler")
+            name = str(Path(folder)/"copy.csv")
+            with patch("experiments.ui.filedialog.asksaveasfilename", return_value=name):
+                book.exchange(False)
+            book.path = Path(folder)/"new"
+            with patch("experiments.ui.filedialog.askopenfilename", return_value=name), \
+                    patch("experiments.ui.messagebox.askyesno", side_effect=[False,True]), \
+                    patch("experiments.ui.messagebox.showinfo"):
+                book.exchange(True)
+                self.assertFalse(book.path.exists())
+                book.exchange(True)
+            self.assertEqual(len(ledger.read(book.path)[0]),1)
+
     def test_real_record_and_statistics(self):
         with TemporaryDirectory() as folder:
             self.click(self.root, "Deney defteri")

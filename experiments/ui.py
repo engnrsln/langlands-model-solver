@@ -1,11 +1,12 @@
 """Bilingual experiment editor and statistics. LMFDB requests require explicit approval."""
+import csv
 import json
 import sqlite3
 import tkinter as tk
-from tkinter import messagebox, simpledialog, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 from tkinter.scrolledtext import ScrolledText
 
-from . import chart, ledger, lmfdb, review_ui
+from . import chart, transfer, ledger, lmfdb, review_ui
 from .history import review as review_links
 from .messages import LABELS, HINTS
 from .session import prepare
@@ -314,7 +315,7 @@ class Notebook:
         for key, expected in comparison.prediction.items():
             observed = comparison.observation.get(key)
             if key.startswith("integral["):
-                expected = self.t("tam sayı", "integer")
+                expected = self.t("cebirsel tam sayı", "algebraic integer")
             if isinstance(observed, dict):
                 if key.startswith("a_p"):
                     observed = observed.get("coefficient")
@@ -366,6 +367,31 @@ class Notebook:
                 "Not saved. Check confirmation and file access.") + "\n" + str(error), parent=self.win)
             return
         self.stats(record["id"])
+
+    def exchange(self, importing):
+        dialog = filedialog.askopenfilename if importing else filedialog.asksaveasfilename
+        name = dialog(parent=self.win, defaultextension=".json",
+                      filetypes=[("JSON", "*.json"), ("CSV", "*.csv")])
+        if not name:
+            return
+        try:
+            if not importing:
+                transfer.export_file(self.path, name)
+                return
+            rows = transfer.read_file(name)
+            prompt = self.t("Yalnızca güvendiğin kayıtları ekle. Sonuçlar yeniden hesaplanmaz. "
+                            "Yanıtları ve çürütme işaretlerini kabul ediyor musun?",
+                            "Import trusted records only. Results are not recomputed. "
+                            "Accept answers and refutations?") + f" · {name} · {len(rows)}"
+            if messagebox.askyesno(self.win.title(), prompt, parent=self.win):
+                added = transfer.restore(self.path, rows, confirmed=True)
+                self.stats()
+                messagebox.showinfo(self.win.title(), self.t("Eklenen", "Added") +
+                                    f" · {added} / {len(rows)}", parent=self.win)
+        except (ValueError, TypeError, RecursionError, OverflowError, OSError, sqlite3.Error, csv.Error):
+            messagebox.showerror(self.win.title(), self.t(
+                "Aktarım başarısız. Dosya biçimini, boyutu, izinleri ve çakışan kimlikleri kontrol et.",
+                "Transfer failed. Check format, size, permissions and conflicting IDs."), parent=self.win)
 
     def stats(self, saved="", review=False):
         try:
@@ -431,4 +457,8 @@ class Notebook:
             f"{r['theorem']} · {r['id']} · {self.label(r['outcome'])} · "
             f"{self.label(r['discrepancy_class'] or 'unclassified')}\n{dump(r['difference'])}"
             for r in reversed(stats["differences"])))
+        bar = ttk.Frame(history)
+        bar.pack(fill="x")
+        for importing, label in enumerate((self.t("Dışa aktar", "Export"), self.t("İçe aktar", "Import"))):
+            ttk.Button(bar, text=label+" · JSON / CSV", command=lambda flag=importing: self.exchange(flag)).pack(side="left")
         self.show_text(history, "\n\n".join(map(dump, reversed(records))))

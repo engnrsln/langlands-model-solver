@@ -14,7 +14,7 @@
 - [x] Find independent rank evidence on nonsingular short integral curves with |x| ≤ 10,000. Test y²=x³−2 at (3,5), torsion-only search, singular rejection and discrepancies. Nonintegral x(2P) yields rank ≥1 by Nagell–Lutz. No upper bound or exact rank certification.
 - [x] Probe Riemann zeta from an off-line seed. Test convergence near 14.134725i, nonconvergence and precision disagreement. Newton at 35/60 digits, 14 steps, radius 1, open critical strip, 0 < t ≤ 100. Residual and drift are diagnostics only. No certified zeros or exhaustive exclusion.
 - [x] Chart UTC months and filter by theorem. Test offset crossing a month boundary, denominator including inconclusive trials, pending and example exclusions, and Tk tab rendering. Only months with eligible records appear.
-- [ ] Import and export JSON and CSV with schema checks and duplicate handling.
+- [x] Round-trip JSON and CSV snapshots with links, examples, Unicode and refutations. Test user cancellation, duplicate skips and transaction rollback on conflicting IDs. Up to 8 MB and 10,000 rows, CSV field limits apply. Schema validation cannot authenticate imported conclusions.
 
 ### P2 · Release and external validation
 - [ ] Exercise live OpenAI and Anthropic configurations with authorized credentials.
