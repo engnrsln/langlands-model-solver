@@ -1,5 +1,20 @@
 # Development goals
 
+## Problem-led research
+
+- [x] Propose an editable starting point from the user's own question. Test Turkish and English forecasts, explicit formulas, ambiguity, goal overrides, retained context, practice isolation and feedback replay in tests.test_research. Local rules cannot infer missing measurements.
+- [ ] Connect question entry, review, hypothesis and required observations to the Tk guide and five notebook templates. Confirm before opening a template or contacting a model. Test backtracking, language selection and the complete feedback loop.
+- [ ] Extend hypothesis generation beyond the bounded local checks. Require an explicit test and independent observations for every proposal.
+- [ ] Investigate missing conditions after mismatches without guessing causes. Require user decisions before changing the scope.
+- [ ] Minimize counterexamples beyond the existing ascending one-variable scan, preserving all stated constraints.
+- [ ] Visualize assumption dependencies, including transitive review flags and provenance.
+- [ ] Compare multiple applicable theorems on the same inputs without conflating their hypotheses.
+- [ ] Evaluate the historical next-measurement policy on held-out trials against a fixed baseline.
+- [ ] Retry failed Lean checks only with the same proposition and audited assumptions. Record failed attempts.
+- [ ] Replay saved experiments with versioned inputs and compare recomputed results without changing original outcomes.
+- [ ] Search for patterns on training observations and test them on independent data.
+- [ ] Measure forecast calibration on held-out observations with sample counts and error bars.
+
 ## Next milestones
 
 ### P0 · Guided research loop
