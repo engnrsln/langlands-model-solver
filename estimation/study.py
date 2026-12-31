@@ -149,7 +149,8 @@ def solve(item, answers, path=None):
         probs = update(unique(item["scope"]), outcomes, int(values[2]))
         info = risk([(p, x) for x, p in probs.items()], float(values[1]))
         info.update(estimate=info["expected"], probabilities=probs)
-        result = (f"Beklenen {info['expected']:.4g} · en olası {info['modes']} · en kötü {info['worst']} "
+        modes = ", ".join(map(str, info["modes"]))
+        result = (f"Beklenen {info['expected']:.4g} · en olası {modes} · en kötü {info['worst']} "
                   f"· {values[1]} üstü %{100*info['exceed']:.2f}")
         scope = f"Senaryolar {info['best']} – {info['worst']}"
         why = "Kayıplar olasılıklarıyla ağırlıklandırıldı. Eşiğe eşit değerler aşım sayılmadı."

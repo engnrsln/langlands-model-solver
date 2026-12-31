@@ -7,7 +7,7 @@
 - [x] 3. Estimate totals by stratified sampling and visibility with explicit uncertainty.
 - [x] 4. Compute exact discrete risks, correlated simulation, conditional damage and probabilistic classes with unseen diversity.
 - [x] 5. Capture offline observations and sensor conditions. Learn visibility, forecast and label corrections from independent feedback. Target informative measurements.
-- [ ] 6. Connect the Turkish workflow to the local engine. Document scope, test replay and preserve mathematical proof boundaries.
+- [x] 6. Connect the Turkish workflow to the local engine. Document scope, test replay and preserve mathematical proof boundaries.
 
 ## Reliability
 - [x] Restrict formula syntax and parameter ranges. Test invalid input and numerical examples.

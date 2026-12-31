@@ -5,6 +5,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox
 from tkinter.scrolledtext import ScrolledText
 
+from estimation.study import FORMS, LEARN
 from guided_flow import GuidedFlow, GOALS, ANSWERS
 
 INK, TEAL, PAPER, MUTED = "#17304a", "#006c63", "#f4f8fa", "#435a70"
@@ -65,7 +66,7 @@ class Guide:
         tk.Label(top, text=f"   Araştırma   /   {f.position} / 6", bg=PAPER, fg=TEAL,
                  font=("Arial", 12, "bold")).pack(side="left")
         self.button(top, "Uzman modu", self.app.show_expert, side="right")
-        nav = self.row(self.frame)
+        self.navigation = nav = self.row(self.frame)
         nav.pack_configure(side="bottom", padx=20)
         back = self.button(nav, "←  Geri", lambda: self.move(f.back))
         if f.position == 1:
@@ -102,6 +103,7 @@ class Guide:
 
     def goal(self):
         def select(goal):
+            self.kind = self.flow.study.get("kind", "") if goal == self.flow.goal else ""
             self.flow.choose(goal)
             self.move(self.flow.advance)
         for goal in GOALS:
@@ -109,8 +111,65 @@ class Guide:
             b.pack_configure(fill="x")
             b.configure(anchor="w")
 
+    def study_fields(self, kind):
+        f = self.flow
+        _, fields = FORMS[kind]
+        current = f.study if f.study.get("kind") == kind else {}
+        self.label("Ondalıklar için nokta kullan. Örnekleri kendi ölçümlerinle değiştirebilirsin.", 11, MUTED)
+        entries = []
+        for i, (name, example) in enumerate(fields):
+            self.label(name, 11)
+            height = max(1, example.count("\n")+1)
+            entry = tk.Text(self.body, height=height, wrap="none", font=("Arial", 12), width=30)
+            entry.pack(fill="x")
+            if current:
+                entry.insert("1.0", current["values"][i])
+            entries.append(entry)
+        self.label("Aynı seriyi tanımak için ad ve koşulları yaz. İkisi de isteğe bağlı.", 11)
+        series, conditions = tk.Entry(self.body), tk.Entry(self.body)
+        for entry, key, label in ((series, "series", "Seri adı"), (conditions, "conditions", "Koşullar")):
+            self.label(label, 10, MUTED)
+            entry.pack(fill="x", ipady=3)
+            entry.insert(0, current.get(key, ""))
+        if kind in LEARN:
+            self.label("Ad ve koşullar eşleşirse onaylı eski gözlemler hesapta kullanılır.", 10, MUTED)
+
+        def example():
+            for entry, (_, value) in zip(entries, fields):
+                entry.delete("1.0", "end")
+                entry.insert("1.0", value)
+            for entry in (series, conditions):
+                entry.delete(0, "end")
+
+        def submit():
+            values = [e.get("1.0", "end").strip() for e in entries]
+            try:
+                f.start_study(kind, values, series.get(), conditions.get())
+            except (ValueError, OverflowError):
+                return messagebox.showerror("Girdi", "Alanları örnekteki sırayla ve biçimde doldur.")
+            self.render()
+        self.button(self.navigation, "Devam et", submit, True, side="right")
+        self.button(self.navigation, "Hiçbir şeyim yok, bana yol göster", example, side="right")
+
     def evidence(self):
         f = self.flow
+        if f.goal == GOALS[0]:
+            options = {"Ölçümlerin ortalaması": ""}
+            options.update({title: key for key, (title, _) in FORMS.items()})
+            selected = getattr(self, "kind", f.study.get("kind", ""))
+
+            def switch(label):
+                self.kind = options[label]
+                self.render()
+
+            self.label("Hangi soruya yanıt arıyorsun?", 12, TEAL, True)
+            self.choice = tk.StringVar(value=next(k for k, v in options.items() if v == selected))
+            menu = tk.OptionMenu(self.body, self.choice, *options, command=switch)
+            menu.configure(bg="white", fg=INK, anchor="w", font=("Arial", 12), relief="flat")
+            menu.pack(fill="x")
+            if selected:
+                return self.study_fields(selected)
+
         if f.goal == GOALS[0]:
             self.label("Aynı birimdeki ölçümleri boşlukla ayır. Ortalamayı tahmin olarak kullanacağız.")
         elif f.goal == GOALS[4]:
@@ -119,11 +178,11 @@ class Guide:
             self.label("Örneğin n^2 >= n yazarsan 1 ile 100 arasındaki tam sayıları sınarız.")
         self.input = ScrolledText(self.body, height=4, wrap="word", font=("Arial", 13))
         self.input.pack(fill="x", pady=6)
-        self.input.insert("1.0", f.evidence)
+        self.input.insert("1.0", "" if f.study else f.evidence)
         self.label("Varsa ayrıca kontrol edilecek bir koşulu soru olarak yaz.", 11, MUTED)
         question = tk.Entry(self.body, font=("Arial", 12))
         question.pack(fill="x", ipady=5)
-        if len(f.assumptions) > 1:
+        if not f.study and len(f.assumptions) > 1:
             question.insert(0, list(f.assumptions)[1])
 
         def example():
@@ -157,13 +216,15 @@ class Guide:
         def submit():
             for q, var in choices.items():
                 f.answer(q, next(a for a, label in ANSWERS.items() if label == var.get()))
-            self.move(f.advance)
+            self.move(lambda: f.advance(self.path))
         self.button(self.row(), "Sonucu göster", submit, True)
 
     def outcome(self):
         f = self.flow
         self.label(f.result, 15, TEAL, True)
         self.label(f.outcome_text())
+        if f.study.get("kind") in LEARN and f.next_step:
+            self.label(f"Kullanılan bağımsız kayıt sayısı · {f.study.get('records', 0)}", 11, MUTED)
         if f.actual:
             self.label(f"Gerçek sonuç · {f.actual}\n{f.difference}", 13, TEAL, True)
 
@@ -199,9 +260,20 @@ class Guide:
         tk.Checkbutton(self.body, text="Girdi veya dayandığı koşul çürütüldü", bg=PAPER,
                        variable=refuted, font=("Arial", 11)).pack(anchor="w", pady=6)
 
+        study = self.flow.study
+        independent = tk.BooleanVar(value=study.get("independent", False))
+        if study.get("kind") in LEARN:
+            if study["kind"] == "class":
+                self.label("Gözlem alanına doğru sınıfın adını yaz.", 11)
+            if study["series"] and study["conditions"] and all(self.flow.assumptions.values()) and self.flow.next_step:
+                tk.Checkbutton(self.body, text="Bağımsız gözlem · aynı koşullardaki yeni tahminlerde kullan",
+                               variable=independent, bg=PAPER, font=("Arial", 11)).pack(anchor="w")
+            else:
+                self.label("Öğrenme için seri adı, koşullar ve onaylı varsayımlar gerekli.", 11, MUTED)
+
         def save():
             try:
-                self.flow.record(actual.get(), self.path, refuted.get())
+                self.flow.record(actual.get(), self.path, refuted.get(), independent.get())
             except (ValueError, OSError) as error:
                 return messagebox.showerror("Kayıt yapılamadı", str(error))
             self.render()
@@ -214,6 +286,14 @@ class Guide:
         self.button(row, "Araştırma kaydını dışa aktar", self.export, True)
         self.button(row, "Neden böyle düşündük?", self.why)
         self.button(row, "Yeni araştırma", self.restart)
+        if self.flow.study:
+            if self.flow.study.get("independent"):
+                self.label("Gözlem eşleşen yeni tahminlerde kullanılacak.", 11, TEAL)
+            self.button(self.row(), "Aynı seride yeni ölçüm", self.new_measurement)
+
+    def new_measurement(self):
+        self.flow.stage = "evidence"
+        self.render()
 
     def export(self):
         path = filedialog.asksaveasfilename(defaultextension=".md")

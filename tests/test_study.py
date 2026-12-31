@@ -36,7 +36,10 @@ class StudyTests(unittest.TestCase):
         f.advance()
         f.record("500", self.path, independent=True)
         self.assertIn("100", f.difference)
-        self.assertEqual(float(self.study("visibility").estimate), 500)
+        after = self.study("visibility")
+        self.assertEqual(float(after.estimate), 500)
+        self.assertEqual(after.study["records"], 1)
+        self.assertEqual(self.study("visibility", "rain").study["records"], 0)
         self.assertEqual(float(self.study("visibility", "rain").estimate), 400)
 
     def test_forecast_and_class(self):

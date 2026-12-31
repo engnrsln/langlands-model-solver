@@ -95,3 +95,28 @@ class DesktopTests(unittest.TestCase):
         self.assertIn("Evet", self.app.problem_text)
         self.click("←  Basit moda dön")
         self.assertEqual(self.guide.flow.stage, "result")
+
+    def test_study_menu_and_calibration(self):
+        with TemporaryDirectory() as folder:
+            self.guide.path = Path(folder) / "study.jsonl"
+            self.click(GOALS[0])
+            selector = next(self.widgets(self.root, tk.OptionMenu))
+            selector["menu"].invoke("Görünmeyenleri hesaba kat")
+            self.root.update()
+            self.click("Hiçbir şeyim yok, bana yol göster")
+            for e, value in zip(self.widgets(self.root, tk.Entry), ("A", "kuru")):
+                e.insert(0, value)
+            for expected in (400, 500):
+                self.click("Devam et")
+                for w in list(self.widgets(self.root, tk.Radiobutton)):
+                    if w.cget("text") == "Evet":
+                        w.invoke()
+                self.click("Sonucu göster")
+                self.assertEqual(float(self.guide.flow.estimate), expected)
+                if expected == 400:
+                    self.click("Gerçek sonucu gir")
+                    next(self.widgets(self.root, tk.Entry)).insert(0, "500")
+                    next(w for w in self.widgets(self.root, tk.Checkbutton)
+                         if w.cget("text").startswith("Bağımsız")).invoke()
+                    self.click("Kaydet ve karşılaştır")
+                    self.click("Aynı seride yeni ölçüm")

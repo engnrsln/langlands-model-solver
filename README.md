@@ -6,6 +6,8 @@ Explore mathematical questions with Langlands-inspired prompts, local arithmetic
 
 ## Basit modda ilk araştırma
 
+**Bir miktarı tahmin et** altında sayım, kayıp, örnekleme, görünürlük, tahmin, risk, zarar, sınıf ve tür sayısı seçenekleri var. [Örnekler, geri bildirim ve cihaz kayıtları](docs/estimation.md) hesapların kapsamını açıklar. Uygulama kodu `estimation/`, regresyon testleri `tests/`, örnek kayıtlar `examples/` altındadır.
+
 Uygulama hedef seçimiyle açılır. Örnek akış için **Bir miktarı tahmin et** ve ardından **Hiçbir şeyim yok, bana yol göster** düğmelerine bas. Örnek değerleri inceleyip devam et. Koşullar için **Bilmiyorum** seçilebilir. Bu durumda güven düşer ve ilk öneri açık kalan soruya döner.
 
 - Örnek ölçümler 12, 15 ve 18 için tahmin aritmetik ortalama olan 15’tir. Gösterilen 12–18 yalnızca gözlenen aralıktır. **Gerçek sonucu gir** ile 18 kaydedildiğinde gerçek değer eksi tahmin 3 olur. Fark sonucu yeniden incelemeye açar. Girdi çürütüldüğünde ona bağlı hesap ve sonuç da işaretlenir.

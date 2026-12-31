@@ -74,6 +74,7 @@ class GuidedFlow:
             self.reasons = [str(exc)]
             self.result = "Hesaplanamadı · " + (str(exc) if str(exc).endswith(".") else "Örnek biçimini kontrol et.")
             return
+        self.study["records"] = report["records"]
         self.result = report["result"]
         self.estimate = report["estimate"]
         self.interval = report["interval"]
