@@ -18,7 +18,7 @@ SPECS = {
         dict(polynomial=[1, 0, -2], primes=[5, 7], representation="standard"),
         dict(coefficients={"5": -1, "7": 1})),
     "C": (
-        ("form", "weight", "level", "bound", "line"),
+        ("form", "weight", "level", "bound", "line", "zeta_seed"),
         ("coefficients", "real_parts", "tolerance"), ("holomorphic", "maass", "normalized"),
         dict(form="Δ", weight=12, level=1, bound="2*n^((k-1)/2)", line="1/2"),
         dict(coefficients={"2": -24, "3": 252}, real_parts=["1/2"], tolerance="1/1000")),
@@ -37,7 +37,7 @@ SPECS = {
 
 TEXT = {"label", "form", "character", "bound", "variety", "representation",
         "description", "expected_text", "observed_text"}
-ARRAYS = {"curve", "primes", "q", "polynomial", "real_parts", "allowed"}
+ARRAYS = {"zeta_seed", "curve", "primes", "q", "polynomial", "real_parts", "allowed"}
 MAPS = {"expected", "numerators", "coefficients", "counts", "patterns"}
 
 

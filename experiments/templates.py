@@ -114,6 +114,11 @@ def growth(data, obs, result):
     coefficients = data.get("coefficients", {})
     require(isinstance(coefficients, dict) and len(coefficients) <= 100)
     require(data.get("form") or coefficients)
+    if "zeta_seed" in data:
+        from .zeros import investigate
+        require(data.get("form") == "Riemann zeta")
+        probe = investigate(data["zeta_seed"])
+        result.check("numerical_probe", "Re(s)=1/2", probe, None)
     nearest = None
     for key, value in coefficients.items():
         n = integer(int(key), 1, 10**6)
