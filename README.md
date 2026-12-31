@@ -310,3 +310,7 @@ When no explicit match exists, lookup checks the direct constants in the exporte
 To inspect the [challenge export](https://math.mit.edu/~drew/gln/exports/Results-challenge.ndjson.zst) as data, install zstd and run `python inspect_challenge.py /path/to/Results-challenge.ndjson.zst`. The tool checks the published SHA-256 digests of both compressed and uncompressed data and traverses the type and body expressions separately. It reports direct constants and direct occurrences of sorryAx in each selected statement body. It does not load upstream Lean code, follow transitive proof dependencies or replay the separate solution export.
 
 The included `challenge_metadata.json` was generated with the preceding inspector from 19,009,484 expression records. All 29 requested declarations were found with direct sorryAx references in their challenge bodies. The public MIT index matched all 29 names and source lines. Its solution export is a separate artifact. These placeholder flags describe the comparison targets, not the proof implementations.
+
+### Desktop ZIP
+
+Run `python package_desktop.py --smoke` on the target OS to build a ZIP in `dist/` and test both notebook languages from a temporary extraction. Use a desktop session or Xvfb. Extract the ZIP, install the dependencies above and run `python langlands_solver.py`. Launchers are `start.cmd` on Windows, `start.command` on macOS and `start.sh` on Linux. Python, Tk, Lean and credentials are not bundled.

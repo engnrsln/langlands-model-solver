@@ -1,0 +1,23 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
+
+import package_desktop as packaging
+
+
+class PackageTests(unittest.TestCase):
+    def test_archives(self):
+        with TemporaryDirectory() as folder:
+            for host, launcher in packaging.HOSTS.items():
+                with self.subTest(host=host), patch("platform.system", return_value=host):
+                    path = packaging.build(Path(folder))
+                    first = path.read_bytes()
+                    self.assertEqual(first, packaging.build(Path(folder)).read_bytes())
+                    with ZipFile(path) as archive:
+                        self.assertIn(b"langlands_solver.py", archive.read(launcher))
+                        for name in ("experiments/ui.py","estimation/study.py","locales/en.json",
+                                     "gln_results.json","requirements.txt"):
+                            self.assertIn(name, archive.namelist())
+                        self.assertFalse(any(s.endswith((".sqlite3",".pyc",".env")) for s in archive.namelist()))

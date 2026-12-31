@@ -125,3 +125,7 @@ Denetim yalnızca gösterilen ifadeye uygulanır. Zaman aşımı veya başarıs�
 ## Testler
 
 `python -m unittest -v` testleri çalıştırır. Tk testleri için grafik masaüstü veya sanal ekran gerekir. `python desktop_check.py` düğmeleri, iptali, kaynak aramayı ve grafiği denetler. İki dilde toplam yedi ekran görüntüsünü yeniler. Başka pencerelerin görüntüye girmemesi için ayrı bir ekran kullan.
+
+### Masaüstü ZIP paketi
+
+Hedef işletim sisteminde `python package_desktop.py --smoke` komutu `dist/` altında paket oluşturur ve geçici dizinde iki defter dilini sınar. Masaüstü oturumu veya Xvfb gerekir. Paketi aç, bağımlılıkları kur ve `python langlands_solver.py` çalıştır. Başlatıcılar Windows için `start.cmd`, macOS için `start.command`, Linux için `start.sh` dosyalarıdır. Python, Tk, Lean ve erişim anahtarları pakete dahil değildir.

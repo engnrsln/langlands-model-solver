@@ -19,7 +19,7 @@
 ### P2 · Release and external validation
 - [ ] Exercise live OpenAI and Anthropic configurations with authorized credentials. Require a nonempty reply to the isolated 16-token probe on each authorized model, recording exact compliance separately. Both key variables are absent. tests.test_external_checks uses mocks only.
 - [ ] Independently verify a pinned gln build with adequate hardware and trusted inputs. Check the source digest, index, revision, clean tree, Lean 4.34.1, axiom lists and separate full kernel replay. All 29 source entries match the local Challenge.lean. No trusted solution build here. See resource limits below.
-- [ ] Build and smoke-test Windows, Linux and macOS packages on their target platforms.
+- [ ] Build and smoke-test Windows, Linux and macOS packages on their target platforms. Require successful extraction, Tk startup, 29 indexed declarations and both notebook languages on each host. Linux passed locally. Windows and macOS require native runs. These ZIPs require Python, Tk and requirements.txt.
 
 ## Experimental evidence
 
