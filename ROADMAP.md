@@ -19,7 +19,7 @@
 ### P2 · Release and external validation
 - [ ] Exercise live OpenAI and Anthropic configurations with authorized credentials. Require a nonempty reply to the isolated 16-token probe on each authorized model, recording exact compliance separately. Both key variables are absent. tests.test_external_checks uses mocks only.
 - [ ] Independently verify a pinned gln build with adequate hardware and trusted inputs. Check the source digest, index, revision, clean tree, Lean 4.34.1, axiom lists and separate full kernel replay. All 29 source entries match the local Challenge.lean. No trusted solution build here. See resource limits below.
-- [ ] Build and smoke-test Windows, Linux and macOS packages on their target platforms. Require successful extraction, Tk startup, 29 indexed declarations and both notebook languages on each host. Linux passed locally. Windows and macOS require native runs. These ZIPs require Python, Tk and requirements.txt.
+- [x] Build and smoke-test Windows, Linux and macOS packages on their target platforms. Require successful extraction, Tk startup, 29 indexed declarations and both notebook languages on each host. Linux passed locally. [GitHub Actions run 52959438268](https://github.com/engnrsln/langlands-model-solver/actions/runs/52959438268) passed on all three hosts at cf61d8f and produced three artifacts. These ZIPs require Python, Tk and requirements.txt.
 
 ## Experimental evidence
 
@@ -79,7 +79,8 @@ The release goal is a reproducible Langlands exploration workflow. A reader must
 - [x] Export fixture and real Mathlib declarations with dependency and axiom classification on Lean 4.24.0. Add nine source summaries and 327 source-only links at gln revision 9924a353b78b2920c20fdf585ae0e302d6206451.
 - [ ] Audit a separately built gln checkout on its own Lean 4.34.1 toolchain. Require source review and a compatible environment before importing project code. The managed verifier does not load it.
 - [x] Local benchmark results were 10/10 top references, 2/2 correct abstentions, 6/6 true proofs accepted and 0/6 false proofs accepted. The examples are internally curated.
-- [ ] Record independently judged natural-language relevance. External clause associations cover identifiers only. Keep offline fixtures separate.
+- [x] Generate a bilingual worksheet without retrieval results and score top-one precision, abstentions and positive MRR@3. tests.test_review_questions checks incomplete forms, invalid lines and synthetic scoring.
+- [ ] Record independently judged natural-language relevance. Require provenance, a separate reviewer and judgments for all 12 questions, including negative queries, on the pinned source. No such completed worksheet has been supplied. External clause associations cover identifiers only. Keep offline fixtures separate.
 
 ### Desktop and service evidence
 - [x] Linux Xvfb smoke test at 1200×760. Verified visible buttons, cancellation and stale-result suppression, formula preview, source lookup and graph rendering. Added screenshots.

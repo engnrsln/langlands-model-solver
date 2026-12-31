@@ -314,3 +314,7 @@ The included `challenge_metadata.json` was generated with the preceding inspecto
 ### Desktop ZIP
 
 Run `python package_desktop.py --smoke` on the target OS to build a ZIP in `dist/` and test both notebook languages from a temporary extraction. Use a desktop session or Xvfb. Extract the ZIP, install the dependencies above and run `python langlands_solver.py`. Launchers are `start.cmd` on Windows, `start.command` on macOS and `start.sh` on Linux. Python, Tk, Lean and credentials are not bundled.
+
+### Blind relevance review
+
+Run `python review_questions.py > review.json` in a UTF-8 shell. An independent reviewer can inspect the nine linked definitions without seeing retrieval ranks. Fill in reviewer and provenance, then replace each null with acceptable line numbers or an empty array for abstention. Use `python review_questions.py --score review.json` to report top-one precision, negative controls and mean reciprocal rank at three for positive queries. Self-reported provenance cannot establish independence.
