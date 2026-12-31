@@ -21,7 +21,7 @@ class ReadmeTests(unittest.TestCase):
                 wrong = set(ENGLISH.values() if lang == "tr" else ENGLISH)
                 right = set(ENGLISH if lang == "tr" else ENGLISH.values())
                 self.assertFalse(controls & {normalize(s) for s in wrong - right})
-                for label in ("Bir miktarı tahmin et", "Hiçbir şeyim yok, bana yol göster",
+                for label in ("Yol öner", "Öneriyi kullan", "Açıklamaları karşılaştır", "Bir miktarı tahmin et", "Hiçbir şeyim yok, bana yol göster",
                               "Sonucu göster", "Gerçek sonucu gir", "Uzman modu", "Lean kur"):
                     self.assertIn(translate(label, lang), controls)
                 for title, _ in FORMS.values():

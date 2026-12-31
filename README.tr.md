@@ -19,7 +19,19 @@ python langlands_solver.py
 
 Uygulama Türkçe açılır. Dil seçimi sağ üsttedir. Bir çalışmayı bitirdikten sonra **Yeni araştırma** ile dil seçimine dönebilirsin. Linux’ta Türkçe harfler bozuk görünüyorsa sistem Python’ını ve Xft destekli Tk’yi dene.
 
-![Türkçe hedef seçimi ve sağ üstte Uzman modu](docs/tr/goals.png)
+## Kendi sorundan başla
+
+Sorunu veya formülünü yazıp **Yol öner** düğmesine bas. Örneğin “Bahçemde 200 ağaç var. Yarın şiddetli yağmurda ne kadar ürün kaybedebilirim?” diye sor. Uygulama bir amaç önerir ve neyi sınayacağını açıklar. **Öneriyi kullan** ile ilerleyebilir veya altı amaçtan birini kendin seçebilirsin.
+
+![200 ağaçla ilgili soru ve önerilen kayıp tahmini](docs/tr/goals.png)
+
+İlk öneri Türkçe ve İngilizce yerel kurallarla hazırlanır. Amaç belirsizse soruyu netleştir veya kendin seç. Cümledeki sayılar soruda kalır. Ağaç sayısı tek başına ürün kaybını belirlemez. Senaryo olasılıklarını, kayıpları, eşiği ve başlangıç ağırlığını sen girersin. Hesaptan önce varsayımları gözden geçir. İlk soru yerel kayıtta korunur.
+
+- `n^2 > n` yazarak ifadeyi incele ve 1–100 arasındaki tam sayılarda karşı örnek ara. Sonlu tarama genel geçerliliği kanıtlamaz. `prime(97)` için ifadeyi gözden geçirip ayrı bir Lean denetimi isteyebilirsin.
+- “BSD” yazıp öneriyi onayladığında ilgili deney açılır. Girdileri, koşulları ve bağımsız gözlemleri kendin belirt. Beş şablonda da soru ve ölçüm ayrı tutulur.
+- İki öngörüyü kıyaslamak için **Açıklamaları karşılaştır** seçeneğinde `A | 12` ve `B | 18` ifadelerini ayrı satırlara yaz. Olay ve birim aynıysa onayla. **Gerçek sonucu gir** ile 14 kaydettiğinde farkları 2 ve −4 olarak görürsün. Tek gözlem nedeni belirlemez.
+
+Görünürlük, gelecek tahmini ve sınıflandırma hesapları yalnızca aynı seri ve koşullarda açıkça onayladığın bağımsız gözlemlerle güncellenir. Kendi sorunda yüklediğin örnek alıştırma olarak işaretlenir. Modele veri göndermek ayrı bir seçimdir.
 
 ## İlk tahminini yap
 

@@ -48,7 +48,16 @@ def guided_screens(app, language):
     if language == "en":
         click("English")
     folder = Path("docs") / language
+    question = ("I have 200 trees. How much fruit might I lose tomorrow in heavy rain?"
+                if language == "en" else "Bahçemde 200 ağaç var. Yarın şiddetli yağmurda ne kadar ürün kaybedebilirim?")
+    app.guide.question_input.insert("1.0", question)
+    click("Yol öner")
     capture(root, folder / "goals.png")
+    click("Öneriyi kullan")
+    assert app.guide.kind == "forecast"
+    assert all(not w.get("1.0", "end-1c") for w in app.guide.measurements)
+    click("←  Geri")
+    app.guide.question_input.delete("1.0", "end")
     click("Bir miktarı tahmin et")
     menu = next(visible(root, tk.OptionMenu))
     menu["menu"].invoke(t("Yarın ne olabilir?"))

@@ -19,7 +19,19 @@ python langlands_solver.py
 
 The app starts in Turkish. Select **English** at the top right before choosing a goal. At the end of a study, **New study** returns to this screen.
 
-![English goal selection with six goals and the Expert mode button](docs/en/goals.png)
+## Start with your question
+
+Type a question or a formula and select **Suggest a plan**. For example, try “I have 200 trees. How much fruit might I lose tomorrow in heavy rain?” The app suggests a goal and explains what to check. Select **Use this plan** or choose one of the six goals yourself.
+
+![Question about 200 trees and the proposed forecast](docs/en/goals.png)
+
+The suggestion uses local rules in English and Turkish. If the question is ambiguous, clarify it or select a goal. Numbers in a sentence stay in the question. A tree count alone cannot determine fruit loss. Supply your own scenario probabilities, losses, threshold and starting weight. Review the assumptions before calculating. The original question stays in the local record.
+
+- Enter `n^2 > n` to review the expression and search the integers 1–100 for a counterexample. A finite search cannot establish general validity. For `prime(97)`, review the expression before requesting a separate Lean check.
+- Try “BSD” to open the suggested experiment after approval. Supply the actual inputs, assumptions and independent observations yourself. The five templates keep the question separate from the measured data.
+- To compare two predictions, select **Compare explanations** and enter `A | 12` and `B | 18` on separate lines. Confirm the same event and units. With **Enter actual outcome**, record 14 to see signed errors of 2 and −4. One observation cannot establish a cause.
+
+Only explicitly approved independent observations from matching series and conditions can update subsequent visibility, forecast and classification calculations. A sample loaded for your question is labeled as practice. Sending data to a model remains a separate choice.
 
 ## Try a forecast offline
 

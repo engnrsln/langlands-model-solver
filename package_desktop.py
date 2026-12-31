@@ -54,7 +54,14 @@ root = tk.Tk()
 app = LanglandsModelGUI(root)
 root.update()
 assert root.winfo_ismapped() and len(clause_index.load()) == 29
+assert app.guide.question_input.winfo_ismapped()
 for language in ('en', 'tr'):
+    if app.guide.flow.language != language:
+        app.guide.switch_language()
+        root.update()
+    assert app.guide.question_input.winfo_ismapped()
+    from research import propose
+    assert propose("What happens tomorrow?" if language == "en" else "Yarın ne olur?").kind == "forecast"
     book = Notebook(root, language)
     root.update()
     assert book.win.winfo_ismapped() and len(book.names) == 6
