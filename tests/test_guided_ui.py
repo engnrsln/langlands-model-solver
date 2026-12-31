@@ -120,3 +120,37 @@ class DesktopTests(unittest.TestCase):
                          if w.cget("text").startswith("Bağımsız")).invoke()
                     self.click("Kaydet ve karşılaştır")
                     self.click("Aynı seride yeni ölçüm")
+
+    def test_shared_english_interface(self):
+        from estimation.study import FORMS
+        self.click("English")
+        self.click("Expert mode")
+        self.assertIn("Model replies", self.app.text.get("1.0", "end"))
+        self.click("←  Guided mode")
+        self.click("Estimate a quantity")
+        for kind, (title, _) in FORMS.items():
+            with self.subTest(kind=kind):
+                selector = next(self.widgets(self.root, tk.OptionMenu))
+                selector["menu"].invoke(self.guide.t(title))
+                self.root.update()
+                self.click("I have nothing yet, guide me")
+                self.click("Continue")
+                self.assertEqual(self.guide.flow.study["kind"], kind)
+                for w in list(self.widgets(self.root, tk.Radiobutton)):
+                    if w.cget("text") == "Yes":
+                        w.invoke()
+                self.click("Show result")
+                self.assertTrue(self.guide.flow.next_step)
+                self.assertTrue(all(self.guide.flow.assumptions.values()))
+                self.assertIn("Range / scope", self.guide.flow.markdown())
+                self.click("←  Back")
+                self.click("←  Back")
+        self.click("Skip step")
+        self.click("Skip step")
+        self.click("Enter actual outcome")
+        self.click("Skip step")
+        self.click("New study")
+        self.click("Türkçe")
+        self.click("Uzman modu")
+        self.click("←  Basit moda dön")
+        self.click(GOALS[0])

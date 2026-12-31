@@ -1,4 +1,4 @@
-"""Turkish guided view. Expert actions remain owned by the desktop app."""
+"""Shared guided view. Expert actions remain owned by the desktop app."""
 import platform
 from pathlib import Path
 import tkinter as tk
@@ -37,6 +37,14 @@ class Guide:
         self.frame.pack(fill="both", expand=True)
         self.render()
 
+    def t(self, message):
+        return self.flow.t(message)
+
+    def switch_language(self):
+        self.flow.language = "en" if self.flow.language == "tr" else "tr"
+        self.app.localize_expert(self.flow.language)
+        self.render()
+
     def row(self, parent=None):
         row = tk.Frame(parent or self.body, bg=PAPER)
         row.pack(fill="x", pady=4)
@@ -63,15 +71,18 @@ class Guide:
         for widget in self.frame.winfo_children():
             widget.destroy()
         top = self.row(self.frame)
-        tk.Label(top, text=f"   Araştırma   /   {f.position} / 6", bg=PAPER, fg=TEAL,
+        tk.Label(top, text=self.t('   Araştırma   /   {0} / 6').format(f.position), bg=PAPER, fg=TEAL,
                  font=("Arial", 12, "bold")).pack(side="left")
-        self.button(top, "Uzman modu", self.app.show_expert, side="right")
+        self.button(top, self.t("Uzman modu"), self.app.show_expert, side="right")
+        if f.stage == "goal" and not f.evidence:
+            self.button(top, "English" if f.language == "tr" else "Türkçe",
+                        self.switch_language, side="right")
         self.navigation = nav = self.row(self.frame)
         nav.pack_configure(side="bottom", padx=20)
-        back = self.button(nav, "←  Geri", lambda: self.move(f.back))
+        back = self.button(nav, self.t("←  Geri"), lambda: self.move(f.back))
         if f.position == 1:
             back.config(state="disabled")
-        self.button(nav, "Adımı atla", self.restart if f.stage == "done" else lambda: self.move(f.skip))
+        self.button(nav, self.t("Adımı atla"), self.restart if f.stage == "done" else lambda: self.move(f.skip))
         canvas = tk.Canvas(self.frame, bg=PAPER, highlightthickness=0)
         bar = tk.Scrollbar(self.frame, command=canvas.yview)
         bar.pack(side="right", fill="y")
@@ -84,13 +95,13 @@ class Guide:
         self.body.bind("<Configure>", lambda _: canvas.configure(scrollregion=(0, 0, canvas.winfo_width(), self.body.winfo_height())))
         title, hint = PAGES[f.stage]
         if f.stage != "goal":
-            self.label(f.goal, 11, TEAL, True)
-        self.label(title, 22, INK, True)
-        self.label(hint, 12, MUTED)
+            self.label(self.t(f.goal), 11, TEAL, True)
+        self.label(self.t(title), 22, INK, True)
+        self.label(self.t(hint), 12, MUTED)
         if f.position < 4:
-            self.label("Güven · Henüz sonuç yok", 11, MUTED)
+            self.label(self.t("Güven · Henüz sonuç yok"), 11, MUTED)
         getattr(self, f.stage)()
-        self.label("Önerilen adım", 11, TEAL, True)
+        self.label(self.t("Önerilen adım"), 11, TEAL, True)
         self.label(f.suggestion())
 
     def move(self, transition):
@@ -98,7 +109,7 @@ class Guide:
         self.render()
 
     def restart(self):
-        self.flow = GuidedFlow()
+        self.flow = GuidedFlow(language=self.flow.language)
         self.render()
 
     def goal(self):
@@ -107,7 +118,7 @@ class Guide:
             self.flow.choose(goal)
             self.move(self.flow.advance)
         for goal in GOALS:
-            b = self.button(self.body, goal, lambda g=goal: select(g), side="top")
+            b = self.button(self.body, self.t(goal), lambda g=goal: select(g), side="top")
             b.pack_configure(fill="x")
             b.configure(anchor="w")
 
@@ -115,29 +126,29 @@ class Guide:
         f = self.flow
         _, fields = FORMS[kind]
         current = f.study if f.study.get("kind") == kind else {}
-        self.label("Ondalıklar için nokta kullan. Örnekleri kendi ölçümlerinle değiştirebilirsin.", 11, MUTED)
+        self.label(self.t("Ondalıklar için nokta kullan. Örnekleri kendi ölçümlerinle değiştirebilirsin."), 11, MUTED)
         entries = []
         for i, (name, example) in enumerate(fields):
-            self.label(name, 11)
+            self.label(self.t(name), 11)
             height = max(1, example.count("\n")+1)
             entry = tk.Text(self.body, height=height, wrap="none", font=("Arial", 12), width=30)
             entry.pack(fill="x")
             if current:
                 entry.insert("1.0", current["values"][i])
             entries.append(entry)
-        self.label("Aynı seriyi tanımak için ad ve koşulları yaz. İkisi de isteğe bağlı.", 11)
+        self.label(self.t("Aynı seriyi tanımak için ad ve koşulları yaz. İkisi de isteğe bağlı."), 11)
         series, conditions = tk.Entry(self.body), tk.Entry(self.body)
-        for entry, key, label in ((series, "series", "Seri adı"), (conditions, "conditions", "Koşullar")):
+        for entry, key, label in ((series, "series", self.t("Seri adı")), (conditions, "conditions", self.t("Koşullar"))):
             self.label(label, 10, MUTED)
             entry.pack(fill="x", ipady=3)
             entry.insert(0, current.get(key, ""))
         if kind in LEARN:
-            self.label("Ad ve koşullar eşleşirse onaylı eski gözlemler hesapta kullanılır.", 10, MUTED)
+            self.label(self.t("Ad ve koşullar eşleşirse onaylı eski gözlemler hesapta kullanılır."), 10, MUTED)
 
         def example():
             for entry, (_, value) in zip(entries, fields):
                 entry.delete("1.0", "end")
-                entry.insert("1.0", value)
+                entry.insert("1.0", self.t(value))
             for entry in (series, conditions):
                 entry.delete(0, "end")
 
@@ -146,23 +157,23 @@ class Guide:
             try:
                 f.start_study(kind, values, series.get(), conditions.get())
             except (ValueError, OverflowError):
-                return messagebox.showerror("Girdi", "Alanları örnekteki sırayla ve biçimde doldur.")
+                return messagebox.showerror(self.t("Girdi"), self.t("Alanları örnekteki sırayla ve biçimde doldur."))
             self.render()
-        self.button(self.navigation, "Devam et", submit, True, side="right")
-        self.button(self.navigation, "Hiçbir şeyim yok, bana yol göster", example, side="right")
+        self.button(self.navigation, self.t("Devam et"), submit, True, side="right")
+        self.button(self.navigation, self.t("Hiçbir şeyim yok, bana yol göster"), example, side="right")
 
     def evidence(self):
         f = self.flow
         if f.goal == GOALS[0]:
-            options = {"Ölçümlerin ortalaması": ""}
-            options.update({title: key for key, (title, _) in FORMS.items()})
+            options = {self.t("Ölçümlerin ortalaması"): ""}
+            options.update({self.t(title): key for key, (title, _) in FORMS.items()})
             selected = getattr(self, "kind", f.study.get("kind", ""))
 
             def switch(label):
                 self.kind = options[label]
                 self.render()
 
-            self.label("Hangi soruya yanıt arıyorsun?", 12, TEAL, True)
+            self.label(self.t("Hangi soruya yanıt arıyorsun?"), 12, TEAL, True)
             self.choice = tk.StringVar(value=next(k for k, v in options.items() if v == selected))
             menu = tk.OptionMenu(self.body, self.choice, *options, command=switch)
             menu.configure(bg="white", fg=INK, anchor="w", font=("Arial", 12), relief="flat")
@@ -171,15 +182,15 @@ class Guide:
                 return self.study_fields(selected)
 
         if f.goal == GOALS[0]:
-            self.label("Aynı birimdeki ölçümleri boşlukla ayır. Ortalamayı tahmin olarak kullanacağız.")
+            self.label(self.t("Aynı birimdeki ölçümleri boşlukla ayır. Ortalamayı tahmin olarak kullanacağız."))
         elif f.goal == GOALS[4]:
-            self.label("Her açıklamayı ayrı satıra yaz.")
+            self.label(self.t("Her açıklamayı ayrı satıra yaz."))
         elif f.goal in GOALS[1:4]:
-            self.label("Örneğin n^2 >= n yazarsan 1 ile 100 arasındaki tam sayıları sınarız.")
+            self.label(self.t("Örneğin n^2 >= n yazarsan 1 ile 100 arasındaki tam sayıları sınarız."))
         self.input = ScrolledText(self.body, height=4, wrap="word", font=("Arial", 13))
         self.input.pack(fill="x", pady=6)
         self.input.insert("1.0", "" if f.study else f.evidence)
-        self.label("Varsa ayrıca kontrol edilecek bir koşulu soru olarak yaz.", 11, MUTED)
+        self.label(self.t("Varsa ayrıca kontrol edilecek bir koşulu soru olarak yaz."), 11, MUTED)
         question = tk.Entry(self.body, font=("Arial", 12))
         question.pack(fill="x", ipady=5)
         if not f.study and len(f.assumptions) > 1:
@@ -198,50 +209,50 @@ class Guide:
             self.move(f.advance)
 
         actions = self.row()
-        self.button(actions, "Devam et", submit, True)
-        self.button(actions, "Hiçbir şeyim yok, bana yol göster", example)
+        self.button(actions, self.t("Devam et"), submit, True)
+        self.button(actions, self.t("Hiçbir şeyim yok, bana yol göster"), example)
 
     def assumptions(self):
         f = self.flow
-        self.label(f.evidence[:200] or "Bilgi adımı atlandı.", 11, MUTED)
+        self.label(f.evidence[:200] or self.t("Bilgi adımı atlandı."), 11, MUTED)
         choices = {}
         for question, answer in f.assumptions.items():
             self.label(question, 13, INK, True)
             row = self.row()
             choices[question] = var = tk.StringVar(value=ANSWERS[answer])
             for label in ANSWERS.values():
-                tk.Radiobutton(row, text=label, variable=var, value=label, bg=PAPER, fg=INK,
+                tk.Radiobutton(row, text=self.t(label), variable=var, value=label, bg=PAPER, fg=INK,
                                font=("Arial", 12)).pack(side="left", padx=10)
 
         def submit():
             for q, var in choices.items():
                 f.answer(q, next(a for a, label in ANSWERS.items() if label == var.get()))
             self.move(lambda: f.advance(self.path))
-        self.button(self.row(), "Sonucu göster", submit, True)
+        self.button(self.row(), self.t("Sonucu göster"), submit, True)
 
     def outcome(self):
         f = self.flow
         self.label(f.result, 15, TEAL, True)
         self.label(f.outcome_text())
         if f.study.get("kind") in LEARN and f.next_step:
-            self.label(f"Kullanılan bağımsız kayıt sayısı · {f.study.get('records', 0)}", 11, MUTED)
+            self.label(self.t('Kullanılan bağımsız kayıt sayısı · {0}').format(f.study.get('records', 0)), 11, MUTED)
         if f.actual:
-            self.label(f"Gerçek sonuç · {f.actual}\n{f.difference}", 13, TEAL, True)
+            self.label(self.t('Gerçek sonuç · {0}\n{1}').format(f.actual, f.difference), 13, TEAL, True)
 
     def result(self):
         self.outcome()
         actions = self.row()
         feedback_first = self.flow.next_action == "feedback"
-        self.button(actions, "Gerçek sonucu gir", lambda: self.move(self.flow.advance), feedback_first)
-        self.button(actions, "Neden bu sonuç?", self.why)
-        self.button(actions, "Güveni nasıl artırırım?", self.improve, not feedback_first)
+        self.button(actions, self.t("Gerçek sonucu gir"), lambda: self.move(self.flow.advance), feedback_first)
+        self.button(actions, self.t("Neden bu sonuç?"), self.why)
+        self.button(actions, self.t("Güveni nasıl artırırım?"), self.improve, not feedback_first)
         more = self.row()
         if self.flow.next_action not in ("feedback", "assumptions", "evidence"):
             label = dict((key, name) for name, key in TOOLS)[self.flow.next_action]
-            self.button(more, label, self.improve)
-        self.button(more, "Araştırma kaydını dışa aktar", self.export)
+            self.button(more, self.t(label), self.improve)
+        self.button(more, self.t("Araştırma kaydını dışa aktar"), self.export)
         if self.app.problem_text == self.flow.problem and self.flow.evidence:
-            self.label("Uzman çıktısını gerekçenin teknik ayrıntılarında inceleyebilirsin.", 11, MUTED)
+            self.label(self.t("Uzman çıktısını gerekçenin teknik ayrıntılarında inceleyebilirsin."), 11, MUTED)
 
     def improve(self):
         f = self.flow
@@ -257,39 +268,39 @@ class Guide:
         actual.pack(fill="x", ipady=6)
         actual.insert(0, self.flow.actual)
         refuted = tk.BooleanVar(value="Girdi" in self.flow.review)
-        tk.Checkbutton(self.body, text="Girdi veya dayandığı koşul çürütüldü", bg=PAPER,
+        tk.Checkbutton(self.body, text=self.t("Girdi veya dayandığı koşul çürütüldü"), bg=PAPER,
                        variable=refuted, font=("Arial", 11)).pack(anchor="w", pady=6)
 
         study = self.flow.study
         independent = tk.BooleanVar(value=study.get("independent", False))
         if study.get("kind") in LEARN:
             if study["kind"] == "class":
-                self.label("Gözlem alanına doğru sınıfın adını yaz.", 11)
+                self.label(self.t("Gözlem alanına doğru sınıfın adını yaz."), 11)
             if study["series"] and study["conditions"] and all(self.flow.assumptions.values()) and self.flow.next_step:
-                tk.Checkbutton(self.body, text="Bağımsız gözlem · aynı koşullardaki yeni tahminlerde kullan",
+                tk.Checkbutton(self.body, text=self.t("Bağımsız gözlem · aynı koşullardaki yeni tahminlerde kullan"),
                                variable=independent, bg=PAPER, font=("Arial", 11)).pack(anchor="w")
             else:
-                self.label("Öğrenme için seri adı, koşullar ve onaylı varsayımlar gerekli.", 11, MUTED)
+                self.label(self.t("Öğrenme için seri adı, koşullar ve onaylı varsayımlar gerekli."), 11, MUTED)
 
         def save():
             try:
                 self.flow.record(actual.get(), self.path, refuted.get(), independent.get())
             except (ValueError, OSError) as error:
-                return messagebox.showerror("Kayıt yapılamadı", str(error))
+                return messagebox.showerror(self.t("Kayıt yapılamadı"), self.t(str(error)))
             self.render()
-        self.button(self.row(), "Kaydet ve karşılaştır", save, True)
+        self.button(self.row(), self.t("Kaydet ve karşılaştır"), save, True)
 
     def done(self):
         self.outcome()
-        self.label(f"Cihazına kaydedildi · {self.path}" if self.flow.actual else "Gözlem kaydedilmedi.")
+        self.label(self.t('Cihazına kaydedildi · {0}').format(self.path) if self.flow.actual else self.t("Gözlem kaydedilmedi."))
         row = self.row()
-        self.button(row, "Araştırma kaydını dışa aktar", self.export, True)
-        self.button(row, "Neden böyle düşündük?", self.why)
-        self.button(row, "Yeni araştırma", self.restart)
+        self.button(row, self.t("Araştırma kaydını dışa aktar"), self.export, True)
+        self.button(row, self.t("Neden böyle düşündük?"), self.why)
+        self.button(row, self.t("Yeni araştırma"), self.restart)
         if self.flow.study:
             if self.flow.study.get("independent"):
-                self.label("Gözlem eşleşen yeni tahminlerde kullanılacak.", 11, TEAL)
-            self.button(self.row(), "Aynı seride yeni ölçüm", self.new_measurement)
+                self.label(self.t("Gözlem eşleşen yeni tahminlerde kullanılacak."), 11, TEAL)
+            self.button(self.row(), self.t("Aynı seride yeni ölçüm"), self.new_measurement)
 
     def new_measurement(self):
         self.flow.stage = "evidence"
@@ -301,12 +312,12 @@ class Guide:
             try:
                 Path(path).write_text(self.flow.markdown(), encoding="utf-8")
             except OSError as error:
-                messagebox.showerror("Dışa aktarılamadı", str(error))
+                messagebox.showerror(self.t("Dışa aktarılamadı"), self.t(str(error)))
 
     def why(self):
         f = self.flow
         popup = tk.Toplevel(self.frame, bg=PAPER)
-        popup.title("Neden böyle düşündük?")
+        popup.title(self.t("Neden böyle düşündük?"))
         popup.geometry("860x600")
         popup.transient(self.app.root)
         popup.grab_set()
@@ -329,30 +340,30 @@ class Guide:
             for i, (label, name) in enumerate(actions):
                 if i % 3 == 0:
                     row = self.row(details)
-                self.button(row, label, lambda key=name: run(key))
+                self.button(row, self.t(label), lambda key=name: run(key))
 
         def evidence():
-            show(f.evidence_text() + "\n\nKaynak eşleşmesi iddiayı desteklediğini göstermez.",
-                 [("Kaynakları bul", "find_sources")])
+            show(f.evidence_text() + self.t("\n\nKaynak eşleşmesi iddiayı desteklediğini göstermez."),
+                 [(self.t("Kaynakları bul"), "find_sources")])
 
         def technical():
             app = self.app
             output = [f"Python {platform.python_version()} · Tk {tk.TkVersion}",
-                      "Yerel işlem · model kullanılmadı", f.evidence, f.raw or "Yerel hesap yok",
-                      "Lean yalnızca gösterilen ifadeyi kendi varsayımları altında denetler.",
-                      "Modelin açıklaması ve alternatifleri kanıt değildir."]
+                      self.t("Yerel işlem · model kullanılmadı"), f.evidence, f.raw or self.t("Yerel hesap yok"),
+                      self.t("Lean yalnızca gösterilen ifadeyi kendi varsayımları altında denetler."),
+                      self.t("Modelin açıklaması ve alternatifleri kanıt değildir.")]
             if app.problem_text == f.problem and f.evidence:
-                output.extend([f"Uzman raporu · {app.origin} · n, k, ε = {app.params}",
+                output.extend([self.t('Uzman raporu · {0} · n, k, ε = {1}').format(app.origin, app.params),
                                app.report(), app.text.get("1.0", "end")])
                 original = next((h["reply"] for h in reversed(app.history)
                                  if h["problem"] == f.problem), None)
                 if original:
-                    output.extend(["Son model yanıtı · doğrulanmadı", original])
+                    output.extend([self.t("Son model yanıtı · doğrulanmadı"), original])
             show("\n\n".join(output), TOOLS)
 
         short = lambda: show("\n".join(f.reasons))
-        self.button(controls, "Kısa gerekçe", short)
-        self.button(controls, "Kanıtları göster", evidence)
-        self.button(controls, "Teknik ayrıntı", technical)
-        self.button(controls, "Kapat", popup.destroy, side="right")
+        self.button(controls, self.t("Kısa gerekçe"), short)
+        self.button(controls, self.t("Kanıtları göster"), evidence)
+        self.button(controls, self.t("Teknik ayrıntı"), technical)
+        self.button(controls, self.t("Kapat"), popup.destroy, side="right")
         short()

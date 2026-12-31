@@ -4,7 +4,27 @@ Explore mathematical questions with Langlands-inspired prompts, local arithmetic
 
 **Educational software.** Model explanations and status labels are unverified. Lean results apply only to the displayed formal statements. Numerical examples cannot prove a conjecture.
 
+## English and Türkçe
+
+Select **English** on the opening goal screen. Choose **Estimate a quantity**, select a question and click **I have nothing yet, guide me** to load an example. Use **New study** to return to language selection. Turkish is the startup default.
+
+Both languages use the same forms, local calculations, uncertainty rules and feedback file. The application translates its own prompts and results. User-entered series names, conditions, class labels, model responses and raw tool output keep their original text. Use identical series names, conditions and category definitions to reuse calibration across languages.
+
+| Türkçe | English |
+|---|---|
+| Şu an kaç tane var? | How many are there now? |
+| Ne kadarı açıklanamıyor? | How much is unexplained? |
+| Birkaç ölçümden toplamı tahmin et | Estimate a total from a sample |
+| Görünmeyenleri hesaba kat | Account for hidden items |
+| Yarın ne olabilir? | What could happen tomorrow? |
+| Ortak bir olay riski nasıl değiştirir? | How does a shared event affect risk? |
+| Koşullar zararı nasıl etkiler? | How do conditions affect damage? |
+| Hangisi daha olası? | Which class is more likely? |
+| Kaç farklı tür olabilir? | How many species might there be? |
+
 ## Basit modda ilk araştırma
+
+Açılışta **English** ile İngilizceye, **Türkçe** ile Türkçeye geçebilirsin. Yeni araştırma başlattığında dil seçimi tekrar görünür. İki dil aynı hesapları ve geri bildirim dosyasını kullanır.
 
 **Bir miktarı tahmin et** altında sayım, kayıp, örnekleme, görünürlük, tahmin, risk, zarar, sınıf ve tür sayısı seçenekleri var. [Örnekler, geri bildirim ve cihaz kayıtları](docs/estimation.md) hesapların kapsamını açıklar. Uygulama kodu `estimation/`, regresyon testleri `tests/`, örnek kayıtlar `examples/` altındadır.
 
