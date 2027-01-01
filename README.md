@@ -41,7 +41,7 @@ Select **Explain my data** without typing a question. Choose **Open CSV / JSON**
 
 ### Choosing a calculation
 
-Select **Open example**, leave the question blank and select **Suggest calculation**. The suggestion uses the selected column, scope and measurement protocol. Change it manually or open **Methods** for the rationale and limits of eight calculations. Continue with **Review selection** and **Approve and calculate**.
+Select **Open example**, leave the question blank and select **Suggest calculation**. The suggestion uses the selected column, scope and measurement protocol. Change it manually or open **Methods** for the rationale and limits of ten calculations. Continue with **Review selection** and **Approve and calculate**.
 
 ![Distribution of the example durations](docs/en/distribution.png)
 
@@ -55,6 +55,18 @@ The four eligible readings are 100, 200, 300 and 500 ms. The median is 250 ms. I
 | `ratio of totals` | Requires a positive denominator in the measurement protocol. Compares the pooled rate with equally weighted row rates. |
 
 With no question, the default suggestion is a count for one reading, summary for two or three, and distribution from four onwards. Flagged extremes favor the median. Ambiguous decimal marks, a reference change beyond the limit or an empty selection suspend automatic suggestions. These are starting rules. Review whether the measurements belong together.
+
+### What changed over time?
+
+In **Explain my data**, use **Open CSV / JSON** to load [12 synthetic readings](examples/series-readings.csv). Type `trend`, select **Suggest calculation**, then choose `value` under **Measurement** and `date` under **Date column (YYYY-MM-DD)**. Select **Review selection**, **Approve and calculate**, then **Plot**. Select a point to see its source row. **Show evidence** lists the readings and exclusions.
+
+The fitted line rises by about 2.36 units per day. From January 6 to 7 the reading jumped from 15 to 29. Check the conditions on those days before interpreting the jump. Both readings remain in the calculation. The line describes the measured days and does not forecast the next one.
+
+![The orange point shows the end of the unusual change at row 7](docs/en/trend.png)
+
+To compare measurements, try `association` with **Suggest calculation** and choose `load` under **Second numeric column**. Repeat the review and approval. Higher readings generally occur together here (Spearman rank correlation ≈ 0.885). This does not explain why.
+
+Both methods require at least four usable pairs. Trends require distinct dates and divide changes by elapsed days, even across gaps. Screening starts at eight intervals. A constant column prevents rank correlation. Use a consistent scale for the second column.
 
 ### Measurement protocol and per-row rates
 

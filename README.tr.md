@@ -41,7 +41,7 @@ Uygulama Türkçe açılır. Dil seçimi sağ üsttedir. Bir çalışmayı bitir
 
 ### Hangi hesap uygun?
 
-**Örneği aç** ile tabloyu yükle. Soruyu boş bırakıp **Hesap öner** düğmesine bas. Uygulama seçili sütunu, kapsamı ve ölçüm protokolünü inceler. Öneriyi değiştirebilir veya **Yöntemler** ile sekiz hesabın gerekçelerini ve sınırlarını okuyabilirsin. **Seçimi incele** ve **Onayla ve hesapla** adımlarıyla ilerle.
+**Örneği aç** ile tabloyu yükle. Soruyu boş bırakıp **Hesap öner** düğmesine bas. Uygulama seçili sütunu, kapsamı ve ölçüm protokolünü inceler. Öneriyi değiştirebilir veya **Yöntemler** ile on hesabın gerekçelerini ve sınırlarını okuyabilirsin. **Seçimi incele** ve **Onayla ve hesapla** adımlarıyla ilerle.
 
 ![Örnek sürelerin dağılımı](docs/tr/distribution.png)
 
@@ -55,6 +55,18 @@ Dört uygun ölçüm 100, 200, 300 ve 500 ms. Ortanca 250 ms. Sıralı değerler
 | `toplamların oranı` | Ölçüm protokolünde pozitif payda gerekir. Toplamların oranı ile satır oranlarının eşit ağırlıklı ortalamasını karşılaştırır. |
 
 Soru boşken tek ölçümde sayım, iki veya üç ölçümde özet, en az dört ölçümde dağılım önerilir. Sıra dışı ölçüm işaretlendiyse ortanca önceliklidir. Ondalık işareti belirsizse, referans sınırı aşılmışsa veya veri kalmamışsa otomatik öneri verilmez. Bu kurallar başlangıç içindir. Hangi ölçümlerin birlikte yorumlanabileceğini sen onaylarsın.
+
+### Zaman içinde ne değişti?
+
+**Verimi açıkla** bölümünde **CSV / JSON aç** ile [12 yapay ölçümü](examples/series-readings.csv) yükle. `eğilim` yazıp **Hesap öner** düğmesine bas. **Ölçüm** için `value`, **Tarih sütunu (YYYY-AA-GG)** için `date` seç. **Seçimi incele**, **Onayla ve hesapla** ve **Grafik** adımlarını izle. Bir noktaya tıklayarak kaynak satırı görebilirsin. **Neye dayanıyor?** ile ölçümleri ve dışlanan kayıtları incele.
+
+Ölçümlere uydurulan doğru günde yaklaşık 2,36 birim yükseliyor. 6 Ocak’tan 7 Ocak’a ölçüm 15’ten 29’a sıçramış. Bunu yorumlamadan önce iki günün ölçüm koşullarını kontrol et. İki kayıt da hesaba dahil. Çizgi yalnızca ölçülen dönemi özetliyor, ertesi günü tahmin etmiyor.
+
+![Turuncu nokta sıra dışı değişimin bittiği 7. kaydı gösteriyor](docs/tr/trend.png)
+
+İki ölçümü karşılaştırmak için `ilişki` yazıp **Hesap öner** düğmesine bas. **İkinci sayısal sütun** için `load` seç. Seçimini yeniden incele ve onayla. Bu örnekte yüksek değerler genellikle birlikte görülüyor (Spearman sıra ilişki katsayısı ≈ 0,885). Bunun nedenini bu hesapla belirleyemeyiz.
+
+İki hesap için de en az dört geçerli çift gerekir. Eğilim hesabında tarihler farklı olmalı. Arada ölçüm yapılmayan günler varsa fark geçen gün sayısına bölünür. Sıra dışı değişimler en az sekiz aralık varsa taranır. Sabit sütunda sıra ilişkisi hesaplanamaz. İkinci sütundaki değerler aynı ölçekte olmalı.
 
 ### Ölçüm protokolü ve satır başına oran
 

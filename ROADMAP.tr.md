@@ -35,7 +35,9 @@ Kullanıcı ister verisiyle ister sorusuyla başlayabilmeli. Ne ölçmek istedi�
 
 ## Yöntem önerileri
 
-G5 ve G6 kapsamında tablo için sekiz yerel yöntem listeleniyor. Soru yoksa seçilen veriye göre başlangıç önerisi sunuluyor. Uygun olmayan hesaplar ve eksik girdiler açıklanıyor. Geçerli satır sayımı, çeyrekler, eşit sıklıktaki değerler, tek kaydın etkisi ve farklı oran hesapları sınandı. Diğer araştırma araçlarının aynı listede önerilmesi ve önerilerin farklı alanlarda bağımsız değerlendirilmesi açık hedeflerdir.
+**G6 ve G8 · Zaman ve ilişkiler** — Günlük eğilim, sıra dışı değişim taraması, iki ölçümün sıra ilişkisi ve grafikten kaynak satıra dönüş tamamlandı. Düzensiz tarihler, eşit değerler, geçersiz çiftler, raporun yeniden hesaplanması ve seçim değişince grafiğin kapanması sınandı. En az dört çift gerekir. Aynı tarih tekrarlanırsa eğilim hesabı durur. Sekizden az aralıkta sıra dışı değişim taranmaz. Bu hesaplar neden veya gelecek tahmini vermez. Eksik günlerin sonuca etkisini karşılaştırmak ve kişisel bilgileri ayıklayarak dışa aktarmak açık hedeflerdir.
+
+G5 ve G6 kapsamında tablo için on yerel yöntem listeleniyor. Soru yoksa seçilen veriye göre başlangıç önerisi sunuluyor. Uygun olmayan hesaplar ve eksik girdiler açıklanıyor. Geçerli satır sayımı, çeyrekler, eşit sıklıktaki değerler, tek kaydın etkisi ve farklı oran hesapları sınandı. Diğer araştırma araçlarının aynı listede önerilmesi ve önerilerin farklı alanlarda bağımsız değerlendirilmesi açık hedeflerdir.
 
 ## Ölçüm protokolü
 
