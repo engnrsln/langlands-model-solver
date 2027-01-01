@@ -39,6 +39,23 @@ Select **Explain my data** without typing a question. Choose **Open CSV / JSON**
 
 **Scope.** Use UTF-8 tables with a header and comma, semicolon or tab delimiters, or a JSON array of flat objects with matching keys. Limits are 4 MB, 50,000 rows, 100 columns and 500,000 cells. Dots and commas are decimal marks. Omit thousands separators. When omitting the unit column, confirm all values share the same scale. Conversions operate within ms/s/min/h, mg/g/kg, mm/cm/m/km and Wh/kWh/MWh. Other units must match exactly.
 
+### Choosing a calculation
+
+Select **Open example**, leave the question blank and select **Suggest calculation**. The suggestion uses the selected column, scope and measurement protocol. Change it manually or open **Methods** for the rationale and limits of eight calculations. Continue with **Review selection** and **Approve and calculate**.
+
+![Distribution of the example durations](docs/en/distribution.png)
+
+The four eligible readings are 100, 200, 300 and 500 ms. The median is 250 ms. Inclusive linear interpolation gives lower and upper quartiles of 175 and 350 ms. These limits do not predict a future reading.
+
+| Short question | Result |
+|---|---|
+| `count` | Number of eligible numeric rows. IDs may repeat. |
+| `summary` | Mean and median. With two or more readings, inspect how omitting one row at a time affects the mean. The primary calculation retains every eligible row. |
+| `distribution` | With at least four readings, show quartiles, distinct value count and up to five tied most frequent repeated values. |
+| `ratio of totals` | Requires a positive denominator in the measurement protocol. Compares the pooled rate with equally weighted row rates. |
+
+With no question, the default suggestion is a count for one reading, summary for two or three, and distribution from four onwards. Flagged extremes favor the median. Ambiguous decimal marks, a reference change beyond the limit or an empty selection suspend automatic suggestions. These are starting rules. Review whether the measurements belong together.
+
 ### Measurement protocol and per-row rates
 
 Select **Enter readings** and enter this synthetic example. Use **Save input** to keep the same text for replay, then **Inspect table**.
@@ -54,7 +71,7 @@ Choose `distance` as **Measurement** and **Mean** as the calculation. In **Measu
 
 ![Measurement unit and denominator](docs/en/protocol.png)
 
-The first two trips have speeds of 1 and 2 km/h. Giving each trip equal weight yields 1.5 km/h. Dividing total distance by total time would give 7/4 = 1.75 km/h and answers a different question. Exclude the third trip with zero duration in both cases. **Show evidence** lists each division.
+The first two trips have speeds of 1 and 2 km/h. Giving each trip equal weight yields 1.5 km/h. Select **Ratio of totals** to divide total distance by total time. This gives 7/4 = 1.75 km/h and answers a different question. Exclude the third trip with zero duration in both cases. **Show evidence** lists each division.
 
 The protocol is optional. When enabled, supply the measurement unit. A denominator must use one fixed unit across rows. Denominators are never converted. Missing, nonnumeric, zero or negative denominators are listed as exclusions. The limit is 2,000 valid rates. Processing stops if the common denominator of the exact fractions exceeds 1,500 bits.
 

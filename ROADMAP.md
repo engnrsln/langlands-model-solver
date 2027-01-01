@@ -10,7 +10,7 @@ Lead with what the data cover, what stands out, how large the difference is, wha
 
 Start from the user's data and question in either order. Users choose what to study, how to interpret it, what to measure and how to present the result. They can revise the question or compare methods on the same frozen input. A new subject must not require a new menu, hard-coded nouns or the regional planning schema.
 
-**Current boundary.** Free-text review and specific local workflows exist. The local table inspector handles flat CSV/JSON, pasted data and four descriptive methods. Optional measurement protocols and per-row rates are available. Automated instrument collection remains outside this workflow. A model proposes a reading or a method. The user reviews its scope and local code runs supported calculations. Unsupported requests stay open with a precise reason and one useful next step. Never fill gaps with invented observations, conditions, sources or confidence.
+**Current boundary.** Free-text review and specific local workflows exist. The local table inspector handles flat CSV/JSON, pasted data and eight descriptive methods. Optional measurement protocols and per-row rates are available. Automated instrument collection remains outside this workflow. A model proposes a reading or a method. The user reviews its scope and local code runs supported calculations. Unsupported requests stay open with a precise reason and one useful next step. Never fill gaps with invented observations, conditions, sources or confidence.
 
 ### Shared development queue in priority order
 
@@ -27,6 +27,12 @@ Each item needs offline acceptance tests in Turkish and English where applicable
 - [ ] G8. Return the requested narrative, table, chart or machine-readable report. Distinguish observations, derived quantities, estimates, simulations, model commentary and formal results. Link each number to rows, transformations, method version and seed. Test offline replay, redaction, changed files and source matches without supporting evidence.
 - [ ] G9. Learn from independent feedback. Compare predicted and observed values in matching units, track error by context and flag dependent findings for review. Test frozen history, drift, rollback, selection of the next informative measurement and no training on examples.
 - [ ] G10. Expand inputs through adapters for spreadsheets, databases, time series, sensors, documents, images, audio, maps and user-defined formats. For each adapter test provenance, extraction error, limits, permissions and unsupported content. Keep raw data distinct from inferred labels.
+
+### Local method selection
+
+- [x] G5 table subset. Discover eight methods from a trusted local catalog. Explain eligibility, measurement scale, assumptions, outputs, limits and checks. Suggest a starting method on scoped numeric rows, combine mean with median, compare rates and abstain on ambiguous scales or excessive drift. tests.test_table_methods exercises a locally registered calculation and unknown method rejection. tests.test_guided_ui checks manual review and unavailable methods. No generated code or external requests.
+- [x] G6 table subset. Count eligible readings, calculate inclusive quartiles, retain ties, compare pooled and equal-weight rates and show leave-one-out mean extremes with source rows. Verify against independent enumeration. New methods use table-v5 replay. Four readings is a presentation threshold. These summaries cannot establish statistical significance.
+- [ ] Extend selection to non-table capabilities and independently validate recommendations across domains. Automatic suggestions currently use fixed descriptive heuristics.
 
 ### Measurement protocols
 

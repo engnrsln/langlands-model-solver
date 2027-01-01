@@ -62,6 +62,11 @@ def guided_screens(app, language):
     from tabular.ui import EXAMPLE as table_example
     inspector = app.guide.inspector
     inspector.load(table_example)
+    inspector.suggest()
+    inspector.preview()
+    inspector.run.invoke()
+    assert inspector.report["result"]["q1"] == "175"
+    capture(inspector.win, folder / "distribution.png")
     inspector.question.set("Compare group means" if language == "en" else "Grupları karşılaştır")
     inspector.suggest()
     inspector.preview()

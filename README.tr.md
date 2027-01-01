@@ -39,6 +39,23 @@ Uygulama Türkçe açılır. Dil seçimi sağ üsttedir. Bir çalışmayı bitir
 
 **Kapsam.** UTF-8, başlıklı virgül, noktalı virgül veya sekme ayrımlı tablo ya da aynı alanlara sahip düz JSON nesneleri dizisi kullan. En çok 4 MB, 50.000 satır, 100 sütun, 500.000 hücre. Nokta veya virgül ondalık işaretidir. Binlik ayırıcı kullanma. Birim sütununu boş bırakırsan tüm değerlerin aynı ölçekte olduğunu kendin kontrol et. Dönüşümler ms/s/min/h, mg/g/kg, mm/cm/m/km ve Wh/kWh/MWh grupları içinde yapılır. Diğer birimler bire bir eşleşmelidir.
 
+### Hangi hesap uygun?
+
+**Örneği aç** ile tabloyu yükle. Soruyu boş bırakıp **Hesap öner** düğmesine bas. Uygulama seçili sütunu, kapsamı ve ölçüm protokolünü inceler. Öneriyi değiştirebilir veya **Yöntemler** ile sekiz hesabın gerekçelerini ve sınırlarını okuyabilirsin. **Seçimi incele** ve **Onayla ve hesapla** adımlarıyla ilerle.
+
+![Örnek sürelerin dağılımı](docs/tr/distribution.png)
+
+Dört uygun ölçüm 100, 200, 300 ve 500 ms. Ortanca 250 ms. Sıralı değerler arasında doğrusal ara değerleme ile alt ve üst çeyrekler 175 ve 350 ms çıkar. Bunlar gelecekteki bir ölçümün sınırları değildir.
+
+| Kısa soru | Sonuç |
+|---|---|
+| `sayım` | Geçerli sayısal satır sayısı. Aynı kimlik birden fazla satırda bulunabilir. |
+| `özet` | Ortalama ve ortanca. En az iki ölçümde her defasında bir kayıt çıkarıp ortalamanın nasıl değiştiğini gösterir. Özgün hesap tüm geçerli satırları korur. |
+| `dağılım` | En az dört ölçümde çeyrekler, farklı değer sayısı ve tekrarlanan en sık değerlerden en fazla beşi. |
+| `toplamların oranı` | Ölçüm protokolünde pozitif payda gerekir. Toplamların oranı ile satır oranlarının eşit ağırlıklı ortalamasını karşılaştırır. |
+
+Soru boşken tek ölçümde sayım, iki veya üç ölçümde özet, en az dört ölçümde dağılım önerilir. Sıra dışı ölçüm işaretlendiyse ortanca önceliklidir. Ondalık işareti belirsizse, referans sınırı aşılmışsa veya veri kalmamışsa otomatik öneri verilmez. Bu kurallar başlangıç içindir. Hangi ölçümlerin birlikte yorumlanabileceğini sen onaylarsın.
+
 ### Ölçüm protokolü ve satır başına oran
 
 **Ölçüm gir** ile aşağıdaki temsili verileri yaz. Yeniden hesaplamak için **Girdiyi kaydet** ile aynı metni sakla. **Tabloyu incele** ile devam et.
@@ -54,7 +71,7 @@ distance;hours
 
 ![Ölçüm birimi ve payda seçimi](docs/tr/protocol.png)
 
-İlk iki satırın hızları 1 ve 2 km/sa. Her yolculuğa eşit ağırlık verilince ortalama 1,5 km/sa olur. Toplam mesafenin toplam süreye oranı 7/4 = 1,75 km/sa farklı bir soruyu yanıtlar. Sıfır süreli üçüncü satır iki hesapta da kullanılmamalı. **Neye dayanıyor?** her bölme işlemini gösterir.
+İlk iki satırın hızları 1 ve 2 km/sa. Her yolculuğa eşit ağırlık verilince ortalama 1,5 km/sa olur. **Toplamların oranı** seçeneği toplam mesafeyi toplam süreye böler ve 7/4 = 1,75 km/sa verir. Sıfır süreli üçüncü satır iki hesapta da kullanılmamalı. **Neye dayanıyor?** her bölme işlemini gösterir.
 
 Protokol isteğe bağlıdır. Açarsan ölçüm birimi gereklidir. Payda seçersen bütün satırlarda aynı birimde olmalı. Payda dönüştürülmez. Eksik, sayısal olmayan, sıfır veya negatif paydalar gerekçesiyle gösterilir. En fazla 2.000 geçerli oran işlenir. Kesin kesirlerin ortak paydası 1.500 biti aşarsa işlem durur.
 
