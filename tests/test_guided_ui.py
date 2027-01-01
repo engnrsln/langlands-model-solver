@@ -449,6 +449,45 @@ class DesktopTests(unittest.TestCase):
         self.click("Review selection")
         self.assertTrue(p.run.instate(["disabled"]))
 
+    def test_followup(self):
+        self.click("Verimi açıkla")
+        p = self.guide.inspector
+        self.click("Örneği aç")
+        self.click("Seçimi incele")
+        self.click("Onayla ve hesapla")
+        original = p.report
+        self.click("Yeni veride sına")
+        dialog = p.follow_dialog
+        for key,value in dict(direction="<",threshold="250",minimum=2,tests=2,
+                              bias="Katılmayanlar",alternative="Farklı cihaz").items():
+            dialog.fields[key].set(value)
+        with TemporaryDirectory() as folder:
+            plan, data, result, overlap = [Path(folder)/n for n in ("plan","data","result","overlap")]
+            data.write_bytes(b"id,value,unit\n09,100,ms\n10,0.2,s")
+            overlap.write_bytes(b"id,value,unit\n01,100,ms\n10,0.2,s")
+            with patch("tabular.followup_ui.filedialog.asksaveasfilename",side_effect=[plan,result]), \
+                 patch("tabular.followup_ui.filedialog.askopenfilename",side_effect=[data,overlap,plan,data,result]), \
+                 patch("tabular.followup_ui.messagebox.askyesno",return_value=True), \
+                 patch("tabular.followup_ui.messagebox.showerror") as error:
+                self.click("Planı kaydet")
+                self.click("Yeni dosyayı aç")
+                self.assertIsNone(dialog.result)
+                self.click("Onayla ve sına")
+                self.assertEqual(dialog.result["gap"],"-100")
+                self.assertIn("tesadüfi",dialog.out.get("1.0","end"))
+                self.click("Sonucu kaydet")
+                self.click("Yeni dosyayı aç")
+                error.assert_called_once()
+                self.assertIsNone(dialog.result)
+                self.assertTrue(dialog.run.instate(["disabled"]))
+                dialog.win.destroy()
+                self.click("Yeni veride sına")
+                self.click("Kayıtlı planı aç")
+                self.click("Yeni dosyayı aç")
+                self.click("Kaydı yeniden sına")
+                self.assertIn("yeniden hesaplandı",p.follow_dialog.out.get("1.0","end"))
+                self.assertIs(original,p.report)
+
     def test_relationship_plot(self):
         self.click("Verimi açıkla")
         p = self.guide.inspector

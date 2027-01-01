@@ -73,6 +73,21 @@ def guided_screens(app, language):
     inspector.run.invoke()
     assert inspector.report["result"]["difference"] == "250"
     capture(inspector.win, folder / "table.png")
+    inspector.follow.invoke()
+    dialog = inspector.follow_dialog
+    for key,value in dict(direction=">",threshold="200",minimum=3,tests=1,
+                          bias="Only daytime samples" if language=="en" else "Yalnız gündüz ölçümleri",
+                          alternative="Different devices" if language=="en" else "Farklı cihazlar").items():
+        dialog.fields[key].set(value)
+    capture(dialog.win,folder / "followup.png")
+    with patch.object(dialog,"save",return_value=True):
+        dialog.save_plan()
+    with patch("tabular.followup_ui.filedialog.askopenfilename",
+               return_value=table_example.with_name("measurement-followup.csv")):
+        dialog.load()
+    dialog.run.invoke()
+    assert dialog.result["status"] == "missed" and dialog.result["gap"] == "-10"
+    dialog.win.destroy()
     inspector.load(table_example.with_name("series-readings.csv"))
     inspector.question.set("trend" if language == "en" else "eğilim")
     inspector.suggest()

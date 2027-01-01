@@ -1,0 +1,250 @@
+"""Local two-sample checks, separated from the exploratory inspector."""
+import csv
+import json
+from pathlib import Path
+import tkinter as tk
+from tkinter import filedialog, messagebox, ttk
+from tkinter.scrolledtext import ScrolledText
+
+from . import LIMIT, read, unique
+from . import followup as core
+from .scope import describe
+from .methods import CATALOG
+
+ERRORS = (ValueError, TypeError, AttributeError, KeyError, RecursionError, OSError, csv.Error)
+
+
+def read_file(path, limit):
+    with Path(path).open("rb") as stream:
+        raw = stream.read(limit+1)
+    if len(raw) > limit:
+        raise ValueError("size")
+    return raw
+
+
+class Followup:
+    def __init__(self, inspector):
+        self.table, self.report = inspector.data, inspector.report
+        self.language, self.t = inspector.language, inspector.t
+        t = self.t
+        self.text = self.result = self.fresh = None
+        self.win = w = tk.Toplevel(inspector.win)
+        w.title(t("Yeni veride sına", "Check on new data"))
+        w.geometry("790x610")
+        w.transient(inspector.win)
+        w.grab_set()
+        self.form = form = ttk.Frame(w)
+        form.pack(fill="x",padx=14,pady=10)
+        ttk.Label(form, wraplength=735, text=t(
+            "İlk hesap keşif amaçlı. Yeni ölçümleri görmeden önce beklentini kaydet. "
+            "İki dosyada da aynı kimlik sistemini kullan. Plan soru ve kaynak bilgilerini içerir.",
+            "The first calculation is exploratory. Save your expectation before seeing the next readings. "
+            "Use the same ID system in both files. The plan includes the question and source details."
+        )).grid(row=0,columnspan=2,sticky="w",pady=5)
+        self.fields = {}
+        for i,(key,label) in enumerate([
+            ("direction",t("Beklenen yön","Expected direction")),
+            ("threshold",t("Eşik (hedef birimde)","Threshold in target units")),
+            ("minimum",t("Grup başına en az kayıt (≥ 2)","Minimum per group (≥ 2)")),
+            ("tests",t("Planlanan sınama sayısı","Number of planned checks")),
+            ("bias",t("Kimler eksik kalabilir?","Who might be missing?")),
+            ("alternative",t("Başka ne açıklayabilir?","What else could explain it?"))
+        ],1):
+            ttk.Label(form,text=label).grid(row=i,column=0,sticky="w",pady=3)
+            v = self.fields[key] = tk.StringVar(w)
+            field = (ttk.Combobox(form,textvariable=v,values=(">","<"),state="readonly")
+                     if key == "direction" else ttk.Entry(form,textvariable=v))
+            field.grid(row=i,column=1,sticky="ew")
+        form.columnconfigure(1,weight=1)
+        if self.report["settings"]["method"] == "compare":
+            ttk.Label(form,text=t("Alt grup sütunu (isteğe bağlı)","Subgroup column (optional)")).grid(row=7,column=0,sticky="w")
+            var = self.fields["stratum"] = tk.StringVar(w)
+            s = self.report["settings"]
+            exclude = {s["value"],s["group"],s["unit"],s["origin"]["identifier"]}
+            names = [name for name in self.table.names if name not in exclude]
+            ttk.Combobox(form,textvariable=var,values=["",*names],state="readonly").grid(row=7,column=1,sticky="ew")
+        ttk.Button(form,text=t("Planı kaydet","Save plan"),command=self.save_plan).grid(row=8,column=0,pady=5)
+        ttk.Button(form,text=t("Kayıtlı planı aç","Open saved plan"),command=self.load_plan).grid(row=8,column=1)
+        self.buttons = bar = ttk.Frame(w)
+        bar.pack(fill="x",padx=14)
+        self.out = ScrolledText(w,wrap="word",font=("Arial",12),padx=8,pady=8)
+        self.out.pack(fill="both",expand=True,padx=14,pady=8)
+        self.show(self.description())
+
+    def description(self):
+        s = self.report["settings"]
+        groups = self.report["result"].get("groups")
+        measure = s["value"] + " (" + s["target"] + ")"
+        if groups:
+            measure += f" · {s['group']} · {groups[1][0]} − {groups[0][0]}"
+        return (CATALOG[s["method"]].labels[self.language=="en"] + " · " + measure +
+                "\n" + describe(s.get("scope"),self.language) + "\n" +
+                self.t("Kimlik · ","ID · ") + s["origin"]["identifier"])
+
+    def show(self, text):
+        self.out.config(state="normal")
+        self.out.delete("1.0","end")
+        self.out.insert("1.0",text)
+        self.out.config(state="disabled")
+
+    def error(self, exc):
+        t = self.t
+        msg = {
+            "stratum": t("Alt grup sütununu iki dosyada da kontrol et.", "Check the subgroup column in both files."),
+            "ids": t("İki dosyada da ayrı, dolu ve benzersiz bir kimlik sütunu seç.",
+                     "Use a separate, complete, unique ID column in both files."),
+            "overlap": t("İlk verideki kimlikler yeniden kullanılamaz.", "IDs from the first sample cannot be reused."),
+            "method": t("Birim sütunu ve hedef birim seç. Bu adım protokolsüz ortalama, ortanca veya iki grup farkını destekler.",
+                        "Choose a unit column and target unit. Use mean, median or two-group difference without a protocol."),
+            "changed": t("Planı, ilk hesabı ve yeni dosyayı kontrol et.", "Check the plan, original calculation and new file."),
+            "notes": t("İki açıklamayı da 1–300 karakterle yaz.", "Use 1–300 characters for each note."),
+        }.get(str(exc), t("Alanları ve dosya biçimini kontrol et. Kayıt için yeni bir dosya adı kullan.",
+                           "Check the fields and file format. Use a new filename when saving."))
+        messagebox.showerror(self.win.title(),msg,parent=self.win)
+
+    def save(self, text):
+        name = filedialog.asksaveasfilename(parent=self.win,defaultextension=".json")
+        if name:
+            with open(name,"x",encoding="utf8") as stream:
+                stream.write(text)
+            return True
+
+    def save_plan(self):
+        try:
+            fields = {k:v.get().strip() for k,v in self.fields.items()}
+            for k in ("minimum","tests"):
+                fields[k] = int(fields[k])
+            text = core.freeze(self.table,self.report,**fields)
+            if self.save(text):
+                self.lock(text)
+        except ERRORS as exc:
+            self.error(exc)
+
+    def load_plan(self):
+        name = filedialog.askopenfilename(parent=self.win)
+        if name:
+            try:
+                text = read_file(name,200_000).decode("utf8")
+                lock = core.validate(self.table,text)
+                if lock["settings"] != self.report["settings"]:
+                    raise ValueError("changed")
+                self.lock(text)
+            except ERRORS as exc:
+                self.error(exc)
+
+    def button(self,label,command):
+        b = ttk.Button(self.buttons,text=label,command=command)
+        b.pack(side="left",padx=4)
+        return b
+
+    def lock(self,text):
+        self.text = text
+        self.form.destroy()
+        t = self.t
+        rule = json.loads(text)["rule"]
+        self.summary = "\n".join([
+            self.description() + f"  ·  {rule['direction']} {rule['threshold']} " + self.report["settings"]["target"],
+            t("En az kayıt / grup · ","Minimum per group · ") + str(rule["minimum"]),
+            t("Planlanan sınamalar · ","Planned checks · ") + str(rule["tests"]),
+            t("Olası seçim yanlılığı · ","Possible selection bias · ") + rule["bias"],
+            t("Alternatif açıklama · ","Alternative explanation · ") + rule["alternative"],
+            t("Plan özeti · ","Plan fingerprint · ") + core.fingerprint(text),
+            t("Bağımsızlık ve planın ne zaman yazıldığı doğrulanamaz. Eşiğe eşitlik koşulu karşılamaz.",
+              "Independence and planning time cannot be verified. Equality does not meet the strict threshold.")])
+        if rule["stratum"]:
+            self.summary += "\n" + t("Her alt grupta aynı asgari sayı aranır · ",
+                                     "The same minimum applies within each subgroup · ") + rule["stratum"]
+        if rule["tests"]>1:
+            self.summary += "\n"+t("Birden çok deneme tesadüfi uyum riskini artırır. Tüm sonuçları bildir.",
+                                   "Multiple checks increase the chance of incidental matches. Report all outcomes.")
+        self.show(self.summary)
+        self.button(t("Yeni dosyayı aç","Open new sample"),self.load)
+        self.run = self.button(t("Onayla ve sına","Approve and check"),self.compute)
+        self.verify = self.button(t("Kaydı yeniden sına","Recheck saved result"),self.check)
+        self.export = self.button(t("Sonucu kaydet","Save result"),self.save_result)
+        for b in (self.run,self.verify,self.export):
+            b.config(state="disabled")
+
+    def load(self):
+        name = filedialog.askopenfilename(parent=self.win)
+        if not name:
+            return
+        for b in (self.run,self.verify,self.export):
+            b.config(state="disabled")
+        self.fresh = self.result = None
+        self.show(self.summary)
+        try:
+            fresh = read(read_file(name,LIMIT))
+            source = Path(name).name
+            plan = core.prepare(self.table,self.text,fresh,source)
+        except ERRORS as exc:
+            return self.error(exc)
+        self.fresh,self.source = fresh,source
+        n = len(plan["accepted"])
+        self.show(self.summary + "\n\n" + source + self.t(
+            f" · {plan['total']} kaydın {n} tanesi uygun. Kimlikler ayrık. Örnekleme koşullarını kontrol et.",
+            f" · {n} of {plan['total']} records eligible. IDs are disjoint. Check sampling conditions."))
+        self.run.config(state="normal")
+        self.verify.config(state="normal")
+
+    def compute(self):
+        self.result = core.evaluate(self.table,self.text,self.fresh,self.source,True)
+        self.render()
+        self.export.config(state="normal")
+
+    def render(self):
+        from .ui import explain
+        t,r = self.t,self.result
+        labels = {
+            "met": t("Eşik koşulu karşılandı.","Threshold condition met."),
+            "missed": t("Eşik koşulu karşılanmadı.","Threshold condition missed."),
+            "inconclusive": t("Sonuç belirsiz.","Inconclusive."),
+            "groups": t("Gruplar değişti.","Group labels changed."),
+            "stratum_missing": t("En az iki alt grup ve her kayıt için geçerli etiket gerekli.",
+                                 "At least two categories and a valid label for every row are required."),
+            "stratum_limit": t("En çok 30 alt grup kullanılabilir.","Use at most 30 subgroups."),
+            "stratum_small": t("En az bir alt grupta karşılaştırma için yeterli ölçüm yok.",
+                               "At least one subgroup lacks enough readings for comparison."),
+            "small": t("Yeterli ölçüm yok.","Too few readings."),
+            "scale": t("Ondalık ayırıcıyı kontrol et.","Check the decimal mark."),
+            "incomplete": t("Eksik veya geçersiz kayıt var.","Missing or invalid records.")}
+        lines = [labels[r["status"]],r["source"]]
+        lines.extend(labels[k] for k in r["reasons"])
+        if "gap" in r:
+            lines.append(t("Ölçülen sonuç − eşik · ","Observed result − threshold · ") +
+                         r["gap"] + " " + self.report["settings"]["target"])
+        if "strata" in r:
+            if r["reversal"]:
+                lines.append(t("Tüm alt gruplarda farkın yönü genel sonucun tersi. Grup bileşimlerini incele.",
+                               "Every subgroup reverses the overall difference. Check the group composition."))
+            a,b = json.loads(self.text)["groups"]
+            for cell in r["strata"]:
+                n,m = map(len,cell["rows"])
+                lines.append(f"{cell['label']} · {b} ({m}) − {a} ({n}) = {cell['difference']} " +
+                             self.report["settings"]["target"])
+        lines.extend([t("Bu karşılaştırma kanıt, nedensellik veya istatistiksel anlamlılık göstermez. Güven aralığı hesaplanmadı.",
+                        "This comparison establishes no proof, causality or statistical significance. No confidence interval was calculated."),
+                      self.summary])
+        if "report" in r:
+            lines.append(explain(r["report"],self.language,True))
+        self.show("\n\n".join(lines))
+
+    def save_result(self):
+        if messagebox.askyesno(self.win.title(),self.t("Kimlikler ve ölçümler dahil kaydedilsin mi?",
+                                                      "Save including IDs and readings?"),parent=self.win):
+            try:
+                self.save(core.encode(self.result))
+            except ERRORS as exc:
+                self.error(exc)
+
+    def check(self):
+        name = filedialog.askopenfilename(parent=self.win)
+        if name:
+            try:
+                result = json.loads(read_file(name,16_000_000),object_pairs_hook=unique)
+                core.recheck(self.table,self.text,self.fresh,result)
+            except ERRORS as exc:
+                return self.error(exc)
+            self.result = result
+            self.render()
+            self.show(self.t("Kayıt yeniden hesaplandı.","Saved result reproduced.")+"\n\n"+self.out.get("1.0","end-1c"))

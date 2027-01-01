@@ -66,6 +66,7 @@ class Inspector:
         prompt = row()
         ttk.Label(prompt, text=t("Sorun (isteğe bağlı)", "Question (optional)")).pack(side="left")
         button(prompt, t("Hesap öner", "Suggest calculation"), self.suggest)
+        self.follow = button(prompt, t("Yeni veride sına", "Check on new data"), self.follow_up)
         ttk.Entry(prompt, textvariable=self.question).pack(fill="x", expand=True, padx=5)
         limits = row()
         self.scope = {}
@@ -161,6 +162,16 @@ class Inspector:
                 self.chart.win.destroy()
             self.chart = Chart(self.win, self.report, self.language)
 
+    def follow_up(self):
+        from .followup_ui import Followup
+        self.follow_dialog = Followup(self)
+
+    def enable_followup(self):
+        from .followup import METRICS
+        s = self.report["settings"]
+        if s["method"] in METRICS and "protocol" not in s and "origin" in s:
+            self.follow.config(state="normal")
+
     def clear_protocol(self, *_):
         if self.protocol:
             self.protocol = None
@@ -180,6 +191,7 @@ class Inspector:
         self.plot_button.pack_forget()
         if self.chart and self.chart.win.winfo_exists():
             self.chart.win.destroy()
+        self.follow.config(state="disabled")
         self.run.config(state="disabled")
         self.save.config(state="disabled")
         self.details.config(state="disabled")
@@ -416,6 +428,7 @@ class Inspector:
         except ValueError as exc:
             return self.error(exc)
         self.report = report
+        self.enable_followup()
         self.save.config(state="normal")
         self.details.config(state="normal")
         if "axis_values" in report:
@@ -457,6 +470,7 @@ class Inspector:
                 replay(self.data, report)
                 self.reset()
                 self.report = report
+                self.enable_followup()
                 self.details.config(state="normal")
                 if "axis_values" in report:
                     self.plot_button.pack(side="left", padx=3)
