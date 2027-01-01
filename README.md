@@ -39,7 +39,21 @@ Select **Explain my data** without typing a question. Choose **Open CSV / JSON**
 
 **Scope.** Use UTF-8 tables with a header and comma, semicolon or tab delimiters, or a JSON array of flat objects with matching keys. Limits are 4 MB, 50,000 rows, 100 columns and 500,000 cells. Dots and commas are decimal marks. Omit thousands separators. When omitting the unit column, confirm all values share the same scale. Conversions operate within ms/s/min/h, mg/g/kg, mm/cm/m/km and Wh/kWh/MWh. Other units must match exactly.
 
-**Suggest calculation** uses keywords for median, mean, two group means or minimum and maximum. Text filters are ignored. Review the columns, scope and exclusions before approval.
+**Scope and dates.** Try this local example with **Paste table**.
+
+```csv
+team,day,value
+A,2025-01-01,10
+B,2025-01-02,100
+A,2025-01-03,30
+A,2025-02-01,80
+```
+
+Enter `mean where team is A and day from 2025-01-01 to 2025-01-31` and select **Suggest calculation**. Check **Measurement** is `value`. **Review selection** shows records 1 and 3. **Approve and calculate** gives 20. Change **To** to 2025-02-01 and review again. If you approve the revised scope, the mean becomes 40.
+
+Use one exact text condition (`=` or `!=`) and one inclusive calendar interval, separately or together. Quote labels containing spaces. Values are case-sensitive after trimming. A missing label cannot satisfy an exclusion. Dates must be YYYY-MM-DD. Invalid dates and timestamps are listed separately from dates outside the interval.
+
+Suggestions support short requests for a mean, median, range or comparison of two group means. The measurement column, units and grouping remain your choice. An unmatched request or a changed selection requires confirmation of the displayed scope. Other conditions, relative dates and time zone conversions are unsupported. Only the controls determine the calculation. Reports include the selected conditions and row numbers.
 
 ## Start with your question
 

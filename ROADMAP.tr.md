@@ -54,7 +54,7 @@ Kaynak, edinme tarihi, kullanım izni ve kimlik alanları eklendi. Farklı ölç
 
 Bu örnek, süreye ilişkin birimleri ve dışlamaları kullanıcı onayladıktan sonraki anlatımı gösterir. Onaydan önce yalnızca dosyanın içeriği ve veri kalitesi özetlenir.
 
-Bağımsız hesap [referans testinde](tests/test_measurement_reference.py) bulunuyor. Arayüzde veri yükleme, hedef birimi değiştirme, ikinci soru ve kayıt tekrarı sınandı. Metin filtreleri, bağımsız okuyucu değerlendirmesi ve kapsamlı kaynak bilgisi hâlâ açık hedefler.
+Bağımsız hesap [referans testinde](tests/test_measurement_reference.py) bulunuyor. Arayüzde veri yükleme, hedef birimi değiştirme, ikinci soru ve kayıt tekrarı sınandı. Tek bir metin koşulu ve iki sınırı da içeren takvim aralığı Türkçe ve İngilizce kısa sorularla önerilebilir. Kapsam değişirse onay yenilenir. Saat dilimi dönüşümleri, göreli tarihler, daha karmaşık koşullar, bağımsız okuyucu değerlendirmesi ve kapsamlı kaynak bilgisi hâlâ açık hedefler.
 
 ## Mevcut yetenekler
 

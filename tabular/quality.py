@@ -38,14 +38,16 @@ def diagnostics(table, plan, identifier):
         raise ValueError("mapping")
     ids = table.column(identifier) if identifier else []
     indices = defaultdict(list)
+    outside = {int(k) for k,v in plan["excluded"].items()
+               if v in ("outside_date", "unknown_date", "outside_label", "unknown_label")}
     for i, label in enumerate(ids, 1):
-        if label:
+        if label and i not in outside:
             indices[label].append(i)
     repeated = [rows for rows in indices.values() if len(rows) > 1]
     by_row = {i: x for i, _, x in plan["accepted"]}
     differing = [rows for rows in repeated if len({by_row[i] for i in rows if i in by_row}) > 1]
     values = table.column(settings["value"])
-    ambiguous = [i for i,v in enumerate(values, 1) if re.fullmatch(r"[+-]?[1-9]\d{0,2}[.,]\d{3}", v)]
+    ambiguous = [i for i,v in enumerate(values, 1) if i not in outside and re.fullmatch(r"[+-]?[1-9]\d{0,2}[.,]\d{3}", v)]
     samples = defaultdict(list)
     for i, g, x in plan["accepted"]:
         samples[g].append((i, x))
@@ -58,7 +60,7 @@ def diagnostics(table, plan, identifier):
         margin = 3 * (q3 - q1) / 2
         flagged.extend(i for i,x in pairs if not q1-margin <= x <= q3+margin)
     return dict(row_ids=ids, repeated=repeated, differing=differing,
-                missing_id=[i for i,x in enumerate(ids, 1) if not x],
+                missing_id=[i for i,x in enumerate(ids, 1) if not x and i not in outside],
                 ambiguous=ambiguous, unusual=sorted(flagged), small_groups=small)
 
 
