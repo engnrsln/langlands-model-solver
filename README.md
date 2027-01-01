@@ -21,11 +21,15 @@ The app starts in Turkish. Select **English** at the top right before choosing a
 
 ## Start with your question
 
-Type a question or a formula and select **Suggest a plan**. For example, try “I have 200 trees. How much fruit might I lose tomorrow in heavy rain?” The app suggests a goal and explains what to check. Select **Use this plan** or choose one of the six goals yourself.
+**Offline** · Enter “I have 20 batches. Can a random sample of 5 estimate the total number of defects?” and select **Suggest a plan**. Select **Use this plan** to open the sampling calculation. Enter the defect counts you measured for each sampled batch.
 
-![Question about 200 trees and the proposed forecast](docs/en/goals.png)
+**With a model** · Configure the provider in **Expert mode**. Try “How much energy will four turbines generate tomorrow?” and select **Ask the model to interpret**. Confirm to send the full question to your selected provider. Review the proposed goal, any claim and excerpts from your input. If the model asks for clarification, add your answer to the original text and request another interpretation.
 
-The suggestion uses local rules in English and Turkish. If the question is ambiguous, clarify it or select a goal. Numbers in a sentence stay in the question. A tree count alone cannot determine fruit loss. Supply your own scenario probabilities, losses, threshold and starting weight. Review the assumptions before calculating. The original question stays in the local record.
+Select **Correct, suggest an answer** to approve the interpretation and send it with your question for a second, unverified response. Alternatively, select **Use this plan** to open the proposed workflow. The model cannot enter measurements, conditions or experiment results. Matching a quote to your text cannot establish that the model understood its context.
+
+![Sampling suggestion for production batches](docs/en/goals.png)
+
+**Suggest a plan** uses local rules in English and Turkish. If the question is ambiguous, clarify it or select a goal. Numbers in a sentence stay in the question. A tree count alone cannot determine fruit loss. Supply your own scenario probabilities, losses, threshold and starting weight. Review the assumptions before calculating. The original question stays in the local record.
 
 - Enter `n^2 > n` to review the expression and search the integers 1–100 for a counterexample. A finite search cannot establish general validity. For `prime(97)`, review the expression before requesting a separate Lean check.
 - Try “BSD” to open the suggested experiment after approval. Supply the actual inputs, assumptions and independent observations yourself. The five templates keep the question separate from the measured data.

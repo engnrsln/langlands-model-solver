@@ -222,3 +222,49 @@ class DesktopTests(unittest.TestCase):
             self.assertFalse(book.question)
             book.win.destroy()
             self.root.update()
+
+    @patch("guided_ui.messagebox.askyesno", return_value=True)
+    def test_model_interpretation(self, confirm):
+        g = self.guide
+        self.app.api_key.set("secret")
+        question = "Yarın 4 türbin ne kadar enerji üretir?"
+        g.question_input.insert("1.0", question)
+        data = dict(intent="Üretimi tahmin et", claim="", facts=["4 türbin"], route="explore")
+        with patch.object(self.app, "background", lambda work, done: done(work())), \
+             patch.object(self.app, "call_model", side_effect=[
+                 json.dumps(dict(data, clarify="Hangi birim?")),
+                 json.dumps(dict(data, clarify="")), "Rüzgâr verisi gerekiyor."]) as call:
+            self.click("Sorumu modele yorumlat")
+            self.assertFalse(any(w.cget("text") == "Öneriyi kullan" for w in self.widgets(self.root, tk.Button)))
+            g.question_input.insert("end", " kWh")
+            self.click("Sorumu modele yorumlat")
+            self.assertEqual(call.call_count, 2)
+            self.click("Doğru anladın, yanıt öner")
+            self.assertIn(question + " kWh", call.call_args.args[0])
+            self.assertNotIn("secret", str(confirm.call_args_list))
+            self.assertEqual(confirm.call_count, 3)
+            self.assertFalse(g.flow.result or g.flow.evidence)
+            self.click("Öneriyi kullan")
+            self.assertEqual(g.flow.evidence, question + " kWh")
+
+    @patch("guided_ui.messagebox.askyesno", return_value=False)
+    def test_model_route_and_consent(self, confirm):
+        self.click("English")
+        self.app.api_key.set("secret")
+        g = self.guide
+        g.question_input.insert("1.0", "Estimate defective units across 6 warehouses")
+        reply = json.dumps(dict(intent="Estimate total", claim="", facts=["6 warehouses"],
+                                route="sample", clarify=""))
+        with patch.object(self.app, "background", lambda work, done: done(work())), \
+             patch.object(self.app, "call_model", return_value=reply) as call:
+            self.click("Ask the model to interpret")
+            call.assert_not_called()
+            confirm.return_value = True
+            self.click("Ask the model to interpret")
+            g.question_input.insert("end", " today")
+            self.click("Correct, suggest an answer")
+            self.assertEqual(call.call_count, 1)
+            self.click("Ask the model to interpret")
+            self.click("Use this plan")
+            self.assertEqual(g.kind, "sample")
+            self.assertTrue(all(not w.get("1.0", "end-1c") for w in g.measurements))

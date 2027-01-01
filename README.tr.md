@@ -21,11 +21,15 @@ Uygulama Türkçe açılır. Dil seçimi sağ üsttedir. Bir çalışmayı bitir
 
 ## Kendi sorundan başla
 
-Sorunu veya formülünü yazıp **Yol öner** düğmesine bas. Örneğin “Bahçemde 200 ağaç var. Yarın şiddetli yağmurda ne kadar ürün kaybedebilirim?” diye sor. Uygulama bir amaç önerir ve neyi sınayacağını açıklar. **Öneriyi kullan** ile ilerleyebilir veya altı amaçtan birini kendin seçebilirsin.
+**Çevrimdışı** · “20 üretim partisinden rastgele 5 tanesini inceledim. Toplam hata sayısını tahmin edebilir miyim?” yaz ve **Yol öner** düğmesine bas. **Öneriyi kullan** ile örneklem hesabına geç. Her parti için saydığın hataları kendin gir.
 
-![200 ağaçla ilgili soru ve önerilen kayıp tahmini](docs/tr/goals.png)
+**Modelle** · Örneğin “Yarın dört türbin ne kadar enerji üretir?” sorusunu yazıp **Sorumu modele yorumlat** düğmesine bas. Önce **Uzman modu** üzerinden modeli ayarla. Onay verirsen sorunun tamamı seçtiğin sağlayıcıya gönderilir. Modelin önerdiği amacı, varsa iddiayı ve sorundan alıntıları kontrol et. Bir ayrıntı sorarsa yanıtını ilk metne ekle ve tekrar yorumlat.
 
-İlk öneri Türkçe ve İngilizce yerel kurallarla hazırlanır. Amaç belirsizse soruyu netleştir veya kendin seç. Cümledeki sayılar soruda kalır. Ağaç sayısı tek başına ürün kaybını belirlemez. Senaryo olasılıklarını, kayıpları, eşiği ve başlangıç ağırlığını sen girersin. Hesaptan önce varsayımları gözden geçir. İlk soru yerel kayıtta korunur.
+Yorumu kabul ediyorsan **Doğru anladın, yanıt öner** ile soruyu ve yorumu ikinci kez gönderebilirsin. Bu yanıt doğrulanmamış bir öneridir. Alternatif olarak **Öneriyi kullan** ile önerilen çalışmayı açabilirsin. Model ölçüm, koşul veya deney sonucu kaydetmez. Alıntının metinde geçmesi, modelin bağlamı doğru anladığını garanti etmez.
+
+![Üretim partileri için örneklem önerisi](docs/tr/goals.png)
+
+**Yol öner** Türkçe ve İngilizce yerel kurallarla çalışır. Amaç belirsizse soruyu netleştir veya kendin seç. Cümledeki sayılar soruda kalır. Ağaç sayısı tek başına ürün kaybını belirlemez. Senaryo olasılıklarını, kayıpları, eşiği ve başlangıç ağırlığını sen girersin. Hesaptan önce varsayımları gözden geçir. İlk soru yerel kayıtta korunur.
 
 - `n^2 > n` yazarak ifadeyi incele ve 1–100 arasındaki tam sayılarda karşı örnek ara. Sonlu tarama genel geçerliliği kanıtlamaz. `prime(97)` için ifadeyi gözden geçirip ayrı bir Lean denetimi isteyebilirsin.
 - “BSD” yazıp öneriyi onayladığında ilgili deney açılır. Girdileri, koşulları ve bağımsız gözlemleri kendin belirt. Beş şablonda da soru ve ölçüm ayrı tutulur.

@@ -8,12 +8,12 @@ from tkinter.scrolledtext import ScrolledText
 from estimation.study import FORMS, LEARN
 from experiments.ui import Notebook
 from experiments.messages import LABELS
-from research import propose, hypothesis
+from research import propose, hypothesis, interpretation_prompt, parse_interpretation, answer_prompt
 from guided_flow import GuidedFlow, GOALS, ANSWERS
 
 INK, TEAL, PAPER, MUTED = "#17304a", "#006c63", "#f4f8fa", "#435a70"
 PAGES = {
-    "goal": ("Problemin nedir?", "Sorunu kendi sözlerinle veya bir formülle yaz. İlk öneri cihazında hazırlanır."),
+    "goal": ("Problemin nedir?", "Sorunu kendi sözlerinle veya bir formülle yaz. “Yol öner” cihazında çalışır."),
     "evidence": ("Elinde ne var?", "İddianı, formülünü veya verini yaz. Böylece neyi sınayacağımız belli olur."),
     "assumptions": ("Hangi koşullar geçerli?", "Bildiklerini işaretle. Emin değilsen devam edebilirsin."),
     "result": ("Ne öğrendik?", "Sonucun sınırlarına bak. Kendi gözleminle karşılaştırabilirsin."),
@@ -160,9 +160,12 @@ class Guide:
             tk.Label(panel, text=text, fg=color, bg=PAPER, font=("Arial", 12), anchor="w",
                      justify="left", wraplength=770).pack(fill="x", pady=2)
 
-        def preview():
+        def clear():
             for w in panel.winfo_children():
                 w.destroy()
+
+        def preview():
+            clear()
             question = current()
             if not question:
                 return note(self.t("Önce bir soru yaz veya aşağıdan bir amaç seç."))
@@ -173,6 +176,9 @@ class Guide:
             if plan.goal == 5:
                 note(self.t("Tek bir amaç belirleyemedim."), TEAL)
                 return note(self.t(hypothesis(5)))
+            show_plan(question, plan)
+
+        def show_plan(question, plan, review=None):
             title = self.t(GOALS[plan.goal])
             if plan.kind:
                 title += "  /  " + self.t(FORMS[plan.kind][0])
@@ -191,11 +197,83 @@ class Guide:
                     if plan.template == "free":
                         from experiments.pattern_ui import open_search
                         open_search(self.experiments)
+                elif review:
+                    self.kind = f.begin(question, review=review)
+                    self.render()
                 else:
                     select()
             self.button(panel, self.t("Öneriyi kullan"), accept, True, side="top")
 
+        def consult(review=None):
+            if self.app.busy:
+                return messagebox.showinfo(self.t("İşlem sürüyor"), self.t("Mevcut işlem bitince tekrar dene."))
+            question = current()
+            if review and question != review.question:
+                clear()
+                return note(self.t("Soru değişti. Yeniden yorumlat."))
+            if not question or len(question) > 4000:
+                clear()
+                return note(self.t("1 ile 4000 karakter arasında bir soru yaz."))
+            settings = self.app.settings()
+            provider, key, model, endpoint = settings
+            if not model or (provider in ("OpenAI", "Anthropic") and not key):
+                clear()
+                return note(self.t("Uzman modunda sağlayıcıyı, modeli ve gerekiyorsa anahtarı ayarla."))
+            target = provider + " / " + model
+            if provider in ("Ollama", "Custom API"):
+                target += " · " + endpoint
+            prompt = answer_prompt(review, f.language) if review else interpretation_prompt(question, f.language)
+            notice = ("Sorun ve onayladığın yorum {0} ile paylaşılsın mı? Ücret oluşabilir." if review else
+                      "Sorunun tamamı {0} ile paylaşılsın mı? Ücret oluşabilir.")
+            if not messagebox.askyesno(self.t("Model kullanımı"), self.t(notice).format(target)):
+                return
+            clear()
+            note(self.t("İşlem sürüyor…"))
+            cancel = self.button(panel, self.t("İptal"), lambda: (self.app.cancel_job(), clear()))
+
+            def work():
+                try:
+                    reply = self.app.call_model(prompt, settings, tokens=1200)
+                    if review:
+                        if isinstance(reply, str) and reply.strip() and len(reply) <= 20000:
+                            return reply.strip()
+                        return None
+                    return parse_interpretation(question, reply)
+                except Exception:
+                    # Provider errors may contain credentials or user data.
+                    return None
+
+            def finish(result):
+                if not cancel.winfo_exists():
+                    return
+                clear()
+                if current() != question:
+                    return note(self.t("Soru değişti. Yeniden yorumlat."))
+                if result is None:
+                    return note(self.t("Geçerli yanıt alınamadı. Ayarları kontrol et veya yerel öneriyi kullan."))
+                note(self.t("Model önerisi · doğrulanmadı") + " · " + provider + " / " + model, TEAL)
+                if review:
+                    answer = ScrolledText(panel, height=9, wrap="word", font=("Arial", 12))
+                    answer.pack(fill="x")
+                    answer.insert("1.0", result)
+                    answer.configure(state="disabled")
+                    return show_plan(question, review.proposal, review)
+                note(self.t("Amaç · ") + result.intent)
+                if result.claim:
+                    note(self.t("İddia · ") + result.claim)
+                if result.facts:
+                    note(self.t("Sorudan alıntılar · ") + " / ".join(result.facts))
+                if result.clarify:
+                    note(result.clarify, TEAL)
+                    box.focus_set()
+                    return note(self.t("Yanıtını yukarıdaki soruya ekle ve yeniden yorumlat."))
+                self.button(panel, self.t("Doğru anladın, yanıt öner"), lambda: consult(result), side="top")
+                show_plan(question, result.proposal, result)
+
+            self.app.background(work, finish)
+
         self.button(actions, self.t("Yol öner"), preview, True)
+        self.button(actions, self.t("Sorumu modele yorumlat"), consult)
         self.label(self.t("Amacı kendin seç"), 11, MUTED, True)
         for i in range(0, len(GOALS), 2):
             row = self.row()

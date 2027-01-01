@@ -2,6 +2,8 @@
 
 ## Problem-led research
 
+- [x] Review a domain-neutral model interpretation before requesting an answer or opening a local plan. tests.test_research and tests.test_guided_ui exercise verbatim grounding, ambiguity, consent, revised questions and empty measurement fields using simulated replies. Semantic accuracy and live provider behavior remain unmeasured.
+
 - [x] Propose an editable starting point from the user's own question. Test Turkish and English forecasts, explicit formulas, ambiguity, goal overrides, retained context, practice isolation and feedback replay in tests.test_research. Local rules cannot infer missing measurements.
 - [x] Connect question entry, review, hypothesis and required observations to the Tk guide and five notebook templates. Confirm before opening a template or contacting a model. Test backtracking, language selection and the complete feedback loop. Compare up to 12 named numeric alternatives against one observation. Text-only explanations remain unranked.
 - [x] Generate next-term hypotheses from ordered observations. Test constant difference, second difference, ratio, repeated blocks and abstention in tests.test_patterns. Freeze the rule before an independent observation and require its source. No general rule is established.

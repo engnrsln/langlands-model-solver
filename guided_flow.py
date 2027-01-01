@@ -85,10 +85,17 @@ class GuidedFlow:
     plan: str = ""
     practice: bool = False
 
-    def begin(self, question, goal=None):
+    def begin(self, question, goal=None, *, review=None):
         """Accept a proposal or override it with an explicit user goal."""
         question = question.strip()
         proposal = propose(question) if question else None
+        if review is not None:
+            if question != review.question or goal is not None:
+                raise ValueError("stale interpretation")
+            proposal = review.proposal
+            goal = GOALS[proposal.goal]
+            if proposal.template:
+                raise ValueError("use notebook")
         if goal is None:
             if proposal is None or proposal.template or proposal.goal == 5:
                 raise ValueError("Choose a goal")
@@ -104,7 +111,7 @@ class GuidedFlow:
                 evidence = proposal.evidence
             elif proposal.goal == 0 and goal == GOALS[0]:
                 evidence = proposal.evidence
-        if question != self.question or goal != self.goal or not self.evidence:
+        if review is not None or question != self.question or goal != self.goal or not self.evidence:
             self.__init__(language=self.language, goal=goal, question=question, evidence=evidence,
                           plan=self.t(hypothesis(GOALS.index(goal), kind)) if question else "")
         self.stage = "evidence"
