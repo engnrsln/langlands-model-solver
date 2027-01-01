@@ -8,7 +8,7 @@ from statistics import median
 import re
 from typing import Optional
 
-from counterexamples import scan
+from counterexamples import minimum_witness, scan
 from research import propose, hypothesis
 from lean_claims import theorem
 from locales import translate
@@ -190,6 +190,8 @@ class GuidedFlow:
                    else self.t("Verdiğin bilgi, incelemek istediğin durumu tam olarak anlatıyor mu?"))
         if self.goal in GOALS[1:4] and re.search(r"\bn\b", text):
             default = self.t("İfaden 1 ile 100 arasındaki tüm tam sayıları kapsıyor mu?")
+        if self.goal in GOALS[1:4] and re.search(r"\b[xy]\b", text):
+            default = self.t("Yazılı koşullar altında −10 ile 10 arasındaki tam sayı örneklerini sınayalım mı?")
         if self.goal == GOALS[4]:
             default = self.t("Öngörüler aynı olay ve aynı birim için mi?") if alternatives(text) else self.t("Açıklamalar aynı olayı mı anlatıyor?")
         questions = dict.fromkeys([default] + ([question.strip()] if question.strip() else [])) if text else {}
@@ -300,7 +302,34 @@ class GuidedFlow:
         self.reasons.append(self.t("Ortanca · {0}. Uç değerler ortalamayı etkileyebilir.").format(display(median(values))))
         self.raw = f"({self.evidence}) → {sum(values)} / {len(values)} = {mean}"
 
+    def _grid(self):
+        # A free-text condition cannot be enforced by the expression parser.
+        if len(self.assumptions) != 1 or not all(self.assumptions.values()):
+            self.reasons = [self.t("Yalnızca ifadeye yazılan koşullar hesaplanabilir. Kapsamı onayla.")]
+            self.recommendation = "evidence"
+            return
+        try:
+            data = minimum_witness(self.evidence)
+        except (ValueError, ArithmeticError, RecursionError):
+            self.reasons = [self.t("Bu ifadeyi yerel olarak sınayamadık. Örnek biçim: n^2 >= n")]
+            return
+        self.raw = json.dumps(data,ensure_ascii=False,indent=2)
+        self.interval = self.t("−10 ile 10 arasındaki tam sayılar · yazılı koşullarla")
+        self.uncertainty = self.t("Taranmayan veya tanımsız değerler")
+        self.confidence = self.t("Yalnızca hesaplanan değerler için yüksek")
+        self.reasons = [self.t("Mutlak değerler toplamı en küçük olan noktalardan başladık. {0} nokta sınandı.").format(data["checked"])]
+        witness = data["witness"]
+        if witness:
+            point = ", ".join(f"{k}={v}" for k,v in witness["point"].items())
+            self.result = self.t("Karşı örnek · {0}, sol {1}, sağ {2}").format(point,witness["left"],witness["right"])
+            self.recommendation = "feedback"
+        else:
+            self.result = self.t("Sınanan değerlerde karşı örnek yok. Genel kanıt yok.")
+            self.recommendation = "check_nat"
+
     def _check(self):
+        if re.search(r"\b[xy]\b",self.evidence) and not re.search(r"\bn\b",self.evidence):
+            return self._grid()
         try:
             variable = "n" in self.evidence
             report = scan(self.evidence, 1, 100 if variable else 1)

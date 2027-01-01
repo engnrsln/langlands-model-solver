@@ -94,3 +94,55 @@ def scan(claim, start, end, primes=False):
                      if checked else "Inconclusive: no defined points tested.")
     lines.append(f"Defined points checked: {checked}. Undefined points skipped: {skipped}.")
     return Scan("\n\n".join(lines), checked, skipped, witness)
+
+
+def minimum_witness(claim, radius=10):
+    """Find a minimum-L1 integer witness for an x/y claim with explicit sign premises."""
+    from itertools import product
+    from lean_claims import literal, split_claim, theorem
+    if type(radius) is not int or not 1 <= radius <= 25:
+        raise ValueError("Expected a radius from 1 to 25")
+    theorem(claim)  # Same restricted grammar and denominator constraints as the Lean translation.
+    conditions, body = split_claim(claim)
+    names = sorted(set(re.findall(r"\b[nxy]\b", body)))
+    if not names or "n" in names:
+        raise ValueError("Expected x or y")
+    left, relation, right = re.split(r"(<=|>=|==|!=|<|>|=)",body)
+    signs = {"≠":operator.ne, "≥":operator.ge, "≤":operator.le, ">":operator.gt, "<":operator.lt}
+
+    def compile_side(expr):
+        source = expr.strip().replace("^","**")
+
+        def visit(node):
+            if isinstance(node,ast.Constant):
+                value = literal(node,source)
+                return lambda point: value
+            if isinstance(node,ast.Name):
+                return lambda point: point[node.id]
+            if isinstance(node,ast.UnaryOp):
+                arg = visit(node.operand)
+                return lambda point: -arg(point)
+            lhs = visit(node.left)
+            if isinstance(node.op,ast.Pow):
+                return lambda point: lhs(point)**node.right.value
+            rhs = visit(node.right)
+            op = OPS[type(node.op)]
+            return lambda point: op(lhs(point),rhs(point))
+        return visit(ast.parse(source,mode="eval").body)
+
+    lhs, rhs = compile_side(left), compile_side(right)
+    grid = product(range(-radius,radius+1),repeat=len(names))
+    result = dict(claim=claim, radius=radius, conditions=conditions, order="L1, lexicographic",
+                  checked=0, excluded=0, witness=None)
+    for values in sorted(grid,key=lambda v:(sum(map(abs,v)),v)):
+        point = dict(zip(names,values))
+        if not all(signs[sign](point[k],0) for k,sign in conditions.items()):
+            result["excluded"] += 1
+            continue
+        exact = {k:Fraction(v) for k,v in point.items()}
+        a,b = lhs(exact),rhs(exact)
+        result["checked"] += 1
+        if not RELATIONS[relation](a,b):
+            result["witness"] = dict(point=point,left=str(a),right=str(b),size=sum(map(abs,values)))
+            break
+    return result

@@ -61,3 +61,9 @@ class HistoryTests(unittest.TestCase):
         self.assertIsNone(history.investigate(row,[dict(peer,is_example=True)],{}))
         self.assertEqual(history.investigate(self.rows[2],[peer],{}),("P",None))
         self.assertEqual(original,row["conditions"])
+
+    def test_graph(self):
+        from experiments.graph import layout
+        a,b,c,d,e = [r["id"] for r in self.rows]
+        self.assertEqual(layout(self.rows,{b:{a},c:{a,b}},c),{a:(0,0),b:(1,0),c:(2,0)})
+        self.assertEqual(layout(self.rows,{b:{a},c:{a,b}},d),{d:(0,0)})

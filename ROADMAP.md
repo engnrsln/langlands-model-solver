@@ -6,8 +6,8 @@
 - [x] Connect question entry, review, hypothesis and required observations to the Tk guide and five notebook templates. Confirm before opening a template or contacting a model. Test backtracking, language selection and the complete feedback loop. Compare up to 12 named numeric alternatives against one observation. Text-only explanations remain unranked.
 - [x] Generate next-term hypotheses from ordered observations. Test constant difference, second difference, ratio, repeated blocks and abstention in tests.test_patterns. Freeze the rule before an independent observation and require its source. No general rule is established.
 - [x] Investigate missing conditions after mismatches. tests.test_history checks unknown answers, comparable inputs, exclusions and unchanged originals. New scope requires explicit consent. A changed condition is not a causal finding.
-- [ ] Minimize counterexamples beyond the existing ascending one-variable scan, preserving all stated constraints.
-- [ ] Visualize assumption dependencies, including transitive review flags and provenance.
+- [x] Minimize x/y counterexamples in the approved integer box [−10,10] by absolute sum then lexicographic order. tests.test_minimum checks sign and denominator constraints. Extra text conditions and unconfirmed searches abstain. No minimality outside this box.
+- [x] Draw the selected component of explicit dependencies and show trial IDs, source method, answers and transitive review flags. tests.test_history and tests.test_experiment_ui check graph layout and review propagation. No links inferred.
 - [ ] Compare multiple applicable theorems on the same inputs without conflating their hypotheses.
 - [ ] Evaluate the historical next-measurement policy on held-out trials against a fixed baseline.
 - [ ] Retry failed Lean checks only with the same proposition and audited assumptions. Record failed attempts.

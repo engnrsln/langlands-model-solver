@@ -2,7 +2,7 @@
 from tkinter import messagebox, ttk
 import sqlite3
 
-from . import history
+from . import graph, history
 from .specs import conditions_for, field_text, parse_field
 
 
@@ -84,6 +84,8 @@ def review_panel(book, tab, rows, links):
     trial = selector(t("İncelenen deney", "Experiment to review"))
     trial.configure(values=list(map(title, real)))
     trial.current(len(real)-1)
+    ttk.Button(tab, text=t("Bağlantı grafiği","Dependency graph"),
+               command=lambda:graph.show(book,real,links,real[trial.current()]["id"])).pack(anchor="e")
     options = {}
 
     def edit(kind):
