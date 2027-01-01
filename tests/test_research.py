@@ -21,6 +21,8 @@ class ProblemTests(unittest.TestCase):
             self.assertFalse(propose(phrase).evidence)
         self.assertEqual(propose("BSD").template,"A")
         self.assertEqual(propose("tomorrow camera").goal,5)
+        self.assertEqual(propose("Yarın kaç kWh üreteceğim?").goal, 5)
+        self.assertEqual(propose("Will my train arrive tomorrow?").goal, 5)
         self.assertEqual(propose("unknown request").goal,5)
         with self.assertRaises(ValueError):
             GuidedFlow().begin("unrecognized")
@@ -108,3 +110,28 @@ class ProblemTests(unittest.TestCase):
             self.assertIn("A · 2",f.difference)
             self.assertIn("B · -4",f.difference)
             self.assertIn("cannot prove",f.difference)
+
+
+class InterpretationTests(unittest.TestCase):
+    def test_domains_and_unsupported_claims(self):
+        from research import interpretation_prompt, parse_interpretation, answer_prompt
+        for question, fact, route in [
+            ("Yarın üretimi değil, 3 türbinin toplam kaybını tahmin et", "3 türbinin", "forecast"),
+            ("Why did traffic slow after 9?", "after 9", "explore"),
+            ("Compare explanations of the defect in batch 26", "batch 26", "compare"),
+            ("Does BSD hold for this curve?", "BSD", "A"),
+        ]:
+            self.assertIn(question, interpretation_prompt(question, "tr"))
+            fields = dict(intent=question, claim="", facts=[fact], clarify="", route=route)
+            review = parse_interpretation(question, json.dumps(fields))
+            self.assertIn(question, answer_prompt(review, "en"))
+            self.assertFalse(review.proposal.evidence)
+            for change in [dict(claim="invented"), dict(facts=["500"]), dict(route="run"),
+                           dict(outcome="matched"), dict(prediction=5), dict(conditions={})]:
+                with self.assertRaises(ValueError):
+                    parse_interpretation(question, json.dumps(dict(fields, **change)))
+            unclear = parse_interpretation(question, json.dumps(dict(fields, clarify="What unit?")))
+            with self.assertRaises(ValueError):
+                answer_prompt(unclear, "en")
+            with self.assertRaises(ValueError):
+                _ = unclear.proposal
