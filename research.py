@@ -14,6 +14,7 @@ class Proposal:
     template: str = ""
     cue: str = ""
     evidence: str = ""
+    regional: bool = False
 
 
 # Each hypothesis describes a check, not an assertion about the user's data.
@@ -64,6 +65,10 @@ def propose(text):
     def match(options):
         return next((cue for cue in options if " "+normalize(cue)+" " in words), "")
 
+    regional = match(("bölgesel plan", "bölgesel planları", "ülke planlaması", "regional plans",
+                      "regional planning", "national planning", "bölgesel yatırım", "regional investment"))
+    if regional:
+        return Proposal(5, cue=regional, regional=True)
     # Retain the complete expression, including any user-supplied premises.
     wrapped = re.fullmatch(r"(?:verify|check|counterexample|doğrula|karşı örnek|sına)\s*:\s*(.+)", text, re.I)
     suffix = re.fullmatch(r"(.+?)\s+(?:doğru mu|için karşı örnek ara)\??", text, re.I)
@@ -104,7 +109,7 @@ def propose(text):
 
 # Only a route can cross from a model interpretation into a local workflow.
 ROUTES = {key: Proposal(0, "" if key == "mean" else key) for key in CUES}
-ROUTES.update(claim=Proposal(1), counterexample=Proposal(2), verify=Proposal(3),
+ROUTES.update(regional=Proposal(5, regional=True), claim=Proposal(1), counterexample=Proposal(2), verify=Proposal(3),
               compare=Proposal(4), explore=Proposal(5))
 ROUTES.update({key: Proposal(1, template=key) for key in "ABCDE"})
 
@@ -137,6 +142,7 @@ clarify (one most useful question if intent or scope is ambiguous, otherwise emp
 route (one of %s). Write intent and clarify in %s, each at most 400 characters.
 Never supply missing assumptions, predictions, observations, verdicts or proof labels.
 Use explore for general questions, unclear goals or unsupported calculations. Do not force a domain.
+regional compares user-supplied regional resource plans under budget and transfer limits,
 forecast requires loss scenarios, simulate shared risks, sample a sample-based total,
 balance unexplained change, visibility detection rates, count a census, damage a linear loss model,
 class class probabilities, richness unseen species, mean an arithmetic mean.

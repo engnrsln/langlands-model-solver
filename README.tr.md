@@ -37,6 +37,29 @@ Yorumu kabul ediyorsan **Doğru anladın, yanıt öner** ile soruyu ve yorumu ik
 
 Görünürlük, gelecek tahmini ve sınıflandırma hesapları yalnızca aynı seri ve koşullarda açıkça onayladığın bağımsız gözlemlerle güncellenir. Kendi sorunda yüklediğin örnek alıştırma olarak işaretlenir. Modele veri göndermek ayrı bir seçimdir.
 
+## Bölgesel planları karşılaştır
+
+“İki bölgede enerji ve su açığını hangi plan azaltır?” gibi bir soru yazıp **Bölgesel planları karşılaştır** düğmesine bas. **Örneği incele** ile [temsili tabloyu](examples/regions.csv) aç. Verileri ve varsayımları inceledikten sonra kutuyu işaretle ve **Karşılaştır** düğmesine bas. Dosya modele gönderilmez. Soru rapora eklenir. Hangi ölçütlerin kullanılacağını aşağıdaki hesap belirler.
+
+![İki bölgeli temsili plan karşılaştırması](docs/tr/regions.png)
+
+Örnekte 20 M bütçeyle A ve B kalır. A en ucuz plandır. B, 15 M karşılığında elektrik açığını giderir. Su açığı en kötü durumda ikisinde de 15/105 olur. D, B'den pahalıdır ve elektrik açığı daha büyüktür. Bütçeyi 25 M yapıp tekrar onaylarsan C de seçeneklere girer. C her iki açığı da giderir. M temsili bir bütçe birimidir.
+
+**CSV / JSON aç** ile kendi tablonu yükle. UTF-8, virgülle ayrılmış başlıkları örnekle aynı sırada olan CSV veya aynı anahtarlarla JSON nesneleri dizisi kullan. Her plan, senaryo, yıl, bölge ve kaynak birleşimi için tam bir satır gerekir. Eksik ölçüme sıfır yazma.
+
+| Alan | Anlamı |
+|---|---|
+| `plan,scenario,year,region` | Alternatif, senaryo, dört basamaklı yıl ve bölge kimliği |
+| `resource,unit` | Kaynak ve o kaynak için bütün tabloda aynı ölçü birimi |
+| `supply,demand` | Yıllık arz ve talep. Gerekirse daha küçük birime çevirip negatif olmayan tam sayılar kullan. |
+| `cost` | Bu satırın ek maliyeti. Her harcamayı ilgili plan ve senaryoda yalnızca bir kez yaz. Bütçe ile aynı fiyat bazı ve birimi kullan. |
+| `links` | Yıllık tek yönlü aktarım sınırları. Örneğin `R2=25;R3=10`. Boşsa çıkış yoktur. |
+| `source` | Kaynak, sürüm veya tarih. Temsili veride `synthetic` yaz. |
+
+Yıl ve kaynak başına önce yerel ihtiyaç karşılanır. Kalan arz, belirtilen ağda toplam açığı en aza indirecek şekilde aktarılır. Depolama, iletim kaybı ve sektörler arası etki hesaba katılmaz. Bölgesel dağılım tek olmayabilir. Her plan için en yüksek senaryo maliyeti ve her kaynağın yıllar ve senaryolar boyunca en yüksek açık oranı karşılaştırılır. Talep sıfırsa açık payı sıfır kabul edilir. Her ölçütte en az aynı, birinde daha iyi olan bütçe içi alternatif varsa plan elenir. Senaryo olasılığı veya siyasi öncelik varsayılmaz.
+
+**Raporu kaydet** ile soruyu, girdileri, dosyanın SHA-256 değerini, varsayımları ve sonuçları yerel JSON olarak sakla. Rapor ham girdileri içerir. Yeniden hesaplamak için özgün tabloyu sakla. Sınırlar 8 MB, 30.000 satır, 100.000 bağlantı, 60 plan, 100 senaryo, 100 yıl, 200 bölge ve 30 kaynaktır. Gerçek ülke verileriyle doğrulama henüz yapılmadı.
+
 ## İlk tahminini yap
 
 1. **Bir miktarı tahmin et** düğmesine bas. **Hangi soruya yanıt arıyorsun?** listesinden **Yarın ne olabilir?** seçeneğini aç.

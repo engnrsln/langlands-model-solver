@@ -37,6 +37,29 @@ Select **Correct, suggest an answer** to approve the interpretation and send it 
 
 Only explicitly approved independent observations from matching series and conditions can update subsequent visibility, forecast and classification calculations. A sample loaded for your question is labeled as practice. Sending data to a model remains a separate choice.
 
+## Compare regional plans
+
+Type a question such as “Which plan reduces electricity and water shortages across two regions?” and select **Compare regional plans**. Select **Inspect example** to load the [synthetic table](examples/regions.csv). Review the data and assumptions, tick the box and select **Compare**. The file stays local. The question provides report context. The calculation uses the criteria below.
+
+![Synthetic two-region comparison](docs/en/regions.png)
+
+With a budget of 20 M, A and B remain. A costs least. B eliminates the electricity shortage for 15 M. Both have a worst water shortfall of 15/105. D costs more than B and leaves a larger power gap. Raise the budget to 25 M and approve again to include C, which closes both gaps. M represents an arbitrary budget unit.
+
+Use **Open CSV / JSON** for your own table. Supply UTF-8 comma-separated CSV with the same header order as the example or a JSON array of objects with the same keys. Include exactly one row per plan, scenario, year, region and resource combination. Keep missing measurements distinct from zero.
+
+| Field | Meaning |
+|---|---|
+| `plan,scenario,year,region` | Alternative, scenario, four-digit year and region identifier |
+| `resource,unit` | Resource and its common unit throughout the table |
+| `supply,demand` | Annual supply and demand. Scale to smaller units if necessary to use nonnegative integers. |
+| `cost` | Incremental row cost. Count each expense once per plan and scenario using the budget unit and price basis. |
+| `links` | Directed annual transfer capacities such as `R2=25;R3=10`. Blank means no outgoing links. |
+| `source` | Source, revision or date. Use `synthetic` for examples. |
+
+Each year and resource is balanced independently. After meeting local demand, transfers minimize the aggregate gap over the supplied network. Storage, losses and cross-sector effects are excluded. Regional allocations can be nonunique. The comparison minimizes the maximum scenario cost and each resource's maximum annual unmet share across years and scenarios. Zero demand gives zero unmet share. A plan drops out if a feasible alternative is at least as good in every metric and better in one. No scenario probabilities or policy preferences are inferred.
+
+**Save report** stores the question, input data, source SHA-256, assumptions and results as local JSON. Keep the original table to rerun. Limits are 8 MB, 30,000 rows, 100,000 links, 60 plans, 100 scenarios, 100 years, 200 regions and 30 resources. The model has not been validated on real national data.
+
 ## Try a forecast offline
 
 1. Select **Estimate a quantity**. Open the menu under **Which question are you trying to answer?** and choose **What could happen tomorrow?**

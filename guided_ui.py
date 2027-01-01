@@ -173,12 +173,21 @@ class Guide:
                 plan = propose(question)
             except ValueError:
                 return note(self.t("Sorunu en fazla 4000 karakterle yaz."))
-            if plan.goal == 5:
+            if plan.goal == 5 and not plan.regional:
                 note(self.t("Tek bir amaç belirleyemedim."), TEAL)
                 return note(self.t(hypothesis(5)))
             show_plan(question, plan)
 
+        def regional():
+            from planning.ui import Planner
+            self.planner = Planner(self.app.root, f.language, current())
+
         def show_plan(question, plan, review=None):
+            if plan.regional:
+                note(self.t("Bölgesel planları karşılaştır"), TEAL)
+                note(self.t("Arz, talep ve aktarım sınırlarını bütçeyle birlikte incele."))
+                return self.button(panel, self.t("Öneriyi kullan"),
+                                   lambda: regional() if current() == question else preview(), True, side="top")
             title = self.t(GOALS[plan.goal])
             if plan.kind:
                 title += "  /  " + self.t(FORMS[plan.kind][0])
@@ -274,6 +283,7 @@ class Guide:
 
         self.button(actions, self.t("Yol öner"), preview, True)
         self.button(actions, self.t("Sorumu modele yorumlat"), consult)
+        self.button(actions, self.t("Bölgesel planları karşılaştır"), regional)
         self.label(self.t("Amacı kendin seç"), 11, MUTED, True)
         for i in range(0, len(GOALS), 2):
             row = self.row()

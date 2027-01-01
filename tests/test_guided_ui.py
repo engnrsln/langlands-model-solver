@@ -1,3 +1,4 @@
+from tkinter import ttk
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -48,7 +49,7 @@ class DesktopTests(unittest.TestCase):
             yield from self.widgets(child, kind)
 
     def click(self, text):
-        options = {w.cget("text"): w for w in self.widgets(self.root, (tk.Button, tk.Radiobutton))}
+        options = {w.cget("text"): w for w in self.widgets(self.root, (tk.Button, tk.Radiobutton, ttk.Button))}
         self.assertIn(text, options)
         options[text].invoke()
         self.root.update()
@@ -268,3 +269,29 @@ class DesktopTests(unittest.TestCase):
             self.click("Use this plan")
             self.assertEqual(g.kind, "sample")
             self.assertTrue(all(not w.get("1.0", "end-1c") for w in g.measurements))
+
+    def test_regional_review(self):
+        self.guide.question_input.insert("1.0", "Bölgesel planları karşılaştır")
+        self.click("Yol öner")
+        self.click("Öneriyi kullan")
+        self.click("Örneği incele")
+        planner = self.guide.planner
+        planner.calculate()
+        self.assertIsNone(planner.report)
+        planner.approved.set(True)
+        planner.run.invoke()
+        self.assertEqual(planner.report["result"]["frontier"], ["A", "B"])
+        self.assertIn("Bölgesel", planner.report["question"])
+        with TemporaryDirectory() as folder:
+            path = Path(folder)/"report.json"
+            with patch("planning.ui.filedialog.asksaveasfilename", return_value=str(path)):
+                planner.save.invoke()
+            self.assertTrue(json.loads(path.read_text(encoding="utf8"))["is_example"])
+        planner.budget.set("25")
+        self.assertIsNone(planner.report)
+        self.assertFalse(planner.approved.get())
+        planner.win.destroy()
+        self.click("English")
+        self.click("Compare regional plans")
+        self.click("Inspect example")
+        self.assertIn("region", self.guide.planner.preview)

@@ -58,6 +58,15 @@ def guided_screens(app, language):
     assert all(not w.get("1.0", "end-1c") for w in app.guide.measurements)
     click("←  Geri")
     app.guide.question_input.delete("1.0", "end")
+    click("Bölgesel planları karşılaştır")
+    from planning.ui import EXAMPLE
+    planner = app.guide.planner
+    planner.load(EXAMPLE)
+    planner.approved.set(True)
+    planner.run.invoke()
+    assert planner.report["result"]["frontier"] == ["A", "B"]
+    capture(planner.win, folder / "regions.png")
+    planner.win.destroy()
     click("Bir miktarı tahmin et")
     menu = next(visible(root, tk.OptionMenu))
     menu["menu"].invoke(t("Yarın ne olabilir?"))

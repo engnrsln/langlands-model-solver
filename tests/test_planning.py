@@ -45,3 +45,46 @@ class Planning(unittest.TestCase):
         data = parse(json.dumps(rows).encode())
         self.assertEqual(compare(data, 7, "M")["frontier"], [])
         self.assertEqual(compare(data, 8, "M")["frontier"], ["A", "B"])
+
+    def test_independent_min_cut(self):
+        import itertools
+        import random
+        rng = random.Random(9)
+        for _ in range(500):
+            n = rng.randint(2, 7)
+            regions = [str(i) for i in range(n)]
+            rows = [dict(region=k, supply=rng.randrange(20), demand=rng.randrange(20),
+                         links={j: rng.randrange(10) for j in regions if k != j and rng.random() < .5})
+                    for k in regions]
+
+            def cut(side):
+                total = 0
+                for r in rows:
+                    if r["region"] in side:
+                        total += max(0, r["demand"] - r["supply"])
+                        total += sum(v for j, v in r["links"].items() if j not in side)
+                    else:
+                        total += max(0, r["supply"] - r["demand"])
+                return total
+
+            capacity = min(cut(set(s)) for k in range(n+1)
+                           for s in itertools.combinations(regions, k))
+            deficit = sum(max(0, r["demand"] - r["supply"]) for r in rows)
+            self.assertEqual(balance(rows)["gap"], deficit - capacity)
+
+    def test_synthetic_81_regions(self):
+        import itertools
+        from io import StringIO
+        from planning import FIELDS
+        output = StringIO()
+        writer = csv.writer(output)
+        writer.writerow(FIELDS)
+        axes = range(3), range(3), range(2030, 2050), range(81), ("A", "B")
+        for p, s, y, i, r in itertools.product(*axes):
+            writer.writerow([p, s, y, i, r, "u", 100+s+(15 if i%2 else -15), 100,
+                             1+p, f"{(i+1)%81}={6*p}", "synthetic"])
+        data = parse(output.getvalue().encode())
+        self.assertEqual(len(data["rows"]), 29160)
+        report = compare(data, 20000, "M")
+        self.assertEqual(len(report["details"]), 360)
+        self.assertEqual(report["frontier"], ["0", "1", "2"])

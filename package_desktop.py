@@ -13,7 +13,7 @@ FILES = """research_metrics.py langlands_solver.py guided_ui.py guided_flow.py r
 counterexamples.py custom_response.py ollama_report.py process_limits.py step_checks.py
 lean_setup.py lean_claims.py natural_claims.py solver_core.py clause_index.py gln_results.json
 challenge_metadata.json gln_theorems.json requirements.txt locales/__init__.py locales/en.json
-examples/events.jsonl examples/series.json""".split()
+examples/events.jsonl examples/series.json examples/regions.csv""".split()
 
 
 def build(folder):
@@ -24,7 +24,7 @@ def build(folder):
     folder.mkdir(parents=True, exist_ok=True)
     path = folder/f"langlands-{host}.zip"
     files = [ROOT/f for f in FILES]
-    for package in ("experiments","estimation"):
+    for package in ("experiments","estimation","planning"):
         files.extend((ROOT/package).glob("*.py"))
     entries = {p.relative_to(ROOT).as_posix():p.read_bytes() for p in files}
     entries[launcher] = script.encode()

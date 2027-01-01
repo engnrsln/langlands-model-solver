@@ -11,6 +11,7 @@
 - [ ] 5. Review model alternatives, parameters, constraints and expert sign-off. Require dimension checks and reject unsupported relationships. The first solver has fixed equations.
 - [ ] 6. Add stock transitions, construction delays and shared shocks. Test conservation across years and seeded replay. Annual balances currently reset each year.
 - [x] 7a. Compare supplied alternatives under a common budget. Test infeasibility, dominance, ties and independent scenario totals. Only supplied plans are ranked.
+- [x] Open verified table structures from the bilingual guide and export scenario evidence. tests.test_guided_ui checks approval and invalidation. tests.test_planning compares 500 small networks with exhaustive minimum cuts and runs 29,160 synthetic rows across 81 fictional regions. No real national inferences.
 - [ ] 7b. Generate candidate investment portfolios with explicit service and equity constraints. Match exhaustive enumeration on small cases and report solver gaps.
 - [ ] 8. Link reviewed geographic layers to region IDs. Test coordinate reference systems, boundary versions and unmatched areas before using maps.
 - [ ] 9. Backtest against held-out historical periods and naive baselines. Check release dates, leakage, uncertainty coverage and errors by region.
