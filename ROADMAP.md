@@ -11,7 +11,7 @@
 - [x] Compare named rules on identical contexts and supplied observations in All records. Tests cover two coefficient bounds, disagreement, separate answers and exclusion of unrelated inputs. Applicability is for the reviewer to decide.
 - [x] Compare subsequent mismatch yield for the suggested group versus the first eligible group using a chronological two-thirds split. tests.test_evaluation checks a six-trial synthetic fixture, no lookahead and missing coverage. No prospective evidence of improvement.
 - [x] Retry supported linarith failures once with explicit nonnegative squares and the original time budget. tests.test_lean_retry checks identical statement binders, axiom filtering, failed attempts and timeout reporting. Lean 4.24.0 accepted x^4 ≥ 0 over integers on retry. No fallback for field_simp or unsupported syntax.
-- [ ] Replay saved experiments with versioned inputs and compare recomputed results without changing original outcomes.
+- [x] Replay new local-v1 trials from saved inputs and observations. tests.test_replay covers A–E, free comparison, manual, sequence, offline source reuse and drift detection. tests.test_experiment_ui confirms the stored row stays unchanged. Unversioned rows remain readable but cannot replay.
 - [x] Search only the first 4–100 user-supplied values, test 1–10 withheld values and store exact gaps. tests.test_experiment_ui exercises 36 versus 37. Independence is declared by the user and cannot be authenticated.
 - [x] Score previously issued threshold forecasts against user-confirmed independent observations with Brier score, bin counts and Wilson 95% intervals. tests.test_evaluation covers revisions and exclusions. No real validation cohort available here. Intervals assume independent cases.
 

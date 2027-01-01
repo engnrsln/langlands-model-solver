@@ -19,7 +19,7 @@ class Preview:
     def record(self, answers, classification=None):
         require(set(answers) == set(self.questions))
         c = self.comparison
-        return ledger.trial(theorem=self.theorem, template=self.kind, inputs=self.data,
+        return ledger.trial(theorem=self.theorem, template=self.kind, inputs=dict(self.data,engine="local-v1"),
                             conditions=answers, prediction=c.prediction, observation=c.observation,
                             difference=c.difference, outcome=c.outcome, method=self.method,
                             is_example=self.example, discrepancy_class=classification)
@@ -38,6 +38,7 @@ def prepare(kind, theorem, fields, observed, method, example=False, extra="", ma
         questions = list(conditions_for(kind, parse_fields({"primes": data["primes"]})
                          if kind in ("A", "B") else {}))
         data["manual_comparison"] = True
+        data["manual_expected"] = expected
     else:
         data = parse_fields(fields)
         c = evaluate(kind, data, parse_fields(observed))

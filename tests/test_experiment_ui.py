@@ -277,3 +277,22 @@ class DesktopExperiments(TestCase):
             box = next(w for w in book.body.winfo_children() if isinstance(w,ttk.Combobox))
             self.assertIn("First · Second",box.get())
             self.click(book.win,"Return to statistics")
+
+    def test_replay_screen(self):
+        with TemporaryDirectory() as folder:
+            self.click(self.root,"English")
+            self.click(self.root,"Experiment notebook")
+            book = self.app.guide.experiments
+            book.path = Path(folder)/"records.db"
+            item = prepare("free","Test",{"description":"x","expected_text":"3"},
+                           {"observed_text":"4"},"manual")
+            record = item.record({})
+            ledger.save(record,confirmed=True,path=book.path)
+            self.click(book.win,"Statistics")
+            tabs = next(w for w in book.body.winfo_children() if isinstance(w,ttk.Notebook))
+            tabs.select(3)
+            self.root.update()
+            self.click(book.win,"Replay calculation")
+            self.assertTrue(any(str(w.cget("text")).startswith("Same output") for w in
+                                book.body.winfo_children() if isinstance(w,ttk.Label)))
+            self.assertEqual(ledger.read(book.path)[0],[record])

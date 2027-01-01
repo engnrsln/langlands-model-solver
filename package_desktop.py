@@ -9,7 +9,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
 HOSTS = {"Windows":"start.cmd", "Darwin":"start.command", "Linux":"start.sh"}
-FILES = """langlands_solver.py guided_ui.py guided_flow.py research.py exploration.py references.py
+FILES = """research_metrics.py langlands_solver.py guided_ui.py guided_flow.py research.py exploration.py references.py
 counterexamples.py custom_response.py ollama_report.py process_limits.py step_checks.py
 lean_setup.py lean_claims.py natural_claims.py solver_core.py clause_index.py gln_results.json
 challenge_metadata.json gln_theorems.json requirements.txt locales/__init__.py locales/en.json
