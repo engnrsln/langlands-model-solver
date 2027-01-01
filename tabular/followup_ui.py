@@ -10,6 +10,7 @@ from . import LIMIT, read, unique
 from . import followup as core
 from .scope import describe
 from .methods import CATALOG
+from .interval_ui import DesignFields, assumptions, interval_lines
 
 ERRORS = (ValueError, TypeError, AttributeError, KeyError, RecursionError, OSError, csv.Error)
 
@@ -63,8 +64,9 @@ class Followup:
             exclude = {s["value"],s["group"],s["unit"],s["origin"]["identifier"]}
             names = [name for name in self.table.names if name not in exclude]
             ttk.Combobox(form,textvariable=var,values=["",*names],state="readonly").grid(row=7,column=1,sticky="ew")
-        ttk.Button(form,text=t("Planı kaydet","Save plan"),command=self.save_plan).grid(row=8,column=0,pady=5)
-        ttk.Button(form,text=t("Kayıtlı planı aç","Open saved plan"),command=self.load_plan).grid(row=8,column=1)
+        self.design = DesignFields(form,self.report,t)
+        ttk.Button(form,text=t("Planı kaydet","Save plan"),command=self.save_plan).grid(row=10,column=0,pady=5)
+        ttk.Button(form,text=t("Kayıtlı planı aç","Open saved plan"),command=self.load_plan).grid(row=10,column=1)
         self.buttons = bar = ttk.Frame(w)
         bar.pack(fill="x",padx=14)
         self.out = ScrolledText(w,wrap="word",font=("Arial",12),padx=8,pady=8)
@@ -90,6 +92,13 @@ class Followup:
     def error(self, exc):
         t = self.t
         msg = {
+            "sampling": t("Emin değilsen güven aralığı seçeneğini kapatıp gözlemleri karşılaştır.",
+                          "If unsure, turn off the interval option and compare observations only."),
+            "population": t("Hedef kitleyi 1–300 karakterle tanımla.", "Describe the population in 1–300 characters."),
+            "sizes": t("Her sayı asgari kayıt sayısını karşılamalı. Toplam en fazla 50.000.",
+                       "Meet the minimum for each sample. Total limit 50,000."),
+            "bounds": t("Önceden bilinen alt ve üst sınırları artan sırada yaz.",
+                        "Enter known lower and upper limits in ascending order."),
             "stratum": t("Alt grup sütununu iki dosyada da kontrol et.", "Check the subgroup column in both files."),
             "ids": t("İki dosyada da ayrı, dolu ve benzersiz bir kimlik sütunu seç.",
                      "Use a separate, complete, unique ID column in both files."),
@@ -114,7 +123,7 @@ class Followup:
             fields = {k:v.get().strip() for k,v in self.fields.items()}
             for k in ("minimum","tests"):
                 fields[k] = int(fields[k])
-            text = core.freeze(self.table,self.report,**fields)
+            text = core.freeze(self.table,self.report,design=self.design.values(),**fields)
             if self.save(text):
                 self.lock(text)
         except ERRORS as exc:
@@ -143,7 +152,8 @@ class Followup:
         t = self.t
         rule = json.loads(text)["rule"]
         self.summary = "\n".join([
-            self.description() + f"  ·  {rule['direction']} {rule['threshold']} " + self.report["settings"]["target"],
+            self.description(),
+            t("Beklenti · ","Expectation · ") + f"{rule['direction']} {rule['threshold']} " + self.report["settings"]["target"],
             t("En az kayıt / grup · ","Minimum per group · ") + str(rule["minimum"]),
             t("Planlanan sınamalar · ","Planned checks · ") + str(rule["tests"]),
             t("Olası seçim yanlılığı · ","Possible selection bias · ") + rule["bias"],
@@ -151,6 +161,8 @@ class Followup:
             t("Plan özeti · ","Plan fingerprint · ") + core.fingerprint(text),
             t("Bağımsızlık ve planın ne zaman yazıldığı doğrulanamaz. Eşiğe eşitlik koşulu karşılamaz.",
               "Independence and planning time cannot be verified. Equality does not meet the strict threshold.")])
+        if "design" in rule:
+            self.summary += "\n" + "\n".join(assumptions(rule,t))
         if rule["stratum"]:
             self.summary += "\n" + t("Her alt grupta aynı asgari sayı aranır · ",
                                      "The same minimum applies within each subgroup · ") + rule["stratum"]
@@ -208,11 +220,17 @@ class Followup:
             "small": t("Yeterli ölçüm yok.","Too few readings."),
             "scale": t("Ondalık ayırıcıyı kontrol et.","Check the decimal mark."),
             "incomplete": t("Eksik veya geçersiz kayıt var.","Missing or invalid records.")}
-        lines = [labels[r["status"]],r["source"]]
+        lines = [t("Örneklem · ","Sample · ")+labels[r["status"]]]
+        rule = json.loads(self.text)["rule"]
+        unit = self.report["settings"]["target"]
         lines.extend(labels[k] for k in r["reasons"])
         if "gap" in r:
-            lines.append(t("Ölçülen sonuç − eşik · ","Observed result − threshold · ") +
-                         r["gap"] + " " + self.report["settings"]["target"])
+            method = self.report["settings"]["method"]
+            metric = core.METRICS[method]
+            label = CATALOG[method].labels[self.language=="en"] if method!="compare" else t("Ortalama farkı","Difference of means")
+            observed = r["report"]["result"][metric]
+            lines.append(f"{label} · {observed} {unit}   " + t("Beklenti","Expectation") +
+                         f" · {rule['direction']} {rule['threshold']} {unit}   " + t("Fark","Gap") + f" · {r['gap']} {unit}")
         if "strata" in r:
             if r["reversal"]:
                 lines.append(t("Tüm alt gruplarda farkın yönü genel sonucun tersi. Grup bileşimlerini incele.",
@@ -222,9 +240,10 @@ class Followup:
                 n,m = map(len,cell["rows"])
                 lines.append(f"{cell['label']} · {b} ({m}) − {a} ({n}) = {cell['difference']} " +
                              self.report["settings"]["target"])
-        lines.extend([t("Bu karşılaştırma kanıt, nedensellik veya istatistiksel anlamlılık göstermez. Güven aralığı hesaplanmadı.",
-                        "This comparison establishes no proof, causality or statistical significance. No confidence interval was calculated."),
-                      self.summary])
+        lines.extend(interval_lines(r,self.report["settings"]["target"],self.language,t))
+        lines.extend([t("Bu karşılaştırma kanıt veya nedensellik göstermez. Örnekleme yanlılığı sonucu değiştirebilir.",
+                        "This comparison cannot establish proof or causation. Sampling bias can change the result."),
+                      r["source"],self.summary])
         if "report" in r:
             lines.append(explain(r["report"],self.language,True))
         self.show("\n\n".join(lines))

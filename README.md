@@ -69,7 +69,21 @@ The first comparison above is exploratory. The difference between the two means 
 
 Supported checks are the mean, median and difference between two group means with an explicit unit column and target unit, without an additional measurement protocol. Use unique, nonempty IDs from a common system. Overlap blocks the check. An undersized sample or unusable readings within scope leave it inconclusive. To examine differences in group composition, choose a category such as site before saving the plan. Each category must contain enough readings from both groups. A reversal across all categories is flagged.
 
-The local files preserve a rule for replay. They cannot establish when it was chosen or whether the samples are independent. Multiple checks can produce incidental matches. Report all outcomes. A threshold comparison provides no proof, causal conclusion, significance test or confidence interval.
+The local files preserve a rule for replay. They cannot establish when it was chosen or whether the samples are independent. Multiple checks can produce incidental matches. Report all outcomes. The default comparison is descriptive. It provides no proof or causal conclusion.
+
+### How much can the sample tell us?
+
+In **Open example**, choose **Median**, **Review selection**, **Approve and calculate**, then **Check on new data**. For this synthetic exercise, set the expectation to `> 200` ms, the minimum to `6` and the number of checks to `1`. Describe a potential bias and an alternative explanation.
+
+Select **Specify sampling conditions for a confidence interval**. For the exercise, suppose the six new observations are independent random draws from the same population and the count was fixed before sampling. Confirm the three conditions, enter a target population and set **Sample size** to `6`. Use **Save plan**, **Open new sample** with [the second table](examples/measurement-followup.csv), then **Approve and check**.
+
+The sample median is **220 ms**, above 200 ms. The interval for the population median is **100–320 ms**. It includes 200 ms, so the direction remains uncertain. This interval concerns the median of the population. It does not predict the next reading.
+
+![The sample meets the threshold but the interval includes it](docs/en/interval.png)
+
+For real data, leave the option off if any assumption is uncertain. A median uses ordered readings with exact binomial tail probabilities. Means and differences of means require externally known limits on individual readings in the target unit. The Hoeffding bound can span the entire possible range. It covers the overall estimate only.
+
+For `m` planned checks, each two-sided interval uses an error budget of `0.05/m` (Bonferroni). Under the declared design, repeated sampling covers all planned targets together at least 95% of the time. Count the whole family before looking at results. For two checks, six readings no longer suffice for the median interval. Changed sample sizes, invalid readings or breached limits also withhold the interval. The application cannot verify randomization or detect unreported checks.
 
 ### What changed over time?
 

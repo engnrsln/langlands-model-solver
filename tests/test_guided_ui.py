@@ -449,6 +449,42 @@ class DesktopTests(unittest.TestCase):
         self.click("Review selection")
         self.assertTrue(p.run.instate(["disabled"]))
 
+    def test_interval_design(self):
+        self.click("Verimi açıkla")
+        p = self.guide.inspector
+        self.click("Örneği aç")
+        p.method.current(p.method_keys.index("compare"))
+        self.click("Seçimi incele")
+        self.click("Onayla ve hesapla")
+        self.click("Yeni veride sına")
+        dialog = p.follow_dialog
+        d = dialog.design
+        self.assertIsNone(d.values())
+        d.toggle.invoke()
+        self.root.update()
+        self.assertTrue(d.panel.winfo_ismapped())
+        self.assertTrue(dialog.out.winfo_ismapped())
+        with self.assertRaisesRegex(ValueError,"sampling"):
+            d.values()
+        for v in d.confirmations.values():
+            v.set(True)
+        for v in d.sizes:
+            v.set("3")
+        d.bounds["lower"].set("0")
+        d.bounds["upper"].set("400")
+        d.population.set("Test")
+        for k,v in dict(direction=">",threshold=150,minimum=2,tests=3,
+                        bias="Gündüz",alternative="Cihaz").items():
+            dialog.fields[k].set(v)
+        with patch.object(dialog,"save",return_value=True):
+            self.click("Planı kaydet")
+        with patch("tabular.followup_ui.filedialog.askopenfilename",
+                   return_value=Path("examples/measurement-followup.csv")):
+            self.click("Yeni dosyayı aç")
+        self.click("Onayla ve sına")
+        self.assertEqual(dialog.result["interval"]["alpha"],"1/60")
+        self.assertIn("Eşik aralığın içinde",dialog.out.get("1.0","end"))
+
     def test_followup(self):
         self.click("Verimi açıkla")
         p = self.guide.inspector

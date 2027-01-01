@@ -88,6 +88,30 @@ def guided_screens(app, language):
     dialog.run.invoke()
     assert dialog.result["status"] == "missed" and dialog.result["gap"] == "-10"
     dialog.win.destroy()
+    inspector.question.set("")
+    inspector.method.current(inspector.method_keys.index("median"))
+    inspector.preview()
+    inspector.run.invoke()
+    inspector.follow.invoke()
+    dialog = inspector.follow_dialog
+    for key,value in dict(direction=">",threshold="200",minimum=6,tests=1,
+                          bias="Daytime only" if language=="en" else "Yalnız gündüz",
+                          alternative="Device change" if language=="en" else "Cihaz değişikliği").items():
+        dialog.fields[key].set(value)
+    dialog.design.toggle.invoke()
+    for var in dialog.design.confirmations.values():
+        var.set(True)
+    dialog.design.population.set("Synthetic readings" if language=="en" else "Yapay ölçümler")
+    dialog.design.sizes[0].set("6")
+    with patch.object(dialog,"save",return_value=True):
+        dialog.save_plan()
+    with patch("tabular.followup_ui.filedialog.askopenfilename",
+               return_value=table_example.with_name("measurement-followup.csv")):
+        dialog.load()
+    dialog.run.invoke()
+    assert dialog.result["status"] == "met" and dialog.result["interval"]["relative_to_threshold"] == "includes"
+    capture(dialog.win,folder / "interval.png")
+    dialog.win.destroy()
     inspector.load(table_example.with_name("series-readings.csv"))
     inspector.question.set("trend" if language == "en" else "eğilim")
     inspector.suggest()
