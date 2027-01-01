@@ -339,3 +339,20 @@ class DesktopTests(unittest.TestCase):
         self.click("Review selection")
         self.click("Approve and calculate")
         self.assertIn("All selected values are equal", panel.out.get("1.0","end"))
+
+    def test_source_review(self):
+        self.click("Verimi açıkla")
+        panel = self.guide.inspector
+        panel.load(None, b"id,value,when\n01,1,2026-01-01T00:00Z\n01,2,2026-01-02T00:00")
+        self.assertIn("saat farklarını", panel.profile)
+        panel.origin["acquired"].set("2026-01-03")
+        panel.preview()
+        self.assertIn("Aynı kimlik", panel.out.get("1.0","end"))
+        panel.run.invoke()
+        panel.evidence()
+        self.assertIn("2026-01-03", panel.out.get("1.0","end"))
+        self.assertIn("Kullanım izni · bilinmiyor", panel.out.get("1.0","end"))
+        panel.origin["permission"].set("internal")
+        self.assertIsNone(panel.report)
+        panel.load(None, b"reading\n0")
+        self.assertFalse(panel.origin["permission"].get())

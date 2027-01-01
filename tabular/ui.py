@@ -6,6 +6,7 @@ from fractions import Fraction
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from tkinter.scrolledtext import ScrolledText
+from .quality import warnings
 from . import LIMIT, METHODS, read, review, calculate, replay, suggest_method
 
 EXAMPLE = Path(__file__).resolve().parents[1]/"examples/measurement-reference.csv"
@@ -41,6 +42,18 @@ class Inspector:
         self.summary.pack(anchor="w")
         self.summary.config(text=t("Soru yazmadan başlayabilirsin. İlk satırda sütun adları olmalı.",
                                    "Start without a question. Use column names in the first row."))
+        meta = row()
+        self.origin = {}
+        for key, label in [("source", t("Kaynak", "Source")), ("acquired", t("Edinme tarihi", "Acquired")),
+                           ("permission", t("Kullanım izni", "Usage rights")), ("identifier", t("Kimlik", "ID"))]:
+            var = self.origin[key] = tk.StringVar(w)
+            ttk.Label(meta, text=label).pack(side="left")
+            if key == "identifier":
+                self.id_box = ttk.Combobox(meta, textvariable=var, state="readonly", width=10)
+                self.id_box.pack(side="left", padx=4)
+            else:
+                ttk.Entry(meta, textvariable=var, width=14).pack(side="left", padx=4)
+            var.trace_add("write", self.reset)
         self.question = tk.StringVar(w, question)
         prompt = row()
         ttk.Label(prompt, text=t("Sorun (isteğe bağlı)", "Question (optional)")).pack(side="left")
@@ -99,6 +112,9 @@ class Inspector:
     def error(self, exc):
         t = self.t
         messages = {
+            "metadata": t("Kaynak bilgisi alanı en fazla 300 karakter olabilir.", "Use up to 300 printable characters per source field."),
+            "question": t("Soru en fazla 4000 karakter olabilir.", "Use at most 4000 characters for the question."),
+            "date": t("Edinme tarihini YYYY-AA-GG biçiminde yaz veya boş bırak.", "Use YYYY-MM-DD for the acquisition date or leave it blank."),
             "pair": t("Tam iki grup gerekli.", "Exactly two groups are required."),
             "mapping": t("Ölçüm ve gerekiyorsa farklı bir grup sütunu seç.", "Choose a measurement and a separate group column if needed."),
             "unit": t("Birim sütununu ve hedef birimi birlikte belirt.", "Specify both a unit column and target unit."),
@@ -131,6 +147,11 @@ class Inspector:
         self.reset()
         self.data, self.path = table, path
         self.source.config(text=path.name[:30] if path else t("Pano", "Clipboard"))
+        self.id_box.config(values=["", *table.names])
+        for var in self.origin.values():
+            var.set("")
+        self.origin["source"].set(path.name if path else t("Pano", "Clipboard"))
+        self.origin["identifier"].set(next((k for k in table.names if k.lower() in ("kimlik", "id")), ""))
         stats = table.profile()
         n = len(table.rows)
         missing = sum(v["missing"] for v in stats.values())
@@ -141,10 +162,20 @@ class Inspector:
             f"There are {n} records and {len(stats)} columns. {missing} cells are empty. Possible numeric measures · ")
             + (", ".join(numeric)[:120] or t("yok", "none")) +
             (t(" · Tekrarlanan kimlikleri incele.", " · Check repeated IDs.") if repeated_ids else ""))
-        lines = [t("Sütun · sayısal / boş / farklı dolu değer / tekrar",
+        lines = [t("Tarih (YYYY-AA-GG) ve izin alanları boşsa bilinmiyor kabul edilir. Kimlik sütununu kontrol et.",
+                   "Blank date (YYYY-MM-DD) and rights fields mean unknown. Review the ID column."),
+                 t("Sütun · sayısal / boş / farklı dolu değer / tekrar",
                    "Column · numeric / empty / distinct nonempty / repeats")]
         for k,v in stats.items():
             lines.append(f"{k} · {v['numeric']} / {v['missing']} / {v['distinct']} / {v['repeats']}")
+            if v["offsets"]:
+                for offset, indices in v["offsets"].items():
+                    name = {"unknown": t("Saat farkı belirtilmedi", "No offset supplied"),
+                            "invalid": t("Geçersiz tarih", "Invalid timestamp")}.get(offset, "UTC" + offset)
+                    lines.append(f"  {name} · {len(indices)} · " + ", ".join(f"#{j}" for j in indices[:5]))
+                if len(v["offsets"]) > 1:
+                    lines.append(t("Zamanları karşılaştırmadan önce saat farklarını kontrol et.",
+                                   "Check time offsets before comparing timestamps."))
         lines.append(t("İlk 20 kayıt · tekrarlar otomatik silinmez.", "First 20 records · repeated values are retained."))
         lines.append("  |  ".join(table.names))
         lines.extend(f"#{i}   " + "  |  ".join(x[:60] for x in r) for i,r in enumerate(table.rows[:20],1))
@@ -181,7 +212,8 @@ class Inspector:
         value, unit, target, method, group = [v.get() for _,v in self.controls]
         try:
             plan = review(self.data, value, unit, target.strip(), group,
-                          METHODS[self.methods.index(method)], self.question.get())
+                          METHODS[self.methods.index(method)], self.question.get(),
+                          origin={k:v.get().strip() for k,v in self.origin.items()})
         except ValueError as exc:
             return self.error(exc)
         self.plan = plan
@@ -198,6 +230,7 @@ class Inspector:
         else:
             lines.append(t("Birim sütunu seçilmedi. Tüm değerlerin aynı ölçekte olduğunu kontrol et.",
                            "No unit column selected. Check that all values share one scale."))
+        lines.extend(warnings(plan, self.language))
         lines.append(t("Dışarıda kalacak kayıtlar", "Excluded records"))
         lines.extend(f"#{i} · {reasons[reason]} · " + " | ".join(self.data.rows[int(i)-1])[:180]
                      for i,reason in plan["excluded"].items())
@@ -225,8 +258,8 @@ class Inspector:
         if not self.report:
             return
         t = self.t
-        if not messagebox.askyesno(self.win.title(), t("Not, grup adları ve ölçümler kaydedilsin mi?",
-                                                      "Save the note, group labels and measurements?"), parent=self.win):
+        if not messagebox.askyesno(self.win.title(), t("Kaynak bilgileri, kimlikler, not, gruplar ve ölçümler kaydedilsin mi?",
+                                                      "Save source details, IDs, note, groups and measurements?"), parent=self.win):
             return
         name = filedialog.asksaveasfilename(parent=self.win, defaultextension=".json")
         if name:
@@ -242,6 +275,7 @@ class Inspector:
             return self.open()
         name = filedialog.askopenfilename(parent=self.win)
         if name:
+            self.reset()
             try:
                 with open(name, "rb") as stream:
                     raw = stream.read(16_000_001)
@@ -309,6 +343,7 @@ def explain(report, language, details=False):
             count = list(report["excluded"].values()).count(key)
             if count:
                 lines.append(t(tr,en) + f" · {count}")
+    lines.extend(warnings(report, language, details))
     if not details:
         return "\n\n".join(lines)
     lines.extend(["", t("Neye dayanıyor?", "What supports this?"),
@@ -318,5 +353,13 @@ def explain(report, language, details=False):
     lines.extend(f"1 {k} = {v} {u}" for k,v in report["factors"].items() if k and k != u)
     if report["excluded"]:
         lines.append(t("Dışlanan kayıtlar · ", "Excluded records · ") + ", ".join(report["excluded"]))
-    lines.extend(f"#{i}   {g}   {x} {u}" for i,g,x in report["accepted"])
+    ids = report.get("quality", {}).get("row_ids", [])
+    if "origin" in s:
+        origin = s["origin"]
+        for label, key in [(t("Kaynak", "Source"), "source"), (t("Edinme tarihi", "Acquired"), "acquired"),
+                           (t("Kullanım izni", "Usage rights"), "permission"), (t("Kimlik", "ID"), "identifier")]:
+            lines.append(label + " · " + (origin[key] or t("bilinmiyor", "unknown")))
+    for i,g,x in report["accepted"]:
+        label = ids[i-1] if ids else ""
+        lines.append(f"#{i}   {label}   {g}   {x} {u}")
     return "\n".join(lines)

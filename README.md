@@ -31,6 +31,10 @@ Select **Explain my data** without typing a question. Choose **Open CSV / JSON**
 2. Enter “Compare group means” and select **Suggest calculation**. Check the measurement and group columns and approve again. Group A averaged 150 ms and B averaged 400 ms. The cause is unknown.
 3. Select **Show evidence** for the underlying rows. **Save report** writes local JSON including the question, group names and measurements. Select **Recheck report** with the same source file open to repeat the calculation. This checks reproducibility only. It cannot establish source validity or authorship.
 
+**Source details** · Replace the filename with the actual source if needed. Enter the acquisition date as YYYY-MM-DD. Leave unknown usage rights blank. These are user declarations. Check the **ID** column. The review flags differing measurements under the same ID, missing IDs and possible decimal versus thousands separator confusion. The profile lists UTC offsets for ISO timestamps without converting them.
+
+**Unusual values** · For sets of at least eight observations, the inspector flags readings outside the inclusive quartiles by more than 1.5 times the interquartile range. Comparisons screen each group separately. This is a review heuristic. Flagged readings stay in the calculation. Reports include IDs and source metadata. Check for sensitive fields before sharing.
+
 ![Local comparison of two groups](docs/en/table.png)
 
 **Scope.** Use UTF-8 tables with a header and comma, semicolon or tab delimiters, or a JSON array of flat objects with matching keys. Limits are 4 MB, 50,000 rows, 100 columns and 500,000 cells. Dots and commas are decimal marks. Omit thousands separators. When omitting the unit column, confirm all values share the same scale. Conversions operate within ms/s/min/h, mg/g/kg, mm/cm/m/km and Wh/kWh/MWh. Other units must match exactly.

@@ -33,6 +33,12 @@ Kullanıcı ister verisiyle ister sorusuyla başlayabilmeli. Ne ölçmek istedi�
 | G9 · Geri bildirim | Gerçek sonuçla farkı görmek ve en yararlı sonraki ölçümü seçmek | Geçmiş kayıtları koru. Etkilenen sonuçları işaretle. Örnekleri gerçek gözlemlerden ayır. |
 | G10 · Yeni veri türleri | Elektronik tablo, veri tabanı, sensör, belge, görüntü, ses, harita ve özel biçimler eklemek | Her biçim için ayrı okuma, izin, hata ve kapasite testleri yap. Ham veriyle modelin çıkardığı etiketi ayrı tut. |
 
+## Veri kalitesi ve anlaşılırlık
+
+Kaynak, edinme tarihi, kullanım izni ve kimlik alanları eklendi. Farklı ölçümler aynı kimliğe bağlıysa önce birimleri dönüştürerek karşılaştırıyoruz. Veri kalitesi uyarıları tek başına kayıt silmez. Kullanım izni ve tarih beyana dayanır. Verinin güncelliği ve tüm saat dilimi kuralları henüz denetlenmiyor.
+
+`python review_explanations.py --language tr` Türkçe, `--language en` İngilizce değerlendirme formu oluşturur. Bağımsız bir okuyucu ana bulguyu ve sınırını kendi sözleriyle yazar. İkinci kişi her yanıtı değerlendirip yanlış anlaşılmaları kaydeder. Kişi adı yerine kod kullanılır. `python review_explanations.py --score form.json` hesap kontrollerini ve okuyucu değerlendirmesini ayrı gösterir. Gerçek okuyuculardan henüz değerlendirme alınmadı.
+
 ## İlk kabul senaryosu
 
 [Temsili ölçüm tablosunu](examples/measurement-reference.csv) kullanarak önce “Ortanca süre kaç milisaniye?”, ardından “B grubunun ortalaması A grubundan ne kadar farklı?” diye sor.
