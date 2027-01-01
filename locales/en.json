@@ -423,5 +423,7 @@
   "Yalnızca ifadeye yazılan koşullar hesaplanabilir. Kapsamı onayla.": "Only conditions encoded in the expression can be checked. Confirm the scope.",
   "−10 ile 10 arasındaki tam sayılar · yazılı koşullarla": "Integers from −10 to 10 under written conditions",
   "Mutlak değerler toplamı en küçük olan noktalardan başladık. {0} nokta sınandı.": "We tried the smallest sums of absolute coordinates first. Tested {0} points.",
-  "Karşı örnek · {0}, sol {1}, sağ {2}": "Counterexample · {0}, left {1}, right {2}"
+  "Karşı örnek · {0}, sol {1}, sağ {2}": "Counterexample · {0}, left {1}, right {2}",
+  "İki deneme de başarısız oldu. İfade doğrulanmadı.": "Both attempts failed. The claim remains unverified.",
+  "İlk deneme başarısız oldu. İkinci deneme zaman aşımına uğradı.": "The first attempt failed. The second attempt timed out."
 }

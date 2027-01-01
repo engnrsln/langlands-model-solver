@@ -1,6 +1,8 @@
 """Opt-in local Lean installation. Run with python lean_setup.py."""
 from lean_claims import domain, split_claim, theorem
 import hashlib
+import re
+import time
 import io
 import os
 from pathlib import Path
@@ -80,19 +82,64 @@ def run(*args, source=None, timeout=1800, alternate=False):
         raise RuntimeError(f"{Path(args[0]).name} failed: {(exc.stdout + exc.stderr)[-1200:]}") from exc
 
 
+def audit_axioms(output):
+    """A successful process alone is insufficient. Require the final declaration audit."""
+    tail = output.strip().splitlines()
+    if not tail or "sorryAx" in output:
+        raise RuntimeError("Missing or incomplete Lean axiom report")
+    line = tail[-1].strip()
+    match = re.fullmatch(r"(?:'solverClaim'|solverClaim) (?:does not depend on any axioms|depends on axioms: \[(.*?)\])",line)
+    if not match:
+        raise RuntimeError("Missing or incomplete Lean axiom report")
+    axioms = {name.strip() for name in (match[1] or "").split(",") if name.strip()}
+    if axioms - {"propext","Classical.choice","Quot.sound"}:
+        raise RuntimeError("Unapproved axioms")
+    return line
+
+
+def retry_source(source):
+    """Only change the proof body of a generated arithmetic inequality."""
+    original = "(first | linarith | nlinarith)"
+    if not source.endswith(original+"\n#print axioms solverClaim\n"):
+        return None
+    statement, _, body = source.partition(" := by ")
+    if "field_simp" in body:
+        return None
+    names = re.search(r"solverClaim \(([nxy ]+) : (?:Int|Rat)\)",statement)
+    if not names:
+        return None
+    squares = [f"sq_nonneg ({v} ^ {i})" for v in names[1].split() for i in (2,3,4)]
+    tactic = "nlinarith [" + ", ".join(squares) + "]"
+    return statement + " := by " + tactic + "\n#print axioms solverClaim\n"
+
+
 def math_check(claim, *, timeout=120):
     source = theorem(claim)
-    result = run(executable("lake"), "env", "lean", "--stdin", source=source, timeout=timeout)
-    audit = result.stdout.strip()
-    if "solverClaim" not in audit or "sorryAx" in audit:
-        raise RuntimeError("Missing or incomplete Lean axiom report")
-    # Keep the axiom listing separate from tactic linter notices.
-    if "'solverClaim'" in audit:
-        audit = audit[audit.rfind("'solverClaim'"):]
+    deadline = time.monotonic()+timeout
+    attempts = ["Attempt 1"]
+    try:
+        result = run(executable("lake"), "env", "lean", "--stdin", source=source, timeout=timeout)
+    except RuntimeError as exc:
+        alternate = retry_source(source)
+        remaining = deadline-time.monotonic()
+        if (not alternate or remaining <= 0 or
+                not any(msg in str(exc) for msg in ("unsolved goals","linarith failed","failed to prove"))):
+            raise
+        attempts = ["Attempt 1 failed · linarith / nlinarith", "Attempt 2 · explicit square nonnegativity"]
+        source = alternate
+        try:
+            result = run(executable("lake"), "env", "lean", "--stdin", source=source, timeout=remaining)
+        except RuntimeError as second:
+            raise RuntimeError("Attempt 1 failed. Attempt 2 failed. " + str(second)) from second
+        except subprocess.TimeoutExpired as second:
+            second.attempts = 2
+            raise
+    audit = audit_axioms(result.stdout)
     conditions, _ = split_claim(claim)
     scope = ", ".join(f"{v} {sign} 0" for v, sign in conditions.items()) or "none"
     return (f"## Lean 4.24.0 + Mathlib checked only: `{claim.strip()}`\n\n"
-            f"Domain: {domain(claim)}. Assumptions: {scope}\n\n"
+            + "\n".join(attempts) + "\n\n"
+            + f"Domain: {domain(claim)}. Assumptions: {scope}\n\n"
             f"Replay: save the Lean block as Claim.lean and run `lake env lean Claim.lean` inside the managed project.\n\n"
             f"Mathlib revision: {REVISION}\n\n```lean\n{source}```\n\n{audit}")
 

@@ -9,6 +9,7 @@ from lean_claims import theorem
 import tkinter as tk
 from tkinter import messagebox, scrolledtext, ttk, simpledialog, filedialog
 import json
+import subprocess
 import urllib.request
 import urllib.error
 import matplotlib.pyplot as plt
@@ -316,7 +317,18 @@ class LanglandsModelGUI:
             self.set_text(result)
 
         checker = lean_setup.math_check if managed else lean_check
-        self.background(lambda: checker(claim), finish)
+        def check():
+            try:
+                return checker(claim)
+            except RuntimeError as error:
+                if not managed or "Attempt 2 failed" not in str(error):
+                    raise
+                return (f"Lean 4 · {claim}\n" + self.t("İki deneme de başarısız oldu. İfade doğrulanmadı.") + " (linarith / nlinarith → sq_nonneg)")
+            except subprocess.TimeoutExpired as error:
+                if getattr(error, "attempts", 1) != 2:
+                    raise
+                return f"Lean 4 · {claim}\n" + self.t("İlk deneme başarısız oldu. İkinci deneme zaman aşımına uğradı.")
+        self.background(check, finish)
 
     def parameters(self):
         n = simpledialog.askinteger(self.t("Örnek"), "n", initialvalue=self.params[0], minvalue=1, maxvalue=1000000)

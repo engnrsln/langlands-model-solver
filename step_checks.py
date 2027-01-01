@@ -43,14 +43,16 @@ def check_all(claims, budget=90, cancelled=None):
                 results[claim] = Evidence("Unavailable", "Run Setup Lean, then Verify Steps.")
                 continue
             proof = lean_setup.math_check(claim, timeout=min(30, remaining))
-        except subprocess.TimeoutExpired:
-            results[claim] = Evidence("Timeout")
+        except subprocess.TimeoutExpired as exc:
+            results[claim] = Evidence("Timeout", "Attempt 1 failed. Attempt 2 timed out."
+                                      if getattr(exc,"attempts",1)==2 else "Attempt 1 timed out.")
         except (OSError, RuntimeError) as exc:
             # Do not include raw subprocess diagnostics in exported or shared reports.
+            prefix = "Attempt 1 failed. Attempt 2 failed. " if "Attempt 2 failed" in str(exc) else ""
             if any(msg in str(exc) for msg in ("unsolved goals", "ring failed", "linarith failed")):
-                results[claim] = Evidence("Proof failed", "The tactic did not establish this claim.")
+                results[claim] = Evidence("Proof failed", prefix + "The tactic did not establish this claim.")
             else:
-                results[claim] = Evidence("Check failed", "Retry the expression with Lean 4 for diagnostics.")
+                results[claim] = Evidence("Check failed", prefix + "Retry the expression with Lean 4 for diagnostics.")
         else:
             assumptions, _ = split_claim(claim)
             results[claim] = Evidence("Verified under assumptions" if assumptions else "Verified", proof)
