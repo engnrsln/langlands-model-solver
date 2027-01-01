@@ -1,0 +1,125 @@
+"""Descriptive paired analyses. Preserve original row numbers and all exact inputs."""
+from collections import Counter
+from fractions import Fraction
+from math import sqrt
+from statistics import quantiles
+from .scope import day
+
+
+def attach(plan, table, axis, kind, number):
+    settings = plan["settings"]
+    if not axis or axis not in table.names or axis in (settings["value"], settings["unit"],
+                                                       settings.get("protocol", {}).get("denominator")):
+        raise ValueError("axis")
+    settings["axis"] = axis
+    column = table.column(axis)
+    accepted, pairs = [], {}
+    for row in plan["accepted"]:
+        i = row[0]
+        text = column[i-1]
+        value = day(text) if kind == "date" else number(text)
+        if value is None:
+            plan["excluded"][str(i)] = "axis_date" if kind == "date" else "axis_number"
+        else:
+            pairs[str(i)] = str(value)
+            accepted.append(row)
+    plan["accepted"] = accepted
+    plan["axis_values"] = pairs
+    plan["version"] = "table-v6"
+    if "components" in plan:
+        plan["components"] = [c for c in plan["components"] if str(c[0]) in pairs]
+
+
+def issue(plan, kind):
+    xs = plan["axis_values"].values()
+    if kind == "date":
+        if len(set(xs)) != len(xs):
+            return "duplicate_day"
+    elif len(set(xs)) == 1 or len({y for _,_,y in plan["accepted"]}) == 1:
+        return "constant"
+    return ""
+
+
+def centered_ranks(values):
+    """Twice the centered midrank, including ties, in original order."""
+    counts = Counter(values)
+    before = 0
+    ranks = {}
+    for v in sorted(counts):
+        ranks[v] = 2*before + counts[v] - len(values)
+        before += counts[v]
+    return [ranks[v] for v in values]
+
+
+def association(plan):
+    xs = centered_ranks([Fraction(plan["axis_values"][str(i)]) for i,_,_ in plan["accepted"]])
+    ys = centered_ranks([v for _,_,v in plan["accepted"]])
+    xy = sum(x*y for x,y in zip(xs,ys))
+    xx = sum(x*x for x in xs)
+    yy = sum(y*y for y in ys)
+    return dict(rho=format(xy / sqrt(xx*yy), ".9g"), rank_products=[xy,xx,yy])
+
+
+def trend(plan):
+    rows = sorted((day(plan["axis_values"][str(i)]), i, y) for i,_,y in plan["accepted"])
+    days = [(d-rows[0][0]).days for d,_,_ in rows]
+    n = len(rows)
+    # Center calendar time exactly. Each observed day has equal weight.
+    sum_days = sum(days)
+    weights = [n*d-sum_days for d in days]
+    slope = sum(w*r[2] for w,r in zip(weights,rows)) / sum(w*d for w,d in zip(weights,days))
+    changes = [(b[2]-a[2])/(b[0]-a[0]).days for a,b in zip(rows,rows[1:])]
+    flags = []
+    if len(changes) >= 8:
+        q1, _, q3 = quantiles(changes,n=4,method="inclusive")
+        margin = 3*(q3-q1)/2
+        for j, rate in enumerate(changes):
+            if rate < q1-margin or rate > q3+margin:
+                flags.append([rows[j][1],rows[j+1][1],str(rate)])
+    return dict(slope=str(slope), start=str(rows[0][0]), end=str(rows[-1][0]),
+                span_days=days[-1], change_flags=flags, changes_screened=len(changes)>=8)
+
+
+def narrative(report, language, display, suffix, details):
+    r = report["result"]
+    axis = report["settings"]["axis"]
+    def t(tr, en):
+        return en if language == "en" else tr
+    if "rho" in r:
+        direction = r["rank_products"][0]
+        if direction == 0:
+            trend_text = t("Sıralar arasında tek yönde bir ilişki görünmüyor. Başka tür bir ilişki olabilir.",
+                           "No monotone association appears in the ranks. Other relationships are possible.")
+        else:
+            trend_text = (t("Sıralar arasındaki ilişki pozitif.", "The rank correlation is positive.")
+                          if direction > 0 else
+                          t("Sıralar arasındaki ilişki negatif.", "The rank correlation is negative."))
+        lines = [t("İkinci sütun · ", "Second column · ") + axis, trend_text,
+                 t("Sıra ilişkisi", "Rank correlation") + " ≈ " + r["rho"] +
+                 t(" (−1 ters yön, 0 yön yok, +1 aynı yön). Bu sonuç neden göstermez.",
+                   " (−1 opposite, 0 no rank correlation, +1 same direction). This does not establish causation.")]
+        if details:
+            xy,xx,yy = r["rank_products"]
+            lines.append(t("Eşit değerlerin ortalama sırasıyla Spearman katsayısı",
+                           "Spearman correlation using midranks for ties") + f" · {xy} / √({xx} × {yy})")
+        return lines
+    lines = [f"{axis} · {r['start']} — {r['end']}",
+             t(f"Ölçümlere uydurulan doğrunun günlük değişimi {display(r['slope'])}{suffix}. Bu bir gelecek tahmini değildir.",
+               f"The fitted line changes by {display(r['slope'])}{suffix} per day. This is not a forecast.")]
+    flags = r["change_flags"]
+    if not r["changes_screened"]:
+        lines.append(t("Sekizden az aralık var. Sıra dışı değişim taranmadı.",
+                       "Fewer than eight intervals. Unusual changes were not screened."))
+    elif flags:
+        lines.append(t(f"{len(flags)} aralıkta sıra dışı değişim var. Ölçüm koşullarını kontrol et.",
+                       f"Unusual changes in {len(flags)} intervals. Check measurement conditions."))
+        for a,b,rate in flags if details else flags[:3]:
+            dates = report["axis_values"]
+            lines.append(f"#{a} {dates[str(a)]} → #{b} {dates[str(b)]} · {display(rate)}{suffix}" +
+                         t(" / gün", " / day"))
+    else:
+        lines.append(t("Günlük değişimler seçilen sınırı aşmadı.", "No daily change exceeded the screening limits."))
+    if details:
+        lines.append(t("En küçük kareler hesabında her ölçüm eşit ağırlıklı. Sıralı iki kayıt arasındaki fark geçen gün sayısına bölünür. Tarama sınırı çeyreklerin 1,5 çeyrekler arası fark ötesidir.",
+                       "Least squares weights each reading equally. Adjacent differences are divided by elapsed days. Screening fences extend 1.5 interquartile ranges beyond the quartiles."))
+    return lines

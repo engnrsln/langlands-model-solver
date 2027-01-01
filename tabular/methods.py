@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from statistics import quantiles
 from typing import Callable
+from . import relationships
 
 
 def sensitivity(plan):
@@ -48,11 +49,14 @@ class Method:
     needs_base: bool = False
     extra: Callable | None = None
     outputs: tuple = ()
+    axis: str = ""
 
     def issue(self, plan):
         rows = plan["accepted"]
         if len(rows) < self.minimum:
             return "empty" if not rows else "sample"
+        if self.axis:
+            return relationships.issue(plan, self.axis)
         if self.needs_pair and len({g for _,g,_ in rows}) != 2:
             return "pair"
         if self.needs_base and not plan.get("components"):
@@ -109,6 +113,18 @@ CATALOG = {
          "Divide the numerator total by the denominator total on identical rows. Compare with the mean of row rates."),
         needs_base=True, extra=pooled,
         outputs=(("Toplamların oranı","Ratio of totals","pooled"),("Satır oranlarının ortalaması","Mean of row rates","mean"))),
+    "association": Method(("İki ölçümün ilişkisi","Association between readings"),
+        ("İkinci sayısal sütunu seç. Her sütunda tek bir ölçü birimi kullan.",
+         "Select a second numeric column. Use one consistent scale within each column."),
+        ("Spearman katsayısı eşit değerlerin sıralarını ortalar. Birlikte değişim neden göstermez.",
+         "Spearman correlation averages tied ranks. Association cannot establish cause."),
+        minimum=4, axis="number", extra=relationships.association),
+    "trend": Method(("Zaman içindeki eğilim","Trend over time"),
+        ("Tarih sütunu seç. Her gün için en fazla bir ölçüm kullan.",
+         "Select a date column. Use at most one observation per day."),
+        ("En küçük kareler doğrusu gerçek gün aralıklarını kullanır. Tahmin üretmez.",
+         "Least squares uses elapsed calendar days. It does not make a forecast."),
+        minimum=4, axis="date", extra=relationships.trend),
 }
 METHODS = tuple(CATALOG)
 
@@ -133,7 +149,9 @@ def reason(code, language):
     messages = {
         "base": ("Ölçüm protokolünde pozitif payda sütununu ve birimini belirt.",
                  "Set a positive denominator column and unit in the measurement protocol."),
-        "sample": ("Dağılım için en az dört geçerli ölçüm seç.", "Select at least four valid measurements for a distribution."),
+        "sample": ("Bu hesap için en az dört geçerli ölçüm seç.", "Select at least four valid readings for this calculation."),
+        "constant": ("Sütunlardan biri sabit. Sıra ilişkisi hesaplanamaz.", "A column is constant. Rank correlation is undefined."),
+        "duplicate_day": ("Aynı tarih birden fazla satırda var. Önce tek bir seri ve her gün için bir kayıt seç.", "Dates repeat. Select a single series with one record per day."),
         "pair": ("Seçimde tam iki dolu grup gerekli.", "The selection needs exactly two nonempty groups."),
         "empty": ("Uygun ölçüm bulunamadı. Birimi ve kapsamı incele.", "No eligible readings. Check the units and scope."),
         "mapping": ("Ölçüm sütununu ve gerekiyorsa ayrı bir grup sütununu seç.",

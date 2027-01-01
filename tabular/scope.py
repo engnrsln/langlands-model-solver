@@ -43,7 +43,7 @@ def exclusions(table, scope):
 
 
 # Require the whole request to fit, including the words after the last clause.
-ACTION = (r"(?P<action>count|sayım|summary|özet|distribution|dağılım|ratio of totals|toplamların oranı|"
+ACTION = (r"(?P<action>trend|eğilim|association|ilişki|count|sayım|summary|özet|distribution|dağılım|ratio of totals|toplamların oranı|"
           r"median|mean|average|range|compare group means|"
           r"ortanca|ortalama|aralık|grupları karşılaştır)")
 FIELD = r'(?:"[^"\n]+"|[\w.-]+)'
@@ -73,7 +73,7 @@ def parse_request(table, text):
 
     op = (found["op"] or "").strip().lower()
     action = found["action"].casefold().replace("i̇", "i")
-    method = {"sayım":"count", "özet":"summary", "dağılım":"distribution",
+    method = {"eğilim":"trend", "ilişki":"association", "sayım":"count", "özet":"summary", "dağılım":"distribution",
               "ratio of totals":"pooled", "toplamların oranı":"pooled", "ortalama":"mean", "average":"mean", "ortanca":"median", "aralık":"range",
               "compare group means":"compare", "grupları karşılaştır":"compare"}.get(action,action)
     return method, selection(table, field("column"), {"is":"=", "is not":"!="}.get(op,op),
