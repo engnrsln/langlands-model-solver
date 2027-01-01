@@ -356,3 +356,24 @@ class DesktopTests(unittest.TestCase):
         self.assertIsNone(panel.report)
         panel.load(None, b"reading\n0")
         self.assertFalse(panel.origin["permission"].get())
+
+    def test_reviewed_scope(self):
+        self.click("Verimi açıkla")
+        panel = self.guide.inspector
+        panel.load(None, b"day,team,value\n2025-01-01,A,1\n2025-01-02,B,2\n2025-01-03,A,3")
+        panel.question.set("ortalama için team = A ve day 2025-01-01 ile 2025-01-02 arasında")
+        panel.suggest()
+        self.assertEqual(panel.scope["match"].get(),"A")
+        panel.preview()
+        panel.run.invoke()
+        self.assertEqual(panel.report["result"]["mean"], "1")
+        panel.scope["end"].set("2025-01-03")
+        self.assertIsNone(panel.report)
+        with patch("tabular.ui.messagebox.askyesno",return_value=False) as confirm:
+            panel.preview()
+            confirm.assert_called_once()
+            self.assertIsNone(panel.plan)
+        panel.question.set("ortalama için team = A veya B")
+        self.assertFalse(panel.scope["match"].get())
+        panel.suggest()
+        self.assertIn("eşleştiremedim",panel.out.get("1.0","end"))

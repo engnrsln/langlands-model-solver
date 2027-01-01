@@ -44,7 +44,8 @@ Target explanation after review
 
 - [x] Independent arithmetic reference in tests.test_measurement_reference. This checks the fixture only.
 - [x] Exercise the local table inspector with the reference case, changing the target before approval, asking a second question, replaying a saved report and pasting unrelated columns. tests.test_tabular and tests.test_guided_ui cover malformed inputs, changed files and repeated values.
-- [ ] Test independent reader comprehension, arbitrary filters, provenance, missing metadata and ambiguous measurement scales. Questions currently suggest calculations by keyword only.
+- [x] G3 subset. Review one exact label condition and one inclusive ISO date window together or separately. tests.test_scope and tests.test_guided_ui cover both languages, ambiguous input, changed selections, leap dates, missing labels, replay and quality diagnostics within scope. Filtered reports use table-v3. Older unfiltered reports remain readable.
+- [ ] Test independent reader comprehension, broader interpretation of user requests, missing metadata and ambiguous measurement scales. Date filters use calendar dates only. Multiple conditions, relative dates and time zone conversions remain open.
 
 ### Capabilities and their limits
 

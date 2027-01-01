@@ -6,6 +6,7 @@ from fractions import Fraction
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from tkinter.scrolledtext import ScrolledText
+from .scope import selection, parse_request, describe
 from .quality import warnings
 from . import LIMIT, METHODS, read, review, calculate, replay, suggest_method
 
@@ -59,6 +60,24 @@ class Inspector:
         ttk.Label(prompt, text=t("Sorun (isteğe bağlı)", "Question (optional)")).pack(side="left")
         button(prompt, t("Hesap öner", "Suggest calculation"), self.suggest)
         ttk.Entry(prompt, textvariable=self.question).pack(fill="x", expand=True, padx=5)
+        limits = row()
+        self.scope = {}
+        self.scope_boxes = {}
+        for key, title, width in [("column", t("Koşul", "Filter"), 10), ("operator","",3),
+                                  ("match","",10), ("calendar",t("Tarih", "Date"),10),
+                                  ("start",t("İlk", "From"),11), ("end",t("Son", "To"),11)]:
+            if title:
+                ttk.Label(limits, text=title).pack(side="left")
+            var = self.scope[key] = tk.StringVar(w)
+            if key in ("column", "calendar", "operator"):
+                entry = ttk.Combobox(limits, textvariable=var, width=width, state="readonly")
+                self.scope_boxes[key] = entry
+            else:
+                entry = ttk.Entry(limits, textvariable=var, width=width)
+            entry.pack(side="left", padx=3)
+            var.trace_add("write", self.reset)
+        self.scope_boxes["operator"].config(values=["", "=", "!="])
+        self.question.trace_add("write", self.clear_scope)
         self.methods = [t("Ortanca", "Median"), t("Ortalama", "Mean"),
                         t("İki grubun ortalamasını karşılaştır", "Compare two group means"),
                         t("En küçük ve en büyük", "Minimum and maximum")]
@@ -101,6 +120,10 @@ class Inspector:
         self.out.insert("1.0", text)
         self.out.config(state="disabled")
 
+    def clear_scope(self, *_):
+        for var in self.scope.values():
+            var.set("")
+
     def reset(self, *_):
         if self.report or self.plan:
             self.show(self.profile)
@@ -112,6 +135,10 @@ class Inspector:
     def error(self, exc):
         t = self.t
         messages = {
+            "condition": t("Koşul için sütun, = veya != ve değer seç.", "Choose a column, = or != and a value."),
+            "window": t("Tarih sütununu ve iki sınırı YYYY-AA-GG biçiminde gir. İlk tarih son tarihi aşamaz.",
+                        "Choose a date column and two ordered dates in YYYY-MM-DD format."),
+            "scope": t("Sütunu belirleyemedim. Kapsamı elle seç.", "Column unclear. Select the scope manually."),
             "metadata": t("Kaynak bilgisi alanı en fazla 300 karakter olabilir.", "Use up to 300 printable characters per source field."),
             "question": t("Soru en fazla 4000 karakter olabilir.", "Use at most 4000 characters for the question."),
             "date": t("Edinme tarihini YYYY-AA-GG biçiminde yaz veya boş bırak.", "Use YYYY-MM-DD for the acquisition date or leave it blank."),
@@ -147,6 +174,9 @@ class Inspector:
         self.reset()
         self.data, self.path = table, path
         self.source.config(text=path.name[:30] if path else t("Pano", "Clipboard"))
+        self.clear_scope()
+        for key in ("column","calendar"):
+            self.scope_boxes[key].config(values=["", *table.names])
         self.id_box.config(values=["", *table.names])
         for var in self.origin.values():
             var.set("")
@@ -159,7 +189,7 @@ class Inspector:
         repeated_ids = [k for k,v in stats.items() if k.lower() in ("id","kimlik") and v["repeats"]]
         self.summary.config(text=t(
             f"{n} kayıt ve {len(stats)} sütun var. {missing} hücre boş. Sayı içeren ölçüm adayları · ",
-            f"There are {n} records and {len(stats)} columns. {missing} cells are empty. Possible numeric measures · ")
+            f"Records · {n}    Columns · {len(stats)}    Empty cells · {missing}    Possible numeric measures · ")
             + (", ".join(numeric)[:120] or t("yok", "none")) +
             (t(" · Tekrarlanan kimlikleri incele.", " · Check repeated IDs.") if repeated_ids else ""))
         lines = [t("Tarih (YYYY-AA-GG) ve izin alanları boşsa bilinmiyor kabul edilir. Kimlik sütununu kontrol et.",
@@ -194,15 +224,31 @@ class Inspector:
 
     def suggest(self):
         self.reset()
-        key = suggest_method(self.question.get())
-        if key is None:
-            self.show(self.t("Tek bir hesap öneremiyorum. Soruyu netleştir veya menüden seç.",
-                             "No single calculation fits. Clarify or choose from the menu."))
-            return
+        t = self.t
+        if not self.data:
+            return self.open()
+        self.clear_scope()
+        text = self.question.get()
+        try:
+            proposal = parse_request(self.data, text)
+        except ValueError as exc:
+            return self.error(exc)
+        if not proposal:
+            hint = suggest_method(text)
+            if hint:
+                self.method.current(METHODS.index(hint))
+            return self.show(t("Sorunun tamamını eşleştiremedim. Hesabı ve kapsamı elle kontrol et. Örnek",
+                               "I could not match the whole question. Check both scope and calculation manually. Example")
+                             + "\n" + t("ortalama için grup = A ve tarih 2025-01-01 ile 2025-01-31 arasında",
+                                         "mean where group = A and date from 2025-01-01 to 2025-01-31"))
+        key, proposed = proposal
         self.method.current(METHODS.index(key))
-        self.show(self.t("Öneri · ", "Suggestion · ") + self.method.get() + "\n" +
-                  self.t("Yalnızca hesap türü önerildi. Sütunları, birimi ve kapsamı kontrol et. Metindeki filtreler uygulanmaz.",
-                         "Only the calculation is suggested. Review the columns, unit and scope. Text filters are not applied."))
+        for field, value in proposed.items():
+            self.scope[field].set(value)
+        self.show(t("Öneri · ", "Suggestion · ") + self.method.get() + "\n" +
+                  describe(proposed, self.language) + "\n" +
+                  t("Ölçüm sütununu, birimi ve kapsamı kontrol et.",
+                    "Check the measurement column, unit and scope."))
 
     def preview(self):
         self.reset()
@@ -211,16 +257,30 @@ class Inspector:
         t = self.t
         value, unit, target, method, group = [v.get() for _,v in self.controls]
         try:
+            scope = selection(self.data, **{k:v.get().strip() for k,v in self.scope.items()})
+            try:
+                proposal = parse_request(self.data, self.question.get())
+            except ValueError:
+                proposal = None
+            if self.question.get().strip() and (METHODS[self.methods.index(method)], scope) != proposal:
+                notice = t("Sorunun tamamı eşleşmedi veya kapsam değişti. Yalnızca ekrandaki seçimler uygulansın mı?",
+                           "The question was not fully matched or the scope changed. Use only the displayed selections?")
+                if not messagebox.askyesno(self.win.title(), notice + "\n" + method + " · " + value + "\n" + describe(scope,self.language), parent=self.win):
+                    return
             plan = review(self.data, value, unit, target.strip(), group,
                           METHODS[self.methods.index(method)], self.question.get(),
-                          origin={k:v.get().strip() for k,v in self.origin.items()})
+                          origin={k:v.get().strip() for k,v in self.origin.items()}, scope=scope)
         except ValueError as exc:
             return self.error(exc)
         self.plan = plan
-        reasons = {"missing":t("boş","missing"), "invalid":t("sayı değil","not numeric"),
+        reasons = {"unknown_label":t("koşul değeri yok", "missing label"),
+                   "outside_label":t("koşul dışında", "outside filter"),
+                   "unknown_date":t("tarih eksik veya geçersiz", "missing or invalid date"),
+                   "outside_date":t("tarih aralığı dışında", "outside dates"),
+                   "missing":t("boş","missing"), "invalid":t("sayı değil","not numeric"),
                    "unit":t("birim uyuşmuyor","incompatible unit"), "group":t("grup eksik","missing group")}
         count = len(plan["accepted"])
-        lines = [t("Tüm satırlar incelenir. Sorudaki filtreler uygulanmaz.", "All rows are reviewed. Text filters are not applied."),
+        lines = [describe(scope, self.language),
                  self.method.get() + " · " + value,
                  t(f"{plan['total']} kaydın {count} tanesi kullanılacak.", f"Using {count} of {plan['total']} records."),
                  t("Nokta ve virgül ondalık işaretidir. Binlik ayırıcı kullanma.",
@@ -230,6 +290,9 @@ class Inspector:
         else:
             lines.append(t("Birim sütunu seçilmedi. Tüm değerlerin aynı ölçekte olduğunu kontrol et.",
                            "No unit column selected. Check that all values share one scale."))
+        if any(scope.values()):
+            lines.append(t("Kullanılacak satırlar · ", "Included rows · ") +
+                         ", ".join(f"#{i}" for i,_,_ in plan["accepted"]))
         lines.extend(warnings(plan, self.language))
         lines.append(t("Dışarıda kalacak kayıtlar", "Excluded records"))
         lines.extend(f"#{i} · {reasons[reason]} · " + " | ".join(self.data.rows[int(i)-1])[:180]
@@ -313,6 +376,8 @@ def explain(report, language, details=False):
     lines = [t(f"{name} için {total} kaydın {n} tanesini kullandım.",
                f"I used {n} of {total} records for {name}.")]
     suffix = f" {u}" if u else ""
+    if "scope" in s:
+        lines.insert(0, describe(s["scope"], language))
     if s["method"] == "compare":
         (a, na, ma), (b, nb, mb) = r["groups"]
         ma, mb = display(ma), display(mb)
@@ -342,7 +407,11 @@ def explain(report, language, details=False):
     lines.append(t("Önce dışlanan kayıtları incele." if report["excluded"] else "Aynı koşullarda yeni ölçümlerle karşılaştır.",
                    "Review excluded records first." if report["excluded"] else "Compare new measurements under the same conditions."))
     if report["excluded"]:
-        for key,tr,en in [("missing","Boş ölçüm","Missing measurements"),("invalid","Sayısal olmayan","Non-numeric"),
+        for key,tr,en in [("outside_date","Tarih aralığı dışında","Outside dates"),
+                          ("unknown_date","Eksik veya geçersiz tarih","Missing or invalid date"),
+                          ("outside_label","Koşul dışında","Outside filter"),
+                          ("unknown_label","Koşul değeri yok","Missing label"),
+                          ("missing","Boş ölçüm","Missing measurements"),("invalid","Sayısal olmayan","Non-numeric"),
                           ("unit","Uyumsuz veya eksik birim","Incompatible or absent unit"),("group","Eksik grup","Missing group")]:
             count = list(report["excluded"].values()).count(key)
             if count:
@@ -351,8 +420,7 @@ def explain(report, language, details=False):
     if not details:
         return "\n\n".join(lines)
     lines.extend(["", t("Neye dayanıyor?", "What supports this?"),
-                  t("Tüm satırlar incelendi. Metindeki filtreler uygulanmadı.",
-                    "All rows were reviewed. Text filters were not applied."),
+                  describe(s.get("scope"),language),
                   s["question"], "SHA-256 · " + report["digest"]])
     lines.extend(f"1 {k} = {v} {u}" for k,v in report["factors"].items() if k and k != u)
     if report["excluded"]:

@@ -39,7 +39,21 @@ Uygulama Türkçe açılır. Dil seçimi sağ üsttedir. Bir çalışmayı bitir
 
 **Kapsam.** UTF-8, başlıklı virgül, noktalı virgül veya sekme ayrımlı tablo ya da aynı alanlara sahip düz JSON nesneleri dizisi kullan. En çok 4 MB, 50.000 satır, 100 sütun, 500.000 hücre. Nokta veya virgül ondalık işaretidir. Binlik ayırıcı kullanma. Birim sütununu boş bırakırsan tüm değerlerin aynı ölçekte olduğunu kendin kontrol et. Dönüşümler ms/s/min/h, mg/g/kg, mm/cm/m/km ve Wh/kWh/MWh grupları içinde yapılır. Diğer birimler bire bir eşleşmelidir.
 
-**Hesap öner** belirli sözcüklerle ortanca, ortalama, iki grup karşılaştırması veya en küçük ve en büyük değer hesabını önerir. Metindeki filtreler uygulanmaz. Sütunların, kapsamın ve istisnaların soruna uygunluğunu onaylamadan önce kontrol et.
+**Kapsam ve tarih** · Aşağıdaki örneği kopyala ve **Tablo yapıştır** düğmesine bas.
+
+```csv
+ekip,tarih,değer
+A,2025-01-01,10
+B,2025-01-02,100
+A,2025-01-03,30
+A,2025-02-01,80
+```
+
+`ekip = A ve tarih 2025-01-01 ile 2025-01-31 arasında ortalama` yazıp **Hesap öner** düğmesine bas. **Ölçüm** alanında `değer` seçili olmalı. **Seçimi incele** ile 1 ve 3 numaralı kayıtları gör. **Onayla ve hesapla** ile ortalama 20 çıkar. **Son** tarihini 2025-02-01 yapıp yeniden incele. Değişen kapsamı onaylarsan ortalama 40 olur.
+
+Tek bir metin koşulu (`=` veya `!=`) ve iki ucu da dahil bir tarih aralığını ayrı ayrı veya birlikte kullanabilirsin. Boşluklu adları çift tırnağa al. Baş ve sondaki boşluklar silinir, büyük ve küçük harfler farklı sayılır. Boş bir etiket eşitsizlik koşulunu da sağlamaz. Tarih biçimi YYYY-AA-GG olmalı. Geçersiz tarihler ve saat içeren değerler, aralık dışındaki tarihlerden ayrı gösterilir.
+
+Kısa sorularla ortalama, ortanca, aralık veya iki grubun ortalamasını karşılaştırmayı önerebilirsin. Ölçüm sütunu, birim ve grup seçimi sana aittir. Soru tam eşleşmezse veya seçimi değiştirirsen ekrandaki kapsam için ayrıca onay istenir. Diğer koşullar, göreli tarihler ve saat dilimi dönüşümleri desteklenmez. Hesabı yalnızca ekrandaki seçimler belirler. Seçilen koşullar ve satır numaraları rapora kaydedilir.
 
 ## Kendi sorundan başla
 
