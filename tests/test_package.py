@@ -17,7 +17,7 @@ class PackageTests(unittest.TestCase):
                     self.assertEqual(first, packaging.build(Path(folder)).read_bytes())
                     with ZipFile(path) as archive:
                         self.assertIn(b"langlands_solver.py", archive.read(launcher))
-                        for name in ("tabular/__init__.py","tabular/ui.py","tabular/quality.py","tabular/scope.py","tabular/methods.py","tabular/protocol.py","tabular/protocol_ui.py","examples/measurement-reference.csv","planning/__init__.py","planning/ui.py","examples/regions.csv","research.py","research_metrics.py","experiments/replay.py","experiments/ui.py","estimation/study.py","locales/en.json",
+                        for name in ("tabular/__init__.py","tabular/ui.py","tabular/quality.py","tabular/scope.py","tabular/methods.py","tabular/relationships.py","tabular/chart.py","tabular/protocol.py","tabular/protocol_ui.py","examples/series-readings.csv","examples/measurement-reference.csv","planning/__init__.py","planning/ui.py","examples/regions.csv","research.py","research_metrics.py","experiments/replay.py","experiments/ui.py","estimation/study.py","locales/en.json",
                                      "gln_results.json","requirements.txt"):
                             self.assertIn(name, archive.namelist())
                         self.assertFalse(any(s.endswith((".sqlite3",".pyc",".env")) for s in archive.namelist()))

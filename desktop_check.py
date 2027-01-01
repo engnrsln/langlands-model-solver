@@ -73,6 +73,19 @@ def guided_screens(app, language):
     inspector.run.invoke()
     assert inspector.report["result"]["difference"] == "250"
     capture(inspector.win, folder / "table.png")
+    inspector.load(table_example.with_name("series-readings.csv"))
+    inspector.question.set("trend" if language == "en" else "eğilim")
+    inspector.suggest()
+    inspector.axis.set("date")
+    inspector.preview()
+    inspector.run.invoke()
+    assert inspector.report["result"]["change_flags"] == [[6,7,"14"]]
+    inspector.plot()
+    root.update()
+    chart = inspector.chart
+    x,y = next(point for point,records in chart.points.items() if records[0][0]==7)
+    chart.canvas.event_generate("<Button-1>", x=x, y=y)
+    capture(chart.win,folder / "trend.png")
     inspector.load(None, b"distance;hours\n1;1\n6;3\n2;0", manual=True)
     inspector.question.set("")
     inspector.controls[0][1].set("distance")

@@ -1,0 +1,13 @@
+date,value,load,source
+2025-01-01,10,4,synthetic
+2025-01-02,12,5,synthetic
+2025-01-03,11,5,synthetic
+2025-01-04,14,7,synthetic
+2025-01-05,13,4,synthetic
+2025-01-06,15,6,synthetic
+2025-01-07,29,10,synthetic
+2025-01-08,30,9,synthetic
+2025-01-09,28,8,synthetic
+2025-01-10,31,8,synthetic
+2025-01-11,32,12,synthetic
+2025-01-12,30,9,synthetic

@@ -8,6 +8,7 @@ from io import StringIO
 import json
 import re
 from statistics import mean, median
+from .relationships import attach
 from .methods import CATALOG, METHODS
 from .scope import selection, exclusions
 from .protocol import protocol as check_protocol, derive
@@ -94,7 +95,7 @@ def read(raw):
     return Table(sha256(raw).hexdigest(), names, tuple(rows))
 
 
-def review(table, value, unit="", target="", group="", method="median", question="", origin=None, scope=None, protocol=None):
+def review(table, value, unit="", target="", group="", method="median", question="", origin=None, scope=None, protocol=None, axis=""):
     if not isinstance(question, str) or len(question) > 4000 or "\x00" in question:
         raise ValueError("question")
     origin = metadata(**origin) if origin is not None else metadata()
@@ -140,6 +141,8 @@ def review(table, value, unit="", target="", group="", method="median", question
         derive(table, plan, check_protocol(**protocol), number)
     if CATALOG[method].outputs:
         plan["version"] = "table-v5"
+    if CATALOG[method].axis:
+        attach(plan, table, axis, CATALOG[method].axis, number)
     plan["quality"] = diagnostics(table, plan, origin["identifier"])
     return plan
 
@@ -170,7 +173,7 @@ def calculate(plan, approved=False):
 
 
 def replay(table, report):
-    if report.get("version") not in ("table-v1", VERSION, "table-v3", "table-v4", "table-v5") or report.get("digest") != table.digest:
+    if report.get("version") not in ("table-v1", VERSION, "table-v3", "table-v4", "table-v5", "table-v6") or report.get("digest") != table.digest:
         raise ValueError("changed")
     expected = calculate(review(table, **report["settings"]), approved=True)
     if report["version"] == "table-v1":

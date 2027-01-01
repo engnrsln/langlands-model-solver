@@ -103,6 +103,15 @@ class Inspector:
         button(line, t("Yöntemler", "Methods"), self.show_methods)
         self.method.config(values=self.methods)
         self.method.current(0)
+        self.axis_row = row()
+        self.axis_label = ttk.Label(self.axis_row)
+        self.axis_label.pack(side="left")
+        self.axis = tk.StringVar(w)
+        self.axis_box = ttk.Combobox(self.axis_row, textvariable=self.axis, width=22, state="readonly")
+        self.axis_box.pack(side="left", padx=5)
+        self.axis_row.pack_forget()
+        self.axis.trace_add("write", self.reset)
+        self.controls[3][1].trace_add("write", self.axis_changed)
         self.controls[2][0].config(state="normal")
         line = row()
         button(line, t("Seçimi incele", "Review selection"), self.preview)
@@ -110,6 +119,9 @@ class Inspector:
         self.save = button(line, t("Raporu kaydet", "Save report"), self.export)
         button(line, t("Raporu yeniden sına", "Recheck report"), self.check)
         self.details = button(line, t("Neye dayanıyor?", "Show evidence"), self.evidence)
+        self.actions = line
+        self.plot_button = button(line, t("Grafik", "Plot"), self.plot)
+        self.chart = None
         self.out = ScrolledText(w, wrap="word", font=("Arial", 12), padx=10, pady=8)
         self.out.pack(fill="both", expand=True, padx=15, pady=8)
         for var in [self.question, *(v for _, v in self.controls)]:
@@ -129,6 +141,26 @@ class Inspector:
         self.out.insert("1.0", text)
         self.out.config(state="disabled")
 
+    def axis_changed(self, *_):
+        self.axis.set("")
+        self.axis_row.pack_forget()
+        self.plot_button.pack_forget()
+        index = self.method.current()
+        if index < 0:
+            return
+        kind = CATALOG[self.method_keys[index]].axis
+        if kind:
+            self.axis_label.config(text=self.t("Tarih sütunu (YYYY-AA-GG)", "Date column (YYYY-MM-DD)")
+                                   if kind == "date" else self.t("İkinci sayısal sütun", "Second numeric column"))
+            self.axis_row.pack(before=self.actions, fill="x", padx=15, pady=4)
+
+    def plot(self):
+        if self.report and "axis_values" in self.report:
+            from .chart import Chart
+            if self.chart and self.chart.win.winfo_exists():
+                self.chart.win.destroy()
+            self.chart = Chart(self.win, self.report, self.language)
+
     def clear_protocol(self, *_):
         if self.protocol:
             self.protocol = None
@@ -145,6 +177,9 @@ class Inspector:
         if self.report or self.plan:
             self.show(self.profile)
         self.report = self.plan = None
+        self.plot_button.pack_forget()
+        if self.chart and self.chart.win.winfo_exists():
+            self.chart.win.destroy()
         self.run.config(state="disabled")
         self.save.config(state="disabled")
         self.details.config(state="disabled")
@@ -152,6 +187,8 @@ class Inspector:
     def error(self, exc):
         t = self.t
         messages = {
+            "axis": t("Seçtiğin hesap için ölçümden farklı bir tarih veya ikinci sayı sütunu seç.",
+                      "Choose a different date or second numeric column for the selected method."),
             "protocol": t("Alan başına en fazla 300 yazdırılabilir karakter kullan.", "Use up to 300 printable characters per field."),
             "measure_unit": t("Ölçüm birimini gir. Dönüşüm varsa hedef birimle aynı olmalı.", "Enter the measurement unit. It must match the conversion target if set."),
             "denominator": t("Ayrı bir payda sütunu ve birim seç.", "Choose a separate denominator column and unit."),
@@ -195,6 +232,8 @@ class Inspector:
             return self.error(exc)
         self.reset()
         self.data, self.path = table, path
+        self.axis_box.config(values=["", *table.names])
+        self.axis.set("")
         self.protocol = None
         self.protocol_button.config(text=self.protocol_label)
         source = path.name if path else (t("Elle giriş","Manual entry") if manual else t("Pano", "Clipboard"))
@@ -256,7 +295,7 @@ class Inspector:
         value, unit, target, _, group = [v.get() for _,v in self.controls]
         return review(self.data, value, unit, target.strip(), group, key, self.question.get(),
                       origin={k:v.get().strip() for k,v in self.origin.items()},
-                      scope=scope, protocol=self.protocol)
+                      scope=scope, protocol=self.protocol, axis=self.axis.get())
 
     def suggest(self):
         self.reset()
@@ -292,9 +331,13 @@ class Inspector:
                              + "\n" + t("ortalama için grup = A ve tarih 2025-01-01 ile 2025-01-31 arasında",
                                          "mean where group = A and date from 2025-01-01 to 2025-01-31"))
         key, proposed = proposal
-        self.method.current(self.method_keys.index(key))
+        if self.method.current() != self.method_keys.index(key):
+            self.method.current(self.method_keys.index(key))
         for field, value in proposed.items():
             self.scope[field].set(value)
+        if CATALOG[key].axis and not self.axis.get():
+            return self.show(self.axis_label.cget("text") + t(" seç.", " required.") + "\n"
+                             + rationale(key,self.language) + "\n" + describe(proposed,self.language))
         try:
             plan = self.prepare(key, proposed)
         except ValueError as exc:
@@ -324,7 +367,9 @@ class Inspector:
         except ValueError as exc:
             return self.error(exc)
         self.plan = plan
-        reasons = {"nonpositive_base":t("sıfır veya negatif payda","zero or negative denominator"),
+        reasons = {"axis_date":t("geçersiz veya eksik tarih","invalid or missing date"),
+                   "axis_number":t("ikinci değer geçersiz veya eksik","missing or invalid second reading"),
+                   "nonpositive_base":t("sıfır veya negatif payda","zero or negative denominator"),
                    "missing_base":t("eksik payda","missing denominator"),
                    "invalid_base":t("geçersiz payda","invalid denominator"),
                    "unknown_label":t("koşul değeri yok", "missing label"),
@@ -347,6 +392,8 @@ class Inspector:
                            "No unit column selected. Check that all values share one scale."))
         if not count:
             lines.append(t("Uygun kayıt yok. Birimi ve koşulları kontrol et, eksik ölçümleri tamamla.", "No eligible rows. Check units and scope and collect the missing readings."))
+        if "axis_values" in plan:
+            lines.append(t("Eşleştirilen sütun · ", "Paired column · ") + plan["settings"]["axis"])
         if any(scope.values()):
             lines.append(t("Kullanılacak satırlar · ", "Included rows · ") +
                          ", ".join(f"#{i}" for i,_,_ in plan["accepted"]))
@@ -371,6 +418,8 @@ class Inspector:
         self.report = report
         self.save.config(state="normal")
         self.details.config(state="normal")
+        if "axis_values" in report:
+            self.plot_button.pack(side="left", padx=3)
         self.show(explain(report, self.language))
 
     def evidence(self):
@@ -409,6 +458,8 @@ class Inspector:
                 self.reset()
                 self.report = report
                 self.details.config(state="normal")
+                if "axis_values" in report:
+                    self.plot_button.pack(side="left", padx=3)
                 self.show(self.t("Kayıtlı hesap tekrarlandı.\n", "Reproduced saved calculation.\n") +
                           explain(report, self.language))
             except (ValueError, OSError, RecursionError, KeyError, TypeError, AttributeError) as exc:
@@ -445,7 +496,10 @@ def explain(report, language, details=False):
     if "scope" in s:
         lines.insert(0, describe(s["scope"], language))
     capability = CATALOG[s["method"]]
-    if capability.outputs:
+    if capability.axis:
+        from .relationships import narrative
+        lines.extend(narrative(report, language, display, suffix, details))
+    elif capability.outputs:
         if "q1" in r and not details:
             lower, upper = display(r["q1"]), display(r["q3"])
             lines.append(t(f"Sıralı ölçümlerin orta yarısı için hesaplanan sınırlar {lower} ve {upper}{suffix}. Ortadaki değer {r['median']}{suffix}. Bu sınırlar yeni ölçümlerin nereye düşeceğini göstermez.",
@@ -506,7 +560,9 @@ def explain(report, language, details=False):
     lines.append(t("Önce dışlanan kayıtları incele." if report["excluded"] else "Aynı koşullarda yeni ölçümlerle karşılaştır.",
                    "Review excluded records first." if report["excluded"] else "Compare new measurements under the same conditions."))
     if report["excluded"]:
-        for key,tr,en in [("nonpositive_base","Sıfır veya negatif payda","Zero or negative denominator"),
+        for key,tr,en in [("axis_number","Geçersiz veya eksik ikinci değer","Invalid or missing second reading"),
+                          ("axis_date","Geçersiz veya eksik tarih","Invalid or missing date"),
+                          ("nonpositive_base","Sıfır veya negatif payda","Zero or negative denominator"),
                           ("missing_base","Eksik payda","Missing denominator"),
                           ("invalid_base","Geçersiz payda","Invalid denominator"),
                           ("outside_date","Tarih aralığı dışında","Outside dates"),
@@ -536,5 +592,7 @@ def explain(report, language, details=False):
     components = {i:f"{a} / {b} = " for i,a,b in report.get("components", [])}
     for i,g,x in report["accepted"]:
         label = ids[i-1] if ids else ""
+        if "axis_values" in report:
+            label += f"  {s['axis']}={report['axis_values'][str(i)]}"
         lines.append(f"#{i}   {label}   {g}   {components.get(i, '')}{x} {u}")
     return "\n".join(lines)
