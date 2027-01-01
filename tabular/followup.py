@@ -3,6 +3,7 @@ from fractions import Fraction
 from hashlib import sha256
 import json
 
+from .uncertainty import assess, design_for
 from . import calculate, number, replay, review, unique
 
 METRICS = {"mean": "mean", "median": "median", "compare": "difference"}
@@ -25,7 +26,7 @@ def ids(table, column):
     return set(values)
 
 
-def freeze(table, report, *, direction, threshold, minimum, bias, alternative, tests, stratum=""):
+def freeze(table, report, *, direction, threshold, minimum, bias, alternative, tests, stratum="", design=None):
     """Return immutable JSON. The digest binds settings and exploratory data, not chronology."""
     replay(table, report)
     s = report["settings"]
@@ -48,9 +49,14 @@ def freeze(table, report, *, direction, threshold, minimum, bias, alternative, t
     if not isinstance(stratum,str) or (stratum and (
             not groups or stratum not in table.names or stratum in (identifier,s["group"],s["value"],s["unit"]))):
         raise ValueError("stratum")
-    return encode(dict(version="followup-v1", discovery=table.digest, settings=s, groups=groups,
-                       rule=dict(direction=direction, threshold=threshold, minimum=minimum,
-                                 bias=bias, alternative=alternative, tests=tests, stratum=stratum)))
+    rule = dict(direction=direction, threshold=threshold, minimum=minimum,
+                bias=bias, alternative=alternative, tests=tests, stratum=stratum)
+    if design is not None:
+        if not isinstance(design,dict):
+            raise ValueError("sampling")
+        rule["design"] = design_for(report, minimum, **design)
+    version = "followup-v2" if design is not None else "followup-v1"
+    return encode(dict(version=version, discovery=table.digest, settings=s, groups=groups, rule=rule))
 
 
 def validate(table, text):
@@ -135,6 +141,8 @@ def evaluate(table, text, fresh, source, approved=False):
             result.update(strata=strata, reversal=all(
                 overall * Fraction(cell["difference"]) < 0 for cell in strata))
         result.update(report=report, gap=str(gap), status="met" if met else "missed")
+    if "design" in rule:
+        assess(plan,rule,result)
     return result
 
 
