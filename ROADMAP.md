@@ -1,5 +1,24 @@
 # Development goals
 
+## From local studies to national decision support
+
+- [x] 1. Domain-neutral question review. Retain the original problem, ask for missing context and require approval. See tests.test_research. Live interpretation quality remains unknown.
+- [x] 2a. Local planning tables. Round-trip equivalent CSV and JSON inputs, reject duplicate cells, incomplete coverage and conflicting units. tests.test_planning uses synthetic data only.
+- [ ] 2b. Add reviewed spreadsheet and database adapters. Check formula provenance, schema parity, read-only access and streaming limits before handling large datasets.
+- [ ] 3. Profile arbitrary variables, units, missing values, freshness and sources. Require user mappings and test ambiguous conversions. Current tables use fixed fields and explicit units.
+- [x] 4a. Directed annual capacity networks. Test isolated regions, a transit region and capacity bottlenecks in tests.test_planning. Lossless flows by resource only.
+- [ ] 4b. Couple sectors using explicit dependencies. Test water/energy feedback against independently calculated balances and reject unresolved cycles. Do not infer causation from correlation.
+- [ ] 5. Review model alternatives, parameters, constraints and expert sign-off. Require dimension checks and reject unsupported relationships. The first solver has fixed equations.
+- [ ] 6. Add stock transitions, construction delays and shared shocks. Test conservation across years and seeded replay. Annual balances currently reset each year.
+- [x] 7a. Compare supplied alternatives under a common budget. Test infeasibility, dominance, ties and independent scenario totals. Only supplied plans are ranked.
+- [ ] 7b. Generate candidate investment portfolios with explicit service and equity constraints. Match exhaustive enumeration on small cases and report solver gaps.
+- [ ] 8. Link reviewed geographic layers to region IDs. Test coordinate reference systems, boundary versions and unmatched areas before using maps.
+- [ ] 9. Backtest against held-out historical periods and naive baselines. Check release dates, leakage, uncertainty coverage and errors by region.
+- [ ] 10. Estimate the value of additional observations. Test recommendation changes against measurement costs and independent outcomes.
+- [ ] 11. Pilot a city and a region with versioned, licensed data. Require independent engineering review and publish error bounds before operational use.
+- [ ] 12. Scale to national networks. Reconcile regional totals with independent national series across sectors and benchmark time and memory. Synthetic examples cannot validate a national twin.
+- [ ] 13. Monitor revisions and drift. Require audit logs, approval of proposed policy changes and rollback tests. No automatic deployment of recommendations.
+
 ## Problem-led research
 
 - [x] Review a domain-neutral model interpretation before requesting an answer or opening a local plan. tests.test_research and tests.test_guided_ui exercise verbatim grounding, ambiguity, consent, revised questions and empty measurement fields using simulated replies. Semantic accuracy and live provider behavior remain unmeasured.
