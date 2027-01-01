@@ -306,31 +306,35 @@ def explain(report, language, details=False):
     r, s = report["result"].copy(), report["settings"]
     for key in ("median", "mean", "low", "high"):
         r[key] = display(r[key])
+    if r["low"] == r["high"] and report["result"]["low"] != report["result"]["high"]:
+        for key in ("low", "high"):
+            r[key] = report["result"][key]
     name, u, n, total = s["value"], s["target"], r["count"], report["total"]
     lines = [t(f"{name} için {total} kaydın {n} tanesini kullandım.",
                f"I used {n} of {total} records for {name}.")]
+    suffix = f" {u}" if u else ""
     if s["method"] == "compare":
         (a, na, ma), (b, nb, mb) = r["groups"]
         ma, mb = display(ma), display(mb)
-        lines.append(t(f"{a} grubunda {na} ölçümün ortalaması {ma} {u}. {b} grubunda {nb} ölçümün ortalaması {mb} {u}.",
-                       f"The mean was {ma} {u} for {a} ({na} records) and {mb} {u} for {b} ({nb} records)."))
+        lines.append(t(f"{a} grubunda {na} ölçümün ortalaması {ma}{suffix}. {b} grubunda {nb} ölçümün ortalaması {mb}{suffix}.",
+                       f"The mean was {ma}{suffix} for {a} ({na} records) and {mb}{suffix} for {b} ({nb} records)."))
         if r["difference"] == "0":
             lines.append(t("İki grubun ortalaması aynı.", "The group means are equal."))
         else:
             high, low = (a,b) if r["difference"].startswith("-") else (b,a)
             amount = display(r["difference"].lstrip("-"))
-            lines.append(t(f"{high} grubunun ortalaması {low} grubundan {amount} {u} daha yüksek.",
-                           f"The mean for {high} exceeds that for {low} by {amount} {u}."))
-        lines.append(f"{b} − {a} = {r['difference']} {u}")
+            lines.append(t(f"{high} grubunun ortalaması {low} grubundan {amount}{suffix} daha yüksek.",
+                           f"The mean for {high} exceeds that for {low} by {amount}{suffix}."))
+        lines.append(f"{b} − {a} = {r['difference']}{suffix}")
     elif s["method"] == "range":
-        lines.append(t(f"En küçük değer {r['low']} {u}, en büyük değer {r['high']} {u}.",
-                       f"Values run from {r['low']} {u} to {r['high']} {u}."))
+        lines.append(t(f"En küçük değer {r['low']}{suffix}, en büyük değer {r['high']}{suffix}.",
+                       f"Values run from {r['low']}{suffix} to {r['high']}{suffix}."))
     elif s["method"] == "mean":
-        lines.append(t("Ölçümlerin ortalaması ", "The arithmetic mean is ") + r["mean"] + " " + u)
+        lines.append(t("Ölçümlerin ortalaması ", "The arithmetic mean is ") + r["mean"] + suffix)
     else:
         lines.append(t("Değerleri sıraladığında ortadaki değer (çift sayıda ise ortadaki ikisinin ortalaması) ",
-                       "The middle value after sorting (or the mean of the two middle values) is ") + r["median"] + " " + u)
-    if r["low"] == r["high"]:
+                       "The middle value after sorting (or the mean of the two middle values) is ") + r["median"] + suffix)
+    if report["result"]["low"] == report["result"]["high"]:
         lines.append(t("Seçilen değerlerin hepsi aynı." if n > 1 else "Yalnızca tek ölçüm var.",
                        "All selected values are equal." if n > 1 else "There is only one measurement."))
     lines.append(t("Bu hesap yalnızca seçilen kayıtları anlatır. Nedeni ve başka verilerde tekrarlanacağı bilinmiyor.",

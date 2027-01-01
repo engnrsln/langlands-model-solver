@@ -22,3 +22,12 @@ class ExplanationReview(unittest.TestCase):
             form["items"][0]["text"] += " altered"
             with self.assertRaises(ValueError):
                 score(form)
+
+    def test_equal_display_precision_does_not_imply_equal_readings(self):
+        from tabular import read, review, calculate
+        from tabular.ui import explain
+        data = read(b"x\n1.00000001\n1.00000002")
+        report = calculate(review(data, "x", method="range"), True)
+        self.assertNotIn("All selected values are equal", explain(report, "en"))
+        self.assertNotIn(" ,", explain(report, "tr"))
+        self.assertIn("100000001/100000000", explain(report, "en"))
