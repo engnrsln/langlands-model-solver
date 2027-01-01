@@ -39,6 +39,27 @@ Uygulama Türkçe açılır. Dil seçimi sağ üsttedir. Bir çalışmayı bitir
 
 **Kapsam.** UTF-8, başlıklı virgül, noktalı virgül veya sekme ayrımlı tablo ya da aynı alanlara sahip düz JSON nesneleri dizisi kullan. En çok 4 MB, 50.000 satır, 100 sütun, 500.000 hücre. Nokta veya virgül ondalık işaretidir. Binlik ayırıcı kullanma. Birim sütununu boş bırakırsan tüm değerlerin aynı ölçekte olduğunu kendin kontrol et. Dönüşümler ms/s/min/h, mg/g/kg, mm/cm/m/km ve Wh/kWh/MWh grupları içinde yapılır. Diğer birimler bire bir eşleşmelidir.
 
+### Ölçüm protokolü ve satır başına oran
+
+**Ölçüm gir** ile aşağıdaki temsili verileri yaz. Yeniden hesaplamak için **Girdiyi kaydet** ile aynı metni sakla. **Tabloyu incele** ile devam et.
+
+```csv
+distance;hours
+1;1
+6;3
+2;0
+```
+
+**Ölçüm** alanında `distance`, hesap olarak **Ortalama** seç. **Ölçüm protokolü** penceresinde ölçüm birimine `km`, payda sütununa `hours`, payda birimine `h` gir. **Uygula**, **Seçimi incele** ve **Onayla ve hesapla** düğmeleriyle ilerle.
+
+![Ölçüm birimi ve payda seçimi](docs/tr/protocol.png)
+
+İlk iki satırın hızları 1 ve 2 km/sa. Her yolculuğa eşit ağırlık verilince ortalama 1,5 km/sa olur. Toplam mesafenin toplam süreye oranı 7/4 = 1,75 km/sa farklı bir soruyu yanıtlar. Sıfır süreli üçüncü satır iki hesapta da kullanılmamalı. **Neye dayanıyor?** her bölme işlemini gösterir.
+
+Protokol isteğe bağlıdır. Açarsan ölçüm birimi gereklidir. Payda seçersen bütün satırlarda aynı birimde olmalı. Payda dönüştürülmez. Eksik, sayısal olmayan, sıfır veya negatif paydalar gerekçesiyle gösterilir. En fazla 2.000 geçerli oran işlenir. Kesin kesirlerin ortak paydası 1.500 biti aşarsa işlem durur.
+
+Örnekleme, cihaz, kalibrasyon, yuvarlama, tekrarlar ve belirsizlik kullanıcı beyanıdır. Aynı referansı ölçümden önce ve sonra ölçtüysen iki değeri ve izin verilen mutlak değişimi ölçüm biriminde gir. Sınır aşılırsa uyarı alırsın. Uygulama ölçümleri düzeltmez ve metin notlarından güven aralığı üretmez. Ölçüm sütununu veya birimi değiştirirsen protokolü tekrar gir.
+
 **Kapsam ve tarih** · Aşağıdaki örneği kopyala ve **Tablo yapıştır** düğmesine bas.
 
 ```csv

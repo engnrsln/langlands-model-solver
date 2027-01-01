@@ -15,7 +15,7 @@
 
 Kullanıcı ister verisiyle ister sorusuyla başlayabilmeli. Ne ölçmek istediğini, hangi açıdan yorum yapılacağını ve sonucu hangi biçimde görmek istediğini kendi sözleriyle anlatabilmeli. Aynı veriyle farklı sorular sorabilmeli, aynı soruyu farklı yöntemlerle sınayabilmeli.
 
-**Bugünkü kapsam** serbest metinle soru inceleme ve belirli hesaplarla sınırlı. Yerel tablo inceleme aracı CSV, düz JSON ve panodan veri kabul eder. Genel ölçüm tasarımı açık hedeftir. Kullanıcının istediği yorum, sınanacak bir bakış açısıdır. Sonuç beklentiyle çelişirse sistem bunu da göstermeli.
+**Bugünkü kapsam** serbest metinle soru inceleme ve belirli hesaplarla sınırlı. Yerel tablo inceleme aracı CSV, düz JSON ve panodan veri kabul eder. Ölçüm protokolü ve satır başına oran hesabı eklendi. Kullanıcının istediği yorum, sınanacak bir bakış açısıdır. Sonuç beklentiyle çelişirse sistem bunu da göstermeli.
 
 ## Ortak geliştirme sırası
 
@@ -32,6 +32,10 @@ Kullanıcı ister verisiyle ister sorusuyla başlayabilmeli. Ne ölçmek istedi�
 | G8 · Rapor ve tekrar | Metin, tablo, grafik veya makinece okunabilir rapor almak | Her sayıyı kaynak satıra, dönüşüme, yöntem sürümüne ve varsa rastgelelik tohumuna bağla. Çevrimdışı tekrar çalıştırmayı sına. |
 | G9 · Geri bildirim | Gerçek sonuçla farkı görmek ve en yararlı sonraki ölçümü seçmek | Geçmiş kayıtları koru. Etkilenen sonuçları işaretle. Örnekleri gerçek gözlemlerden ayır. |
 | G10 · Yeni veri türleri | Elektronik tablo, veri tabanı, sensör, belge, görüntü, ses, harita ve özel biçimler eklemek | Her biçim için ayrı okuma, izin, hata ve kapasite testleri yap. Ham veriyle modelin çıkardığı etiketi ayrı tut. |
+
+## Ölçüm protokolü
+
+G4 kapsamında doğrudan giriş, ölçüm koşullarının kaydı, referans değişiminin sınanması ve sabit birimli pozitif paydayla oran hesabı eklendi. Eksik ölçümler uydurulmaz. Otomatik cihaz bağlantısı, grup bazında veri toplama planı, bağımsız kalibrasyon doğrulaması ve belirsizlik hesabı açık hedeflerdir.
 
 ## Veri kalitesi ve anlaşılırlık
 
