@@ -1,0 +1,322 @@
+"""Inspect local tables without sharing data with a provider."""
+import csv
+import json
+from pathlib import Path
+from fractions import Fraction
+import tkinter as tk
+from tkinter import ttk, filedialog, messagebox
+from tkinter.scrolledtext import ScrolledText
+from . import LIMIT, METHODS, read, review, calculate, replay, suggest_method
+
+EXAMPLE = Path(__file__).resolve().parents[1]/"examples/measurement-reference.csv"
+
+
+class Inspector:
+    def __init__(self, root, language, question=""):
+        self.language = language
+        self.data = self.report = self.plan = self.path = None
+        t = self.t
+        w = self.win = tk.Toplevel(root)
+        w.geometry("960x690")
+        w.title(t("Verimi açıkla", "Explain my data"))
+        w.minsize(810, 550)
+
+        def row():
+            frame = ttk.Frame(w)
+            frame.pack(fill="x", padx=15, pady=5)
+            return frame
+
+        def button(parent, label, action):
+            b = ttk.Button(parent, text=label, command=action)
+            b.pack(side="left", padx=3)
+            return b
+
+        head = row()
+        button(head, t("CSV / JSON aç", "Open CSV / JSON"), self.open)
+        button(head, t("Tablo yapıştır", "Paste table"), self.paste)
+        button(head, t("Örneği aç", "Open example"), lambda: self.load(EXAMPLE))
+        self.source = ttk.Label(head, text=t("Veri cihazında kalır.", "Data stays on this device."))
+        self.source.pack(side="left", padx=8)
+        self.summary = ttk.Label(row(), wraplength=770, justify="left", foreground="#006c63")
+        self.summary.pack(anchor="w")
+        self.summary.config(text=t("Soru yazmadan başlayabilirsin. İlk satırda sütun adları olmalı.",
+                                   "Start without a question. Use column names in the first row."))
+        self.question = tk.StringVar(w, question)
+        prompt = row()
+        ttk.Label(prompt, text=t("Sorun (isteğe bağlı)", "Question (optional)")).pack(side="left")
+        button(prompt, t("Hesap öner", "Suggest calculation"), self.suggest)
+        ttk.Entry(prompt, textvariable=self.question).pack(fill="x", expand=True, padx=5)
+        self.methods = [t("Ortanca", "Median"), t("Ortalama", "Mean"),
+                        t("İki grubun ortalamasını karşılaştır", "Compare two group means"),
+                        t("En küçük ve en büyük", "Minimum and maximum")]
+        self.controls = []
+        for options in [[(t("Ölçüm", "Measurement"), 16), (t("Birim sütunu", "Unit column"), 14),
+                         (t("Hedef birim", "Target unit"), 12)],
+                        [(t("Ne öğrenmek istiyorsun?", "What do you want to know?"), 32),
+                         (t("Grup sütunu", "Group column"), 16)]]:
+            line = row()
+            for label, width in options:
+                ttk.Label(line, text=label).pack(side="left")
+                var = tk.StringVar(w)
+                box = ttk.Combobox(line, textvariable=var, width=width, state="readonly")
+                box.pack(side="left", padx=5)
+                self.controls.append((box, var))
+        self.method = self.controls[3][0]
+        self.method.config(values=self.methods)
+        self.method.current(0)
+        self.controls[2][0].config(state="normal")
+        line = row()
+        button(line, t("Seçimi incele", "Review selection"), self.preview)
+        self.run = button(line, t("Onayla ve hesapla", "Approve and calculate"), self.compute)
+        self.save = button(line, t("Raporu kaydet", "Save report"), self.export)
+        button(line, t("Raporu yeniden sına", "Recheck report"), self.check)
+        self.details = button(line, t("Neye dayanıyor?", "Show evidence"), self.evidence)
+        self.out = ScrolledText(w, wrap="word", font=("Arial", 12), padx=10, pady=8)
+        self.out.pack(fill="both", expand=True, padx=15, pady=8)
+        for var in [self.question, *(v for _, v in self.controls)]:
+            var.trace_add("write", self.reset)
+        self.reset()
+        self.show(t("Dosyanı aç veya örnekle başla. Notun hesap seçimini değiştirmez. Hesabı menüden seç.",
+                    "Open a file or try the example. Choose the calculation in the menu. The note is for context only."))
+
+    def t(self, tr, en):
+        return en if self.language == "en" else tr
+
+    def show(self, text):
+        self.out.config(state="normal")
+        self.out.delete("1.0", "end")
+        self.out.insert("1.0", text)
+        self.out.config(state="disabled")
+
+    def reset(self, *_):
+        if self.report or self.plan:
+            self.show(self.profile)
+        self.report = self.plan = None
+        self.run.config(state="disabled")
+        self.save.config(state="disabled")
+        self.details.config(state="disabled")
+
+    def error(self, exc):
+        t = self.t
+        messages = {
+            "pair": t("Tam iki grup gerekli.", "Exactly two groups are required."),
+            "mapping": t("Ölçüm ve gerekiyorsa farklı bir grup sütunu seç.", "Choose a measurement and a separate group column if needed."),
+            "unit": t("Birim sütununu ve hedef birimi birlikte belirt.", "Specify both a unit column and target unit."),
+            "header": t("Benzersiz, boş olmayan sütun adları kullan.", "Use unique, nonempty column names."),
+            "changed": t("Kaynak veya rapor eşleşmiyor.", "Source or report mismatch."),
+            "size": t("Boş tablo veya boyut sınırı aşıldı.", "Empty table or size limit exceeded."),
+        }
+        messagebox.showerror(self.win.title(), messages.get(str(exc), t("Dosyayı ve biçimi kontrol et.", "Check the file and format.")), parent=self.win)
+
+    def open(self):
+        name = filedialog.askopenfilename(parent=self.win)
+        if name:
+            self.load(Path(name))
+
+    def paste(self):
+        try:
+            self.load(None, self.win.clipboard_get().encode("utf8"))
+        except tk.TclError as exc:
+            self.error(exc)
+
+    def load(self, path, raw=None):
+        t = self.t
+        try:
+            if path:
+                with path.open("rb") as stream:
+                    raw = stream.read(LIMIT + 1)
+            table = read(raw)
+        except (ValueError, OSError, csv.Error, RecursionError) as exc:
+            return self.error(exc)
+        self.reset()
+        self.data, self.path = table, path
+        self.source.config(text=path.name[:30] if path else t("Pano", "Clipboard"))
+        stats = table.profile()
+        n = len(table.rows)
+        missing = sum(v["missing"] for v in stats.values())
+        numeric = [k for k,v in stats.items() if v["numeric"] and k.lower() not in ("id","kimlik")]
+        repeated_ids = [k for k,v in stats.items() if k.lower() in ("id","kimlik") and v["repeats"]]
+        self.summary.config(text=t(
+            f"{n} kayıt ve {len(stats)} sütun var. {missing} hücre boş. Sayı içeren ölçüm adayları · ",
+            f"There are {n} records and {len(stats)} columns. {missing} cells are empty. Possible numeric measures · ")
+            + (", ".join(numeric)[:120] or t("yok", "none")) +
+            (t(" · Tekrarlanan kimlikleri incele.", " · Check repeated IDs.") if repeated_ids else ""))
+        lines = [t("Sütun · sayısal / boş / farklı dolu değer / tekrar",
+                   "Column · numeric / empty / distinct nonempty / repeats")]
+        for k,v in stats.items():
+            lines.append(f"{k} · {v['numeric']} / {v['missing']} / {v['distinct']} / {v['repeats']}")
+        lines.append(t("İlk 20 kayıt · tekrarlar otomatik silinmez.", "First 20 records · repeated values are retained."))
+        lines.append("  |  ".join(table.names))
+        lines.extend(f"#{i}   " + "  |  ".join(x[:60] for x in r) for i,r in enumerate(table.rows[:20],1))
+        self.profile = "\n".join(lines)
+        self.show(self.profile)
+        for i, (box, var) in enumerate(self.controls):
+            if i == 3:
+                box.current(0)
+            else:
+                box.config(values=["", *table.names] if i != 2 else [])
+                var.set("")
+        for i, labels in [(0,("value","değer")), (1,("unit","birim")), (4,("group","grup"))]:
+            self.controls[i][1].set(next((k for k in table.names if k.lower() in labels), ""))
+        if path == EXAMPLE:
+            self.controls[2][1].set("ms")
+
+    def suggest(self):
+        self.reset()
+        key = suggest_method(self.question.get())
+        if key is None:
+            self.show(self.t("Tek bir hesap öneremiyorum. Soruyu netleştir veya menüden seç.",
+                             "No single calculation fits. Clarify or choose from the menu."))
+            return
+        self.method.current(METHODS.index(key))
+        self.show(self.t("Öneri · ", "Suggestion · ") + self.method.get() + "\n" +
+                  self.t("Yalnızca hesap türü önerildi. Sütunları, birimi ve kapsamı kontrol et. Metindeki filtreler uygulanmaz.",
+                         "Only the calculation is suggested. Review the columns, unit and scope. Text filters are not applied."))
+
+    def preview(self):
+        self.reset()
+        if not self.data:
+            return self.open()
+        t = self.t
+        value, unit, target, method, group = [v.get() for _,v in self.controls]
+        try:
+            plan = review(self.data, value, unit, target.strip(), group,
+                          METHODS[self.methods.index(method)], self.question.get())
+        except ValueError as exc:
+            return self.error(exc)
+        self.plan = plan
+        reasons = {"missing":t("boş","missing"), "invalid":t("sayı değil","not numeric"),
+                   "unit":t("birim uyuşmuyor","incompatible unit"), "group":t("grup eksik","missing group")}
+        count = len(plan["accepted"])
+        lines = [t("Tüm satırlar incelenir. Sorudaki filtreler uygulanmaz.", "All rows are reviewed. Text filters are not applied."),
+                 self.method.get() + " · " + value,
+                 t(f"{plan['total']} kaydın {count} tanesi kullanılacak.", f"Using {count} of {plan['total']} records."),
+                 t("Nokta ve virgül ondalık işaretidir. Binlik ayırıcı kullanma.",
+                   "Dots and commas are decimal marks. Do not use thousands separators.")]
+        if unit:
+            lines.extend(f"1 {k} = {v} {target}" for k,v in plan["factors"].items())
+        else:
+            lines.append(t("Birim sütunu seçilmedi. Tüm değerlerin aynı ölçekte olduğunu kontrol et.",
+                           "No unit column selected. Check that all values share one scale."))
+        lines.append(t("Dışarıda kalacak kayıtlar", "Excluded records"))
+        lines.extend(f"#{i} · {reasons[reason]} · " + " | ".join(self.data.rows[int(i)-1])[:180]
+                     for i,reason in plan["excluded"].items())
+        self.show("\n".join(lines)+"\n\n"+self.profile)
+        if count:
+            self.run.config(state="normal")
+
+    def compute(self):
+        if not self.plan:
+            return
+        try:
+            report = calculate(self.plan, approved=True)
+        except ValueError as exc:
+            return self.error(exc)
+        self.report = report
+        self.save.config(state="normal")
+        self.details.config(state="normal")
+        self.show(explain(report, self.language))
+
+    def evidence(self):
+        if self.report:
+            self.show(explain(self.report, self.language, True))
+
+    def export(self):
+        if not self.report:
+            return
+        t = self.t
+        if not messagebox.askyesno(self.win.title(), t("Not, grup adları ve ölçümler kaydedilsin mi?",
+                                                      "Save the note, group labels and measurements?"), parent=self.win):
+            return
+        name = filedialog.asksaveasfilename(parent=self.win, defaultextension=".json")
+        if name:
+            try:
+                if self.path and Path(name).resolve() == self.path.resolve():
+                    raise ValueError("source")
+                Path(name).write_text(json.dumps(self.report, ensure_ascii=False, indent=2), encoding="utf8")
+            except (ValueError, OSError) as exc:
+                self.error(exc)
+
+    def check(self):
+        if not self.data:
+            return self.open()
+        name = filedialog.askopenfilename(parent=self.win)
+        if name:
+            try:
+                with open(name, "rb") as stream:
+                    raw = stream.read(16_000_001)
+                if len(raw) > 16_000_000:
+                    raise ValueError("size")
+                report = json.loads(raw)
+                replay(self.data, report)
+                self.reset()
+                self.report = report
+                self.details.config(state="normal")
+                self.show(self.t("Kayıtlı hesap tekrarlandı.\n", "Reproduced saved calculation.\n") +
+                          explain(report, self.language))
+            except (ValueError, OSError, RecursionError, KeyError, TypeError, AttributeError) as exc:
+                self.error(exc)
+
+
+def explain(report, language, details=False):
+    def t(tr, en):
+        return en if language == "en" else tr
+    def display(value):
+        if "/" not in value:
+            return value
+        x = Fraction(value)
+        decimal = format(float(x), ".7g")
+        prefix = "" if Fraction(decimal) == x else "≈ "
+        return prefix + (decimal if language == "en" else decimal.replace(".", ","))
+
+    r, s = report["result"].copy(), report["settings"]
+    for key in ("median", "mean", "low", "high"):
+        r[key] = display(r[key])
+    name, u, n, total = s["value"], s["target"], r["count"], report["total"]
+    lines = [t(f"{name} için {total} kaydın {n} tanesini kullandım.",
+               f"I used {n} of {total} records for {name}.")]
+    if s["method"] == "compare":
+        (a, na, ma), (b, nb, mb) = r["groups"]
+        ma, mb = display(ma), display(mb)
+        lines.append(t(f"{a} grubunda {na} ölçümün ortalaması {ma} {u}. {b} grubunda {nb} ölçümün ortalaması {mb} {u}.",
+                       f"The mean was {ma} {u} for {a} ({na} records) and {mb} {u} for {b} ({nb} records)."))
+        if r["difference"] == "0":
+            lines.append(t("İki grubun ortalaması aynı.", "The group means are equal."))
+        else:
+            high, low = (a,b) if r["difference"].startswith("-") else (b,a)
+            amount = display(r["difference"].lstrip("-"))
+            lines.append(t(f"{high} grubunun ortalaması {low} grubundan {amount} {u} daha yüksek.",
+                           f"The mean for {high} exceeds that for {low} by {amount} {u}."))
+        lines.append(f"{b} − {a} = {r['difference']} {u}")
+    elif s["method"] == "range":
+        lines.append(t(f"En küçük değer {r['low']} {u}, en büyük değer {r['high']} {u}.",
+                       f"Values run from {r['low']} {u} to {r['high']} {u}."))
+    elif s["method"] == "mean":
+        lines.append(t("Ölçümlerin ortalaması ", "The arithmetic mean is ") + r["mean"] + " " + u)
+    else:
+        lines.append(t("Değerleri sıraladığında ortadaki değer (çift sayıda ise ortadaki ikisinin ortalaması) ",
+                       "The middle value after sorting (or the mean of the two middle values) is ") + r["median"] + " " + u)
+    if r["low"] == r["high"]:
+        lines.append(t("Seçilen değerlerin hepsi aynı." if n > 1 else "Yalnızca tek ölçüm var.",
+                       "All selected values are equal." if n > 1 else "There is only one measurement."))
+    lines.append(t("Bu hesap yalnızca seçilen kayıtları anlatır. Nedeni ve başka verilerde tekrarlanacağı bilinmiyor.",
+                   "This describes the selected records only. Causes and repeatability are unknown."))
+    lines.append(t("Önce dışlanan kayıtları incele." if report["excluded"] else "Aynı koşullarda yeni ölçümlerle karşılaştır.",
+                   "Review excluded records first." if report["excluded"] else "Compare new measurements under the same conditions."))
+    if report["excluded"]:
+        for key,tr,en in [("missing","Boş ölçüm","Missing measurements"),("invalid","Sayısal olmayan","Non-numeric"),
+                          ("unit","Uyumsuz veya eksik birim","Incompatible or absent unit"),("group","Eksik grup","Missing group")]:
+            count = list(report["excluded"].values()).count(key)
+            if count:
+                lines.append(t(tr,en) + f" · {count}")
+    if not details:
+        return "\n\n".join(lines)
+    lines.extend(["", t("Neye dayanıyor?", "What supports this?"),
+                  t("Tüm satırlar incelendi. Metindeki filtreler uygulanmadı.",
+                    "All rows were reviewed. Text filters were not applied."),
+                  s["question"], "SHA-256 · " + report["digest"]])
+    lines.extend(f"1 {k} = {v} {u}" for k,v in report["factors"].items() if k and k != u)
+    if report["excluded"]:
+        lines.append(t("Dışlanan kayıtlar · ", "Excluded records · ") + ", ".join(report["excluded"]))
+    lines.extend(f"#{i}   {g}   {x} {u}" for i,g,x in report["accepted"])
+    return "\n".join(lines)

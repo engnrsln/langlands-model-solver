@@ -23,6 +23,20 @@ python langlands_solver.py
 
 The app starts in Turkish. Select **English** at the top right before choosing a goal. At the end of a study, **New study** returns to this screen.
 
+## Explain my data
+
+Select **Explain my data** without typing a question. Choose **Open CSV / JSON**, **Paste table** or **Open example**. The profile shows empty cells and repeated values. This workflow stays local and sends no data to a model.
+
+1. With the [sample table](examples/measurement-reference.csv), select **Review selection** to inspect conversions and exclusions. Select **Approve and calculate** for a median of 250 ms across four of six records.
+2. Enter “Compare group means” and select **Suggest calculation**. Check the measurement and group columns and approve again. Group A averaged 150 ms and B averaged 400 ms. The cause is unknown.
+3. Select **Show evidence** for the underlying rows. **Save report** writes local JSON including the question, group names and measurements. Select **Recheck report** with the same source file open to repeat the calculation. This checks reproducibility only. It cannot establish source validity or authorship.
+
+![Local comparison of two groups](docs/en/table.png)
+
+**Scope.** Use UTF-8 tables with a header and comma, semicolon or tab delimiters, or a JSON array of flat objects with matching keys. Limits are 4 MB, 50,000 rows, 100 columns and 500,000 cells. Dots and commas are decimal marks. Omit thousands separators. When omitting the unit column, confirm all values share the same scale. Conversions operate within ms/s/min/h, mg/g/kg, mm/cm/m/km and Wh/kWh/MWh. Other units must match exactly.
+
+**Suggest calculation** uses keywords for median, mean, two group means or minimum and maximum. Text filters are ignored. Review the columns, scope and exclusions before approval.
+
 ## Start with your question
 
 **Offline** · Enter “I have 20 batches. Can a random sample of 5 estimate the total number of defects?” and select **Suggest a plan**. Select **Use this plan** to open the sampling calculation. Enter the defect counts you measured for each sampled batch.

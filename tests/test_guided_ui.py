@@ -295,3 +295,47 @@ class DesktopTests(unittest.TestCase):
         self.click("Compare regional plans")
         self.click("Inspect example")
         self.assertIn("region", self.guide.planner.preview)
+
+    def test_data_first(self):
+        self.click("Verimi açıkla")
+        self.click("Örneği aç")
+        panel = self.guide.inspector
+        self.assertIn("1 hücre boş", panel.summary.cget("text"))
+        self.click("Seçimi incele")
+        self.assertIn("06 | B", panel.out.get("1.0","end"))
+        panel.controls[2][1].set("kg")
+        panel.run.invoke()
+        self.assertIsNone(panel.report)
+        panel.controls[2][1].set("ms")
+        self.click("Seçimi incele")
+        self.click("Onayla ve hesapla")
+        self.assertIn("250 ms", panel.out.get("1.0","end"))
+        self.assertNotIn("SHA-256", panel.out.get("1.0","end"))
+        panel.details.invoke()
+        self.assertIn("SHA-256", panel.out.get("1.0","end"))
+        panel.question.set("Grupları karşılaştır")
+        self.assertIsNone(panel.report)
+        self.click("Hesap öner")
+        self.assertEqual(panel.method.current(), 2)
+        panel.preview()
+        panel.run.invoke()
+        self.assertIn("B − A = 250 ms", panel.out.get("1.0","end"))
+        with TemporaryDirectory() as folder:
+            file = str(Path(folder)/"report.json")
+            with patch("tabular.ui.messagebox.askyesno", return_value=True), \
+                 patch("tabular.ui.filedialog.asksaveasfilename", return_value=file):
+                panel.export()
+            with patch("tabular.ui.filedialog.askopenfilename", return_value=file):
+                panel.check()
+            self.assertIn("tekrarlandı", panel.out.get("1.0","end"))
+        panel.win.destroy()
+        self.click("English")
+        self.click("Explain my data")
+        self.root.clipboard_clear()
+        self.root.clipboard_append("code;latency\na;5\nb;5")
+        self.click("Paste table")
+        panel = self.guide.inspector
+        panel.controls[0][1].set("latency")
+        self.click("Review selection")
+        self.click("Approve and calculate")
+        self.assertIn("All selected values are equal", panel.out.get("1.0","end"))

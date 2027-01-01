@@ -10,7 +10,7 @@ Lead with what the data cover, what stands out, how large the difference is, wha
 
 Start from the user's data and question in either order. Users choose what to study, how to interpret it, what to measure and how to present the result. They can revise the question or compare methods on the same frozen input. A new subject must not require a new menu, hard-coded nouns or the regional planning schema.
 
-**Current boundary.** Free-text review and specific local workflows exist. General file analysis and measurement design below are planned. A model proposes a reading or a method. The user reviews its scope and local code runs supported calculations. Unsupported requests stay open with a precise reason and one useful next step. Never fill gaps with invented observations, conditions, sources or confidence.
+**Current boundary.** Free-text review and specific local workflows exist. The local table inspector handles flat CSV/JSON, pasted data and four descriptive methods. Full measurement design remains planned. A model proposes a reading or a method. The user reviews its scope and local code runs supported calculations. Unsupported requests stay open with a precise reason and one useful next step. Never fill gaps with invented observations, conditions, sources or confidence.
 
 ### Shared development queue in priority order
 
@@ -37,7 +37,8 @@ Target explanation after review
 > Four of the six records can be used to compare durations. The two measurements in B took a quarter of a second longer on average than the two in A. One record has no value and another measures mass. With so few measurements we cannot tell whether the difference persists or what caused it. Repeating both groups under the same conditions would help check whether the difference recurs.
 
 - [x] Independent arithmetic reference in tests.test_measurement_reference. This checks the fixture only.
-- [ ] Pass the above case through the application, including rejection of a conversion, a question revision and replay. Repeat with renamed fields and an unrelated subject without changing the code.
+- [x] Exercise the local table inspector with the reference case, changing the target before approval, asking a second question, replaying a saved report and pasting unrelated columns. tests.test_tabular and tests.test_guided_ui cover malformed inputs, changed files and repeated values.
+- [ ] Test independent reader comprehension, arbitrary filters, provenance, missing metadata and ambiguous measurement scales. Questions currently suggest calculations by keyword only.
 
 ### Capabilities and their limits
 

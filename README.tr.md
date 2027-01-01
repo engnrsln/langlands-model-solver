@@ -23,6 +23,20 @@ python langlands_solver.py
 
 Uygulama Türkçe açılır. Dil seçimi sağ üsttedir. Bir çalışmayı bitirdikten sonra **Yeni araştırma** ile dil seçimine dönebilirsin. Linux’ta Türkçe harfler bozuk görünüyorsa sistem Python’ını ve Xft destekli Tk’yi dene.
 
+## Verimi açıkla
+
+**Verimi açıkla** ile soru yazmadan başlayabilirsin. **CSV / JSON aç**, **Tablo yapıştır** veya **Örneği aç** seçeneklerinden birini kullan. Dosya özeti, sütunlardaki boş hücreleri ve tekrarları gösterir. Bu akış yerel çalışır ve verileri modele göndermez.
+
+1. [Örnek tabloda](examples/measurement-reference.csv) **Seçimi incele** ile birim dönüşümlerini ve dışlanacak kayıtları gör. **Onayla ve hesapla** ile ortancayı bul. Altı kaydın dördü süre ölçümüne uygun. Ortanca 250 ms.
+2. “Grupları karşılaştır” yaz ve **Hesap öner** düğmesine bas. Ölçüm ve grup sütunlarını kontrol edip tekrar onayla. A grubunun ortalaması 150 ms, B grubununki 400 ms. Farkın nedeni bu veriden anlaşılamaz.
+3. **Neye dayanıyor?** ile kullanılan satırları gör. **Raporu kaydet** ile soru, grup adları ve ölçümler dahil yerel JSON oluştur. Aynı kaynak dosyası açıkken **Raporu yeniden sına** ile hesabı tekrarla. Bu kontrol hesabın tekrarlanabilirliğini sınar. Kaynağın doğruluğunu veya raporu kimin yazdığını belirlemez.
+
+![İki grubun yerel karşılaştırması](docs/tr/table.png)
+
+**Kapsam.** UTF-8, başlıklı virgül, noktalı virgül veya sekme ayrımlı tablo ya da aynı alanlara sahip düz JSON nesneleri dizisi kullan. En çok 4 MB, 50.000 satır, 100 sütun, 500.000 hücre. Nokta veya virgül ondalık işaretidir. Binlik ayırıcı kullanma. Birim sütununu boş bırakırsan tüm değerlerin aynı ölçekte olduğunu kendin kontrol et. Dönüşümler ms/s/min/h, mg/g/kg, mm/cm/m/km ve Wh/kWh/MWh grupları içinde yapılır. Diğer birimler bire bir eşleşmelidir.
+
+**Hesap öner** belirli sözcüklerle ortanca, ortalama, iki grup karşılaştırması veya en küçük ve en büyük değer hesabını önerir. Metindeki filtreler uygulanmaz. Sütunların, kapsamın ve istisnaların soruna uygunluğunu onaylamadan önce kontrol et.
+
 ## Kendi sorundan başla
 
 **Çevrimdışı** · “20 üretim partisinden rastgele 5 tanesini inceledim. Toplam hata sayısını tahmin edebilir miyim?” yaz ve **Yol öner** düğmesine bas. **Öneriyi kullan** ile örneklem hesabına geç. Her parti için saydığın hataları kendin gir.

@@ -58,6 +58,17 @@ def guided_screens(app, language):
     assert all(not w.get("1.0", "end-1c") for w in app.guide.measurements)
     click("←  Geri")
     app.guide.question_input.delete("1.0", "end")
+    click("Verimi açıkla")
+    from tabular.ui import EXAMPLE as table_example
+    inspector = app.guide.inspector
+    inspector.load(table_example)
+    inspector.question.set("Compare group means" if language == "en" else "Grupları karşılaştır")
+    inspector.suggest()
+    inspector.preview()
+    inspector.run.invoke()
+    assert inspector.report["result"]["difference"] == "250"
+    capture(inspector.win, folder / "table.png")
+    inspector.win.destroy()
     click("Bölgesel planları karşılaştır")
     from planning.ui import EXAMPLE
     planner = app.guide.planner
