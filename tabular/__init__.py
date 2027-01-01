@@ -8,9 +8,10 @@ from io import StringIO
 import json
 import re
 from statistics import mean, median
+from .quality import diagnostics, metadata, timestamps
 
 LIMIT = 4_000_000
-VERSION = "table-v1"
+VERSION = "table-v2"
 SCALES = {
     "time": {"ms": 1, "s": 1000, "min": 60000, "h": 3600000},
     "mass": {"mg": 1, "g": 1000, "kg": 1000000},
@@ -47,7 +48,8 @@ class Table:
         for name in self.names:
             values = self.column(name)
             counts = Counter(v for v in values if v)
-            result[name] = dict(missing=values.count(""), distinct=len(counts),
+            offsets = timestamps(values)
+            result[name] = dict(offsets=offsets, missing=values.count(""), distinct=len(counts),
                                 numeric=sum(n for v, n in counts.items() if number(v) is not None),
                                 repeats=sum(counts.values()) - len(counts))
         return result
@@ -89,7 +91,10 @@ def read(raw):
     return Table(sha256(raw).hexdigest(), names, tuple(rows))
 
 
-def review(table, value, unit="", target="", group="", method="median", question=""):
+def review(table, value, unit="", target="", group="", method="median", question="", origin=None):
+    if not isinstance(question, str) or len(question) > 4000 or "\x00" in question:
+        raise ValueError("question")
+    origin = metadata(**origin) if origin is not None else metadata()
     if method != "compare":
         group = ""
     fields = [name for name in (value, unit, group) if name]
@@ -114,9 +119,13 @@ def review(table, value, unit="", target="", group="", method="median", question
         else:
             accepted.append((i, g, x * Fraction(scale[u], scale[target])))
     settings = dict(value=value, unit=unit, target=target, group=group, method=method, question=question)
-    return dict(version=VERSION, digest=table.digest, settings=settings, total=len(values),
+    settings["origin"] = origin
+    plan = dict(version=VERSION, digest=table.digest, settings=settings, total=len(values),
                 excluded=excluded, accepted=accepted,
                 factors={u: str(Fraction(scale[u], scale[target])) for u in sorted(set(units)) if u in scale})
+
+    plan["quality"] = diagnostics(table, plan, origin["identifier"])
+    return plan
 
 
 def calculate(plan, approved=False):
@@ -141,9 +150,13 @@ def calculate(plan, approved=False):
 
 
 def replay(table, report):
-    if report.get("version") != VERSION or report.get("digest") != table.digest:
+    if report.get("version") not in ("table-v1", VERSION) or report.get("digest") != table.digest:
         raise ValueError("changed")
-    if calculate(review(table, **report["settings"]), approved=True) != report:
+    expected = calculate(review(table, **report["settings"]), approved=True)
+    if report["version"] == "table-v1":
+        expected["version"] = "table-v1"
+        del expected["quality"], expected["settings"]["origin"]
+    if json.dumps(expected, sort_keys=True) != json.dumps(report, sort_keys=True):
         raise ValueError("changed")
     return True
 
