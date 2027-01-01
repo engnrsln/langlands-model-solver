@@ -221,3 +221,31 @@ class DesktopExperiments(TestCase):
             self.assertEqual(book.extra.get("1.0", "end-1c"), "P")
             self.assertEqual(book.fields["description"].get(),"trial")
             self.assertFalse(book.observed["observed_text"].get())
+
+    def test_sequence_holdout(self):
+        with TemporaryDirectory() as folder:
+            self.click(self.root,"English")
+            self.click(self.root,"Experiment notebook")
+            book = self.app.guide.experiments
+            book.path = Path(folder)/"records.db"
+            book.menu.current(book.names.index("free"))
+            book.form()
+            self.root.update()
+            self.click(book.win,"Find a pattern")
+            entries = [w for w in book.body.winfo_children() if isinstance(w,ttk.Entry)]
+            entries[0].insert(0,"units")
+            entries[1].insert(0,"1 4 9 16 25")
+            self.click(book.win,"Generate proposals")
+            self.assertEqual(str(entries[1]["state"]),"readonly")
+            self.click(book.win,"Constant second difference · 2   →   36")
+            area = book.body.winfo_children()[-1]
+            values = [w for w in area.winfo_children() if isinstance(w,ttk.Entry)]
+            values[0].insert(0,"37")
+            values[1].insert(0,"manual")
+            next(w for w in area.winfo_children() if isinstance(w,ttk.Checkbutton)).invoke()
+            self.click(book.win,"Compare prediction and observation")
+            book.approve.set(True)
+            self.click(book.win,"Save experiment")
+            record, = ledger.read(book.path)[0]
+            self.assertEqual(record["difference"]["y[6]"]["gap"],"1")
+            self.assertIsNone(record["discrepancy_class"])

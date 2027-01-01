@@ -1,6 +1,12 @@
 """Experiment labels keyed by stable, language-independent data fields."""
 
 LABELS = {
+    "difference": ("Sabit fark", "Constant difference"),
+    "second_difference": ("Sabit ikinci fark", "Constant second difference"),
+    "ratio": ("Sabit oran", "Constant ratio"),
+    "period": ("Dönem uzunluğu", "Period length"),
+    "same_series": ("Aynı seriyi aynı birimde mi ölçtün?", "Same series and units?"),
+    "same_spacing": ("Ölçüm aralıkları eşit mi?", "Equally spaced observations?"),
     "A": ("A · Eliptik eğri / BSD", "A · Elliptic curve / BSD"),
     "B": ("B · Galois ve otomorfik katsayılar", "B · Galois and automorphic coefficients"),
     "C": ("C · Sıfırlar ve büyüme", "C · Zeros and growth"),

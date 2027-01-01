@@ -149,3 +149,9 @@ Hedef işletim sisteminde `python package_desktop.py --smoke` komutu `dist/` alt
 ### Kör kaynak değerlendirmesi
 
 UTF-8 kullanan bir kabukta `python review_questions.py > review.json` ile form oluştur. Bağımsız değerlendirici sıralamayı görmeden dokuz tanımı inceleyebilir. Değerlendirici ve veri kaynağı alanlarını doldurup her soru için kabul edilen satırları, uygun kaynak yoksa boş listeyi girer. `python review_questions.py --score review.json` ilk sıranın isabet oranını, olumsuz örnekleri ve olumlu sorularda ilk üç sonuç için ortalama ters sırayı verir. Beyan edilen bilgiler bağımsızlığı kanıtlamaz.
+
+### Gözlemden sınamaya
+
+“Örüntü ara” yazıp **Yol öner** ve **Öneriyi kullan** düğmelerine bas. Sorunu, ölçüm birimini, sırayla 4–100 ölçümü ve kaç yeni değerle sınayacağını (1–10) gir. **Önerileri üret** ilk verileri sabitler. Tam uyuşan sabit fark, ikinci fark, oran veya tekrarlanan blok önerilerinden birini seç. Kural seçiminde kullanmadığın gözlemleri ve kaynağını girip ayrımı onayla. Örneğin `1 4 9 16 25` dizisinde sabit ikinci fark kuralı 36 öngörür. Yeni gözlem 37 ise fark 1 olur.
+
+**İstatistikler → Farklar** içinde tutmayan deneyi seç. **Koşulları yeniden incele** ile yeni bir sınama başlat. Önce yanıtı bilinmeyen koşul gösterilir. Yoksa aynı girdi ve tahminle tutmuş bir deneyden koşul önerilebilir. Yeni soru ancak onayla eklenir. Nedeni ve koşulun yanıtını sen değerlendirirsin.

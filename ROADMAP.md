@@ -4,15 +4,15 @@
 
 - [x] Propose an editable starting point from the user's own question. Test Turkish and English forecasts, explicit formulas, ambiguity, goal overrides, retained context, practice isolation and feedback replay in tests.test_research. Local rules cannot infer missing measurements.
 - [x] Connect question entry, review, hypothesis and required observations to the Tk guide and five notebook templates. Confirm before opening a template or contacting a model. Test backtracking, language selection and the complete feedback loop. Compare up to 12 named numeric alternatives against one observation. Text-only explanations remain unranked.
-- [ ] Extend hypothesis generation beyond the bounded local checks. Require an explicit test and independent observations for every proposal.
-- [ ] Investigate missing conditions after mismatches without guessing causes. Require user decisions before changing the scope.
+- [x] Generate next-term hypotheses from ordered observations. Test constant difference, second difference, ratio, repeated blocks and abstention in tests.test_patterns. Freeze the rule before an independent observation and require its source. No general rule is established.
+- [x] Investigate missing conditions after mismatches. tests.test_history checks unknown answers, comparable inputs, exclusions and unchanged originals. New scope requires explicit consent. A changed condition is not a causal finding.
 - [ ] Minimize counterexamples beyond the existing ascending one-variable scan, preserving all stated constraints.
 - [ ] Visualize assumption dependencies, including transitive review flags and provenance.
 - [ ] Compare multiple applicable theorems on the same inputs without conflating their hypotheses.
 - [ ] Evaluate the historical next-measurement policy on held-out trials against a fixed baseline.
 - [ ] Retry failed Lean checks only with the same proposition and audited assumptions. Record failed attempts.
 - [ ] Replay saved experiments with versioned inputs and compare recomputed results without changing original outcomes.
-- [ ] Search for patterns on training observations and test them on independent data.
+- [x] Search only the first 4–100 user-supplied values, test 1–10 withheld values and store exact gaps. tests.test_experiment_ui exercises 36 versus 37. Independence is declared by the user and cannot be authenticated.
 - [ ] Measure forecast calibration on held-out observations with sample counts and error bars.
 
 ## Next milestones

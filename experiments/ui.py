@@ -6,7 +6,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from tkinter.scrolledtext import ScrolledText
 
-from . import chart, transfer, ledger, lmfdb, review_ui
+from . import pattern_ui, chart, transfer, ledger, lmfdb, review_ui
 from .history import review as review_links
 from .messages import LABELS, HINTS
 from .session import prepare
@@ -127,6 +127,9 @@ class Notebook:
         bar.pack(fill="x", pady=6)
         ttk.Button(bar, text=self.t("Örnek yükle", "Load example"),
                    command=lambda: self.form(True)).pack(side="left")
+        if self.kind == "free" and not example:
+            ttk.Button(bar, text=self.t("Örüntü ara", "Find a pattern"),
+                       command=lambda: pattern_ui.open_search(self)).pack(side="left")
         if self.kind != "free" and not manual:
             ttk.Button(bar, text=self.t("Elle karşılaştır", "Compare manually"),
                        command=self.manual_form).pack(side="left", padx=8)
@@ -272,7 +275,7 @@ class Notebook:
                 parent=self.win)
         self.review(preview, (data, obs, name, method, extra))
 
-    def review(self, preview, original):
+    def review(self, preview, original, back=None):
         self.clear()
         c = preview.comparison
         title = preview.theorem + "  ·  " + self.label(c.outcome)
@@ -282,7 +285,7 @@ class Notebook:
         controls = ttk.Frame(self.body)
         controls.pack(side="bottom", fill="x", pady=6)
         ttk.Button(controls, text=self.t("Geri", "Back"),
-                   command=lambda: self.form(self.example, self.manual, original)).pack(side="left")
+                   command=back or (lambda: self.form(self.example, self.manual, original))).pack(side="left")
         self.approve = tk.BooleanVar(value=False)
         ttk.Checkbutton(controls, text=self.t("Sonucu ve sınıflandırmayı onaylıyorum",
                                              "I confirm the outcome and classification"),
@@ -464,6 +467,7 @@ class Notebook:
               (([key, self.label(k), answers[a]], v) for (key, k, a), v in stats["conditions"].items()))
         totals = " · ".join(f"{self.label(k or 'unclassified')} {v}" for k, v in stats["classes"].items())
         ttk.Label(gaps, text=totals, wraplength=920).pack(anchor="w", pady=5)
+        review_ui.investigate_panel(self, gaps, records, reasons)
         self.show_text(gaps, "\n\n".join(
             f"{r['theorem']} · {r['id']} · {self.label(r['outcome'])} · "
             f"{self.label(r['discrepancy_class'] or 'unclassified')}\n{dump(r['difference'])}"

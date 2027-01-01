@@ -188,6 +188,9 @@ class Guide:
                     return preview()
                 if plan.template:
                     self.experiments = Notebook(self.app.root, f.language, template=plan.template, question=question)
+                    if plan.template == "free":
+                        from experiments.pattern_ui import open_search
+                        open_search(self.experiments)
                 else:
                     select()
             self.button(panel, self.t("Öneriyi kullan"), accept, True, side="top")

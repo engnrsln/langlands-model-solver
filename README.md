@@ -330,3 +330,9 @@ Run `python package_desktop.py --smoke` on the target OS to build a ZIP in `dist
 ### Blind relevance review
 
 Run `python review_questions.py > review.json` in a UTF-8 shell. An independent reviewer can inspect the nine linked definitions without seeing retrieval ranks. Fill in reviewer and provenance, then replace each null with acceptable line numbers or an empty array for abstention. Use `python review_questions.py --score review.json` to report top-one precision, negative controls and mean reciprocal rank at three for positive queries. Self-reported provenance cannot establish independence.
+
+### From observations to a test
+
+Type “find a pattern” and choose **Suggest a plan** then **Use this plan**. Enter a question with units, 4–100 ordered measurements and the number of future observations (1–10). **Generate proposals** freezes the training values. Choose a constant difference, constant second difference, ratio or repeating block if offered. Only exact fits qualify. Enter unused observations, name the source and confirm the separation. A series starting with `1 4 9 16 25` predicts 36 by constant second differences. A new observation of 37 leaves a gap of 1.
+
+In **Statistics → Differences**, select a mismatch. **Review conditions** starts a fresh check. An unanswered question takes priority. Otherwise an earlier match with identical inputs and predictions may suggest a condition. Adding a new question requires confirmation. Causes and answers remain yours to assess.

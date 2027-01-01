@@ -86,3 +86,20 @@ def recommend(records, reasons):
         return max(candidates, key=lambda item: item[0])[1:]
     group = min(groups.values(), key=len)
     return group[-1], "replicate", ("", len(group), len(real))
+
+
+def investigate(row, records, pending):
+    """Prioritize known gaps, then differences in matched runs with identical inputs."""
+    if row["is_example"] or row["id"] in pending or row["outcome"] != "mismatched":
+        return None
+    for name, answer in row["conditions"].items():
+        if answer is None:
+            return name, None
+    for peer in reversed(records):
+        if (peer["is_example"] or peer["id"] in pending or peer["outcome"] != "matched"
+                or any(peer[k] != row[k] for k in ("template", "theorem", "input", "prediction"))):
+            continue
+        for name, answer in peer["conditions"].items():
+            if answer is not None and row["conditions"].get(name) != answer:
+                return name, peer["id"]
+    return None

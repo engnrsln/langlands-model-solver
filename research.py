@@ -76,6 +76,9 @@ def propose(text):
             return Proposal(2 if match(("counterexample","karşı örnek")) else 3, evidence=expression)
     if re.fullmatch(r"[-+]?\d+(?:[.,]\d+)?(?:\s+[-+]?\d+(?:[.,]\d+)?)+", text):
         return Proposal(0, evidence=text)
+    pattern = match(("örüntü ara", "dizi örüntüsü", "find a pattern", "sequence pattern"))
+    if pattern:
+        return Proposal(1, template="free", cue=pattern)
     hit = suggest(text)
     if hit:
         return Proposal(1, template=hit[0], cue=hit[1])

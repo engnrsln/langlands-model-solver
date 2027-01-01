@@ -6,11 +6,18 @@ from . import history
 from .specs import conditions_for, field_text, parse_field
 
 
-def follow_up(book, row):
+def follow_up(book, row, question=""):
     """Reuse an input specification, never an outcome, answer or measurement."""
     book.source = None
     book.question = str(row["input"].get("research_question", ""))
     book.menu.current(book.names.index(row["template"]))
+    if row["input"].get("protocol") == "sequence-v1":
+        from .pattern_ui import open_search
+        training = row["input"].get("training")
+        previous = [k for k in row["conditions"] if k not in ("same_series", "same_spacing")]
+        extra = list(dict.fromkeys(previous + ([question] if question else [])))
+        return open_search(book, " ".join(map(str,training)) if isinstance(training,list) else "",
+                           row["input"].get("horizon",1), extra)
     fields = {key: field_text(v) for key, v in row["input"].items()}
     manual = bool(row["input"].get("manual_comparison"))
     try:
@@ -20,7 +27,10 @@ def follow_up(book, row):
         standard = conditions_for(row["template"], data)
     except (KeyError, ValueError, TypeError):
         standard = ()
-    extra = "\n".join(k for k in row["conditions"] if k not in standard)
+    keys = list(row["conditions"])
+    if question and question not in keys:
+        keys.append(question)
+    extra = "\n".join(k for k in keys if k not in standard)
     book.form(manual=manual, restore=(fields, {}, row["theorem"], "", extra))
 
 
@@ -136,3 +146,50 @@ def review_panel(book, tab, rows, links):
     details = [f"{uid} · " + ", ".join([*map(book.label, reason["conditions"]), *reason["parents"]])
                for uid, reason in reasons.items()]
     book.show_text(tab, "\n".join([text, *details]))
+
+
+def investigate_panel(book, tab, rows, pending):
+    """Ask for an explicit decision before adding any new question to a fresh trial."""
+    eligible = [r for r in reversed(rows) if r["outcome"] == "mismatched" and
+                not r["is_example"] and r["id"] not in pending]
+    if not eligible:
+        return
+    t = book.t
+    selector = ttk.Combobox(tab, state="readonly", values=[
+        f"{r['theorem']} · {r['id'][:8]}" for r in eligible])
+    selector.pack(fill="x")
+    selector.current(0)
+    detail = ttk.Label(tab, wraplength=880)
+    detail.pack(anchor="w")
+    bar = ttk.Frame(tab)
+    bar.pack(fill="x")
+    entry = ttk.Entry(bar)
+    entry.pack(side="left", expand=True, fill="x")
+
+    def refresh(event=None):
+        hint = history.investigate(eligible[selector.current()], rows, pending)
+        entry.delete(0,"end")
+        if hint:
+            key, source = hint
+            text = (t("Yanıtı farklı olan veya eksik koşul", "Different or absent condition") +
+                    f" · {source[:8]}" if source else t("Yanıt bilinmiyor", "Unknown answer"))
+            text += " · " + book.label(key)
+            if key not in eligible[selector.current()]["conditions"]:
+                entry.insert(0,key)
+        else:
+            text = t("Yeni bir koşul biliyorsan soru olarak yaz.", "Enter a new condition as a question if known.")
+        detail.configure(text=text + "\n" + t("Fark nedeni göstermez. Önce ölçümü tekrarla.",
+                                             "A difference does not explain the cause. Repeat the measurement."))
+
+    def start():
+        row = eligible[selector.current()]
+        question = entry.get().strip()
+        if question and not messagebox.askyesno(book.win.title(), t(
+                "Yeni sınamaya bu soruyu ekle?", "Add this question to the new trial?") + "\n" + question,
+                parent=book.win):
+            return
+        follow_up(book, row, question)
+
+    ttk.Button(bar,text=t("Koşulları yeniden incele", "Review conditions"),command=start).pack(side="right")
+    selector.bind("<<ComboboxSelected>>",refresh)
+    refresh()

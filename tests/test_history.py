@@ -50,3 +50,14 @@ class HistoryTests(unittest.TestCase):
         ok = dict(self.rows[0],outcome="matched")
         self.assertEqual(history.recommend([ok],{})[1],"replicate")
         self.assertEqual(history.recommend([ok,dict(ok,outcome="inconclusive")],{})[1],"missing")
+
+    def test_condition_candidates(self):
+        row = self.rows[0]
+        peer = dict(row,id=self.rows[1]["id"],outcome="matched",conditions={"Q":True})
+        original = dict(row["conditions"])
+        self.assertEqual(history.investigate(row,[peer],{}),("Q",peer["id"]))
+        self.assertIsNone(history.investigate(row,[peer],{peer["id"]}))
+        self.assertIsNone(history.investigate(row,[dict(peer,input={"x":2})],{}))
+        self.assertIsNone(history.investigate(row,[dict(peer,is_example=True)],{}))
+        self.assertEqual(history.investigate(self.rows[2],[peer],{}),("P",None))
+        self.assertEqual(original,row["conditions"])
