@@ -28,6 +28,12 @@ Each item needs offline acceptance tests in Turkish and English where applicable
 - [ ] G9. Learn from independent feedback. Compare predicted and observed values in matching units, track error by context and flag dependent findings for review. Test frozen history, drift, rollback, selection of the next informative measurement and no training on examples.
 - [ ] G10. Expand inputs through adapters for spreadsheets, databases, time series, sensors, documents, images, audio, maps and user-defined formats. For each adapter test provenance, extraction error, limits, permissions and unsupported content. Keep raw data distinct from inferred labels.
 
+### Data quality and reader checks
+
+- [x] Record a source label, acquisition date, usage statement and optional ID column. Check duplicate and missing IDs, changes after unit normalization, ambiguous separators and ISO timestamp offsets. Flag unusual values per group without deleting them. tests.test_table_quality and tests.test_guided_ui exercise approval invalidation, v1 replay and v2 diagnostics. Dates and rights are user declarations. Full time zone rules and freshness checks remain open.
+- [x] Generate a bilingual comprehension exercise for flat, sparse and conflicting readings. Run `python review_explanations.py --language tr` or `--language en` to generate a blank JSON form. A non-specialist records the finding and limitation in their own words. A separate reviewer marks whether each was understood and describes misunderstandings. Use anonymous reader and reviewer codes. Run `python review_explanations.py --score form.json`. tests.test_explanation_review checks synthetic responses only.
+- [ ] Collect independent responses in both languages. No reader performance or live model comprehension result is available. Self-declared independence cannot be authenticated.
+
 ### First end-to-end acceptance case
 
 Use the [synthetic reference table](examples/measurement-reference.csv) without choosing a domain. Ask for a median duration in milliseconds, then compare group means on the same input. Flag row 03 as missing and 06 as incompatible. Only after approval convert seconds to milliseconds and exclude those two rows. Report four of six rows, mean 275 ms, median 250 ms and B minus A mean difference +250 ms. Changing the target to mass must reopen the mapping. Neither the difference nor a model explanation establishes causation.

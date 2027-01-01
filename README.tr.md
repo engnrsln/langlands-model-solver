@@ -31,6 +31,10 @@ Uygulama Türkçe açılır. Dil seçimi sağ üsttedir. Bir çalışmayı bitir
 2. “Grupları karşılaştır” yaz ve **Hesap öner** düğmesine bas. Ölçüm ve grup sütunlarını kontrol edip tekrar onayla. A grubunun ortalaması 150 ms, B grubununki 400 ms. Farkın nedeni bu veriden anlaşılamaz.
 3. **Neye dayanıyor?** ile kullanılan satırları gör. **Raporu kaydet** ile soru, grup adları ve ölçümler dahil yerel JSON oluştur. Aynı kaynak dosyası açıkken **Raporu yeniden sına** ile hesabı tekrarla. Bu kontrol hesabın tekrarlanabilirliğini sınar. Kaynağın doğruluğunu veya raporu kimin yazdığını belirlemez.
 
+**Kaynak bilgileri** · Dosya adını gerekirse gerçek kaynakla değiştir. Edinme tarihini YYYY-AA-GG biçiminde yaz. Kullanım iznini bilmiyorsan boş bırak. Bu beyan doğrulanmaz. **Kimlik** sütununu kontrol et. Aynı kimlikle farklı ölçümler, eksik kimlikler ve ondalık işaretiyle karışabilecek binlik ayırıcılar inceleme için işaretlenir. İlk özette ISO tarih ve saatlerin farklı UTC farkları da gösterilir. Saatler dönüştürülmez.
+
+**Sıra dışı değerler** · En az sekiz ölçüm varsa uygulama kapsayıcı çeyrekleri kullanır. Alt çeyreğin 1,5 çeyrekler arası farktan daha fazla altında veya üst çeyreğin aynı miktardan daha fazla üstünde kalan değerler işaretlenir. İki grup karşılaştırılırken bu denetim her grup için ayrı yapılır. Bu eşik bir inceleme tercihidir. Uygulama işaretlenen ölçümleri hesapta tutar. Raporda kimlikler ve kaynak bilgileri de yer alır. Paylaşmadan önce hassas alanları denetle.
+
 ![İki grubun yerel karşılaştırması](docs/tr/table.png)
 
 **Kapsam.** UTF-8, başlıklı virgül, noktalı virgül veya sekme ayrımlı tablo ya da aynı alanlara sahip düz JSON nesneleri dizisi kullan. En çok 4 MB, 50.000 satır, 100 sütun, 500.000 hücre. Nokta veya virgül ondalık işaretidir. Binlik ayırıcı kullanma. Birim sütununu boş bırakırsan tüm değerlerin aynı ölçekte olduğunu kendin kontrol et. Dönüşümler ms/s/min/h, mg/g/kg, mm/cm/m/km ve Wh/kWh/MWh grupları içinde yapılır. Diğer birimler bire bir eşleşmelidir.
