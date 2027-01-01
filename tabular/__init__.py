@@ -8,6 +8,7 @@ from io import StringIO
 import json
 import re
 from statistics import mean, median
+from .scope import selection, exclusions
 from .quality import diagnostics, metadata, timestamps
 
 LIMIT = 4_000_000
@@ -91,7 +92,7 @@ def read(raw):
     return Table(sha256(raw).hexdigest(), names, tuple(rows))
 
 
-def review(table, value, unit="", target="", group="", method="median", question="", origin=None):
+def review(table, value, unit="", target="", group="", method="median", question="", origin=None, scope=None):
     if not isinstance(question, str) or len(question) > 4000 or "\x00" in question:
         raise ValueError("question")
     origin = metadata(**origin) if origin is not None else metadata()
@@ -107,8 +108,11 @@ def review(table, value, unit="", target="", group="", method="median", question
     values = table.column(value)
     units = table.column(unit) if unit else [""] * len(values)
     groups = table.column(group) if group else [""] * len(values)
-    excluded, accepted = {}, []
+    checked = selection(table, **scope) if scope is not None else {}
+    excluded, accepted = exclusions(table, checked), []
     for i, (v, u, g) in enumerate(zip(values, units, groups), 1):
+        if str(i) in excluded:
+            continue
         x = number(v)
         if x is None:
             excluded[str(i)] = "invalid" if v else "missing"
@@ -120,10 +124,14 @@ def review(table, value, unit="", target="", group="", method="median", question
             accepted.append((i, g, x * Fraction(scale[u], scale[target])))
     settings = dict(value=value, unit=unit, target=target, group=group, method=method, question=question)
     settings["origin"] = origin
+    if any(checked.values()):
+        settings["scope"] = checked
     plan = dict(version=VERSION, digest=table.digest, settings=settings, total=len(values),
                 excluded=excluded, accepted=accepted,
                 factors={u: str(Fraction(scale[u], scale[target])) for u in sorted(set(units)) if u in scale})
 
+    if "scope" in settings:
+        plan["version"] = "table-v3"
     plan["quality"] = diagnostics(table, plan, origin["identifier"])
     return plan
 
@@ -150,10 +158,12 @@ def calculate(plan, approved=False):
 
 
 def replay(table, report):
-    if report.get("version") not in ("table-v1", VERSION) or report.get("digest") != table.digest:
+    if report.get("version") not in ("table-v1", VERSION, "table-v3") or report.get("digest") != table.digest:
         raise ValueError("changed")
     expected = calculate(review(table, **report["settings"]), approved=True)
     if report["version"] == "table-v1":
+        if "scope" in report["settings"]:
+            raise ValueError("changed")
         expected["version"] = "table-v1"
         del expected["quality"], expected["settings"]["origin"]
     if json.dumps(expected, sort_keys=True) != json.dumps(report, sort_keys=True):
