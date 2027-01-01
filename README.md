@@ -56,6 +56,21 @@ The four eligible readings are 100, 200, 300 and 500 ms. The median is 250 ms. I
 
 With no question, the default suggestion is a count for one reading, summary for two or three, and distribution from four onwards. Flagged extremes favor the median. Ambiguous decimal marks, a reference change beyond the limit or an empty selection suspend automatic suggestions. These are starting rules. Review whether the measurements belong together.
 
+### Does the difference hold in new measurements?
+
+The first comparison above is exploratory. The difference between the two means was 250 ms. Suppose you want to know whether B still exceeds A by **more than 200 ms** on new data.
+
+1. After comparing the groups, select **Check on new data**. Enter `>`, `200`, a minimum of `3` per group and `1` planned check. Describe who might be missing and what else could explain the difference. Leave **Subgroup column (optional)** empty for this example.
+2. Select **Save plan** before inspecting the second sample. Use **Open new sample** with the [synthetic follow-up](examples/measurement-followup.csv). Review the rule and record count, then select **Approve and check**.
+3. A averages 120 ms and B averages 310 ms. The new gap of 190 ms falls 10 ms short. B is still higher but the planned condition was missed. **Save result** stores a separate local file that can contain IDs, readings and subgroup labels.
+4. To reproduce the check later, restore the original calculation with the same source and settings, then use **Check on new data**, **Open saved plan**, **Open new sample** and **Recheck saved result**. Keep both source files, the plan and the result.
+
+![Saving a threshold for the next sample](docs/en/followup.png)
+
+Supported checks are the mean, median and difference between two group means with an explicit unit column and target unit, without an additional measurement protocol. Use unique, nonempty IDs from a common system. Overlap blocks the check. An undersized sample or unusable readings within scope leave it inconclusive. To examine differences in group composition, choose a category such as site before saving the plan. Each category must contain enough readings from both groups. A reversal across all categories is flagged.
+
+The local files preserve a rule for replay. They cannot establish when it was chosen or whether the samples are independent. Multiple checks can produce incidental matches. Report all outcomes. A threshold comparison provides no proof, causal conclusion, significance test or confidence interval.
+
 ### What changed over time?
 
 In **Explain my data**, use **Open CSV / JSON** to load [12 synthetic readings](examples/series-readings.csv). Type `trend`, select **Suggest calculation**, then choose `value` under **Measurement** and `date` under **Date column (YYYY-MM-DD)**. Select **Review selection**, **Approve and calculate**, then **Plot**. Select a point to see its source row. **Show evidence** lists the readings and exclusions.

@@ -56,6 +56,21 @@ Dört uygun ölçüm 100, 200, 300 ve 500 ms. Ortanca 250 ms. Sıralı değerler
 
 Soru boşken tek ölçümde sayım, iki veya üç ölçümde özet, en az dört ölçümde dağılım önerilir. Sıra dışı ölçüm işaretlendiyse ortanca önceliklidir. Ondalık işareti belirsizse, referans sınırı aşılmışsa veya veri kalmamışsa otomatik öneri verilmez. Bu kurallar başlangıç içindir. Hangi ölçümlerin birlikte yorumlanabileceğini sen onaylarsın.
 
+### Aynı fark yeni ölçümlerde de görülüyor mu?
+
+Yukarıdaki ilk karşılaştırma keşif amaçlıydı. Ortalamalar arasında 250 ms fark bulduk. Diyelim ki B grubunun ortalamasının yeni ölçümlerde de A grubundan **200 ms’den fazla** yüksek olup olmadığını merak ediyorsun.
+
+1. Grupları karşılaştırdıktan sonra **Yeni veride sına** düğmesine bas. Yön için `>`, eşik için `200`, grup başına en az kayıt için `3`, planlanan sınama sayısı için `1` gir. Örneklemde kimlerin eksik kalabileceğini ve farkı başka neyin açıklayabileceğini yaz. Bu örnekte **Alt grup sütunu (isteğe bağlı)** alanını boş bırak.
+2. İkinci örneklemi incelemeden önce **Planı kaydet** düğmesine bas. **Yeni dosyayı aç** ile [yapay ikinci örneklemi](examples/measurement-followup.csv) seç. Kuralı ve kayıt sayısını inceleyip **Onayla ve sına** düğmesine bas.
+3. Yeni ortalamalar A için 120 ms, B için 310 ms. Fark 190 ms, yani eşiğin 10 ms altında. B hâlâ daha yüksek ama belirlediğin koşul karşılanmadı. **Sonucu kaydet** ayrı bir yerel dosya oluşturur. Dosyada kimlikler, ölçümler ve alt grup adları bulunabilir.
+4. Hesabı daha sonra tekrarlamak için ilk hesabı aynı kaynak ve ayarlarla geri getir. **Yeni veride sına**, **Kayıtlı planı aç**, **Yeni dosyayı aç** ve **Kaydı yeniden sına** adımlarını izle. İki kaynak dosyasını, planı ve sonucu sakla.
+
+![Yeni ölçümler için eşik belirleme](docs/tr/followup.png)
+
+Birim sütunu ve hedef birim seçildiğinde ortalama, ortanca veya iki grup ortalamasının farkı sınanabilir. Bu adım ek ölçüm protokolünü desteklemiyor. İki dosyada aynı sistemden gelen, dolu ve benzersiz kimlikler kullan. Ortak kimlik varsa hesap durur. Örneklem küçükse veya kapsam içinde kullanılamayan ölçümler varsa sonuç belirsiz kalır. Grupların bileşimini incelemek için planı kaydetmeden önce konum gibi bir alt grup sütunu seçebilirsin. Her alt grupta iki tarafın da yeterli ölçümü olmalı. Farkın yönü tüm alt gruplarda tersine dönerse uygulama bunu işaretler.
+
+Yerel dosyalar kuralı tekrar kullanmayı sağlar. Kuralın ne zaman belirlendiğini veya örneklemlerin bağımsızlığını doğrulayamaz. Çok sayıda deneme tesadüfi uyum riskini artırır. Tüm sonuçları bildir. Eşik karşılaştırması kanıt, nedensellik, istatistiksel anlamlılık veya güven aralığı sağlamaz.
+
 ### Zaman içinde ne değişti?
 
 **Verimi açıkla** bölümünde **CSV / JSON aç** ile [12 yapay ölçümü](examples/series-readings.csv) yükle. `eğilim` yazıp **Hesap öner** düğmesine bas. **Ölçüm** için `value`, **Tarih sütunu (YYYY-AA-GG)** için `date` seç. **Seçimi incele**, **Onayla ve hesapla** ve **Grafik** adımlarını izle. Bir noktaya tıklayarak kaynak satırı görebilirsin. **Neye dayanıyor?** ile ölçümleri ve dışlanan kayıtları incele.
