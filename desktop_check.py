@@ -68,6 +68,16 @@ def guided_screens(app, language):
     inspector.run.invoke()
     assert inspector.report["result"]["difference"] == "250"
     capture(inspector.win, folder / "table.png")
+    inspector.load(None, b"distance;hours\n1;1\n6;3\n2;0", manual=True)
+    inspector.question.set("")
+    inspector.controls[0][1].set("distance")
+    inspector.method.current(1)
+    inspector.protocol_button.invoke()
+    for key, value in {"measure_unit":"km", "denominator":"hours", "denominator_unit":"h"}.items():
+        inspector.protocol_fields[key].set(value)
+    root.update()
+    capture(inspector.win.grab_current(), folder / "protocol.png")
+    inspector.win.grab_current().destroy()
     inspector.win.destroy()
     click("Bölgesel planları karşılaştır")
     from planning.ui import EXAMPLE

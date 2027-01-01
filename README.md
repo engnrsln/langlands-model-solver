@@ -39,6 +39,27 @@ Select **Explain my data** without typing a question. Choose **Open CSV / JSON**
 
 **Scope.** Use UTF-8 tables with a header and comma, semicolon or tab delimiters, or a JSON array of flat objects with matching keys. Limits are 4 MB, 50,000 rows, 100 columns and 500,000 cells. Dots and commas are decimal marks. Omit thousands separators. When omitting the unit column, confirm all values share the same scale. Conversions operate within ms/s/min/h, mg/g/kg, mm/cm/m/km and Wh/kWh/MWh. Other units must match exactly.
 
+### Measurement protocol and per-row rates
+
+Select **Enter readings** and enter this synthetic example. Use **Save input** to keep the same text for replay, then **Inspect table**.
+
+```csv
+distance;hours
+1;1
+6;3
+2;0
+```
+
+Choose `distance` as **Measurement** and **Mean** as the calculation. In **Measurement protocol**, enter `km` for the measurement unit, `hours` for the denominator column and `h` for its unit. Select **Apply**, **Review selection** and **Approve and calculate**.
+
+![Measurement unit and denominator](docs/en/protocol.png)
+
+The first two trips have speeds of 1 and 2 km/h. Giving each trip equal weight yields 1.5 km/h. Dividing total distance by total time would give 7/4 = 1.75 km/h and answers a different question. Exclude the third trip with zero duration in both cases. **Show evidence** lists each division.
+
+The protocol is optional. When enabled, supply the measurement unit. A denominator must use one fixed unit across rows. Denominators are never converted. Missing, nonnumeric, zero or negative denominators are listed as exclusions. The limit is 2,000 valid rates. Processing stops if the common denominator of the exact fractions exceeds 1,500 bits.
+
+Sampling, instrument, calibration, rounding, repeats and uncertainty are user declarations. If you measured the same reference before and after, enter both readings and the allowed absolute change in the measurement unit. Exceeding the limit triggers a warning. No correction or confidence interval is inferred from notes. Changing the measurement or units clears the protocol.
+
 **Scope and dates.** Try this local example with **Paste table**.
 
 ```csv

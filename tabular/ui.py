@@ -8,6 +8,8 @@ from tkinter import ttk, filedialog, messagebox
 from tkinter.scrolledtext import ScrolledText
 from .scope import selection, parse_request, describe
 from .quality import warnings
+from . import protocol_ui
+from .protocol import describe as protocol_summary
 from . import LIMIT, METHODS, read, review, calculate, replay, suggest_method
 
 EXAMPLE = Path(__file__).resolve().parents[1]/"examples/measurement-reference.csv"
@@ -37,6 +39,10 @@ class Inspector:
         button(head, t("CSV / JSON aç", "Open CSV / JSON"), self.open)
         button(head, t("Tablo yapıştır", "Paste table"), self.paste)
         button(head, t("Örneği aç", "Open example"), lambda: self.load(EXAMPLE))
+        button(head, t("Ölçüm gir", "Enter readings"), lambda: protocol_ui.enter(self))
+        self.protocol = None
+        self.protocol_label = t("Ölçüm protokolü", "Measurement protocol")
+        self.protocol_button = button(head, self.protocol_label, lambda: protocol_ui.configure(self))
         self.source = ttk.Label(head, text=t("Veri cihazında kalır.", "Data stays on this device."))
         self.source.pack(side="left", padx=8)
         self.summary = ttk.Label(row(), wraplength=770, justify="left", foreground="#006c63")
@@ -107,6 +113,8 @@ class Inspector:
         self.out.pack(fill="both", expand=True, padx=15, pady=8)
         for var in [self.question, *(v for _, v in self.controls)]:
             var.trace_add("write", self.reset)
+        for _,var in self.controls[:3]:
+            var.trace_add("write", self.clear_protocol)
         self.reset()
         self.show(t("Dosyanı aç veya örnekle başla. Notun hesap seçimini değiştirmez. Hesabı menüden seç.",
                     "Open a file or try the example. Choose the calculation in the menu. The note is for context only."))
@@ -119,6 +127,14 @@ class Inspector:
         self.out.delete("1.0", "end")
         self.out.insert("1.0", text)
         self.out.config(state="disabled")
+
+    def clear_protocol(self, *_):
+        if self.protocol:
+            self.protocol = None
+            self.protocol_button.config(text=self.protocol_label)
+            self.reset()
+            self.show(self.t("Ölçüm veya birim değişti. Gerekirse protokolü yeniden gir.",
+                             "Measurement or unit changed. Re-enter the protocol if needed."))
 
     def clear_scope(self, *_):
         for var in self.scope.values():
@@ -135,6 +151,11 @@ class Inspector:
     def error(self, exc):
         t = self.t
         messages = {
+            "protocol": t("Alan başına en fazla 300 yazdırılabilir karakter kullan.", "Use up to 300 printable characters per field."),
+            "measure_unit": t("Ölçüm birimini gir. Dönüşüm varsa hedef birimle aynı olmalı.", "Enter the measurement unit. It must match the conversion target if set."),
+            "denominator": t("Ayrı bir payda sütunu ve birim seç.", "Choose a separate denominator column and unit."),
+            "drift": t("İki referans ölçümünü ve sıfır veya pozitif değişim sınırını birlikte yaz.", "Enter both reference readings and a nonnegative change limit."),
+            "rate_limit": t("Oran hesabı sınırı aşıldı. Daha az kayıt seç.", "Rate calculation limit reached. Select fewer rows."),
             "condition": t("Koşul için sütun, = veya != ve değer seç.", "Choose a column, = or != and a value."),
             "window": t("Tarih sütununu ve iki sınırı YYYY-AA-GG biçiminde gir. İlk tarih son tarihi aşamaz.",
                         "Choose a date column and two ordered dates in YYYY-MM-DD format."),
@@ -162,7 +183,7 @@ class Inspector:
         except tk.TclError as exc:
             self.error(exc)
 
-    def load(self, path, raw=None):
+    def load(self, path, raw=None, manual=False):
         t = self.t
         try:
             if path:
@@ -173,14 +194,17 @@ class Inspector:
             return self.error(exc)
         self.reset()
         self.data, self.path = table, path
-        self.source.config(text=path.name[:30] if path else t("Pano", "Clipboard"))
+        self.protocol = None
+        self.protocol_button.config(text=self.protocol_label)
+        source = path.name if path else (t("Elle giriş","Manual entry") if manual else t("Pano", "Clipboard"))
+        self.source.config(text=source[:22])
         self.clear_scope()
         for key in ("column","calendar"):
             self.scope_boxes[key].config(values=["", *table.names])
         self.id_box.config(values=["", *table.names])
         for var in self.origin.values():
             var.set("")
-        self.origin["source"].set(path.name if path else t("Pano", "Clipboard"))
+        self.origin["source"].set(source)
         self.origin["identifier"].set(next((k for k in table.names if k.lower() in ("kimlik", "id")), ""))
         stats = table.profile()
         n = len(table.rows)
@@ -221,6 +245,7 @@ class Inspector:
             self.controls[i][1].set(next((k for k in table.names if k.lower() in labels), ""))
         if path == EXAMPLE:
             self.controls[2][1].set("ms")
+        return True
 
     def suggest(self):
         self.reset()
@@ -269,11 +294,14 @@ class Inspector:
                     return
             plan = review(self.data, value, unit, target.strip(), group,
                           METHODS[self.methods.index(method)], self.question.get(),
-                          origin={k:v.get().strip() for k,v in self.origin.items()}, scope=scope)
+                          origin={k:v.get().strip() for k,v in self.origin.items()}, scope=scope, protocol=self.protocol)
         except ValueError as exc:
             return self.error(exc)
         self.plan = plan
-        reasons = {"unknown_label":t("koşul değeri yok", "missing label"),
+        reasons = {"nonpositive_base":t("sıfır veya negatif payda","zero or negative denominator"),
+                   "missing_base":t("eksik payda","missing denominator"),
+                   "invalid_base":t("geçersiz payda","invalid denominator"),
+                   "unknown_label":t("koşul değeri yok", "missing label"),
                    "outside_label":t("koşul dışında", "outside filter"),
                    "unknown_date":t("tarih eksik veya geçersiz", "missing or invalid date"),
                    "outside_date":t("tarih aralığı dışında", "outside dates"),
@@ -290,9 +318,12 @@ class Inspector:
         else:
             lines.append(t("Birim sütunu seçilmedi. Tüm değerlerin aynı ölçekte olduğunu kontrol et.",
                            "No unit column selected. Check that all values share one scale."))
+        if not count:
+            lines.append(t("Uygun kayıt yok. Birimi ve koşulları kontrol et, eksik ölçümleri tamamla.", "No eligible rows. Check units and scope and collect the missing readings."))
         if any(scope.values()):
             lines.append(t("Kullanılacak satırlar · ", "Included rows · ") +
                          ", ".join(f"#{i}" for i,_,_ in plan["accepted"]))
+        lines.extend(protocol_summary(plan, self.language, True))
         lines.extend(warnings(plan, self.language))
         lines.append(t("Dışarıda kalacak kayıtlar", "Excluded records"))
         lines.extend(f"#{i} · {reasons[reason]} · " + " | ".join(self.data.rows[int(i)-1])[:180]
@@ -321,8 +352,8 @@ class Inspector:
         if not self.report:
             return
         t = self.t
-        if not messagebox.askyesno(self.win.title(), t("Kaynak bilgileri, kimlikler, not, gruplar ve ölçümler kaydedilsin mi?",
-                                                      "Save source details, IDs, note, groups and measurements?"), parent=self.win):
+        if not messagebox.askyesno(self.win.title(), t("Protokol, kaynak bilgileri, kimlikler, not, gruplar ve ölçümler kaydedilsin mi?",
+                                                      "Save protocol, source details, IDs, note, groups and measurements?"), parent=self.win):
             return
         name = filedialog.asksaveasfilename(parent=self.win, defaultextension=".json")
         if name:
@@ -373,6 +404,12 @@ def explain(report, language, details=False):
         for key in ("low", "high"):
             r[key] = report["result"][key]
     name, u, n, total = s["value"], s["target"], r["count"], report["total"]
+    if "protocol" in s:
+        fields = s["protocol"]
+        u = fields["measure_unit"]
+        if fields["denominator"]:
+            name += " / " + fields["denominator"]
+            u = f"({u})/({fields['denominator_unit']})"
     lines = [t(f"{name} için {total} kaydın {n} tanesini kullandım.",
                f"I used {n} of {total} records for {name}.")]
     suffix = f" {u}" if u else ""
@@ -402,12 +439,16 @@ def explain(report, language, details=False):
     if report["result"]["low"] == report["result"]["high"]:
         lines.append(t("Seçilen değerlerin hepsi aynı." if n > 1 else "Yalnızca tek ölçüm var.",
                        "All selected values are equal." if n > 1 else "There is only one measurement."))
+    lines.extend(protocol_summary(report, language, details))
     lines.append(t("Bu hesap yalnızca seçilen kayıtları anlatır. Nedeni ve başka verilerde tekrarlanacağı bilinmiyor.",
                    "This describes the selected records only. Causes and repeatability are unknown."))
     lines.append(t("Önce dışlanan kayıtları incele." if report["excluded"] else "Aynı koşullarda yeni ölçümlerle karşılaştır.",
                    "Review excluded records first." if report["excluded"] else "Compare new measurements under the same conditions."))
     if report["excluded"]:
-        for key,tr,en in [("outside_date","Tarih aralığı dışında","Outside dates"),
+        for key,tr,en in [("nonpositive_base","Sıfır veya negatif payda","Zero or negative denominator"),
+                          ("missing_base","Eksik payda","Missing denominator"),
+                          ("invalid_base","Geçersiz payda","Invalid denominator"),
+                          ("outside_date","Tarih aralığı dışında","Outside dates"),
                           ("unknown_date","Eksik veya geçersiz tarih","Missing or invalid date"),
                           ("outside_label","Koşul dışında","Outside filter"),
                           ("unknown_label","Koşul değeri yok","Missing label"),
@@ -422,7 +463,7 @@ def explain(report, language, details=False):
     lines.extend(["", t("Neye dayanıyor?", "What supports this?"),
                   describe(s.get("scope"),language),
                   s["question"], "SHA-256 · " + report["digest"]])
-    lines.extend(f"1 {k} = {v} {u}" for k,v in report["factors"].items() if k and k != u)
+    lines.extend(f"1 {k} = {v} {s['target']}" for k,v in report["factors"].items() if k and k != s["target"])
     if report["excluded"]:
         lines.append(t("Dışlanan kayıtlar · ", "Excluded records · ") + ", ".join(report["excluded"]))
     ids = report.get("quality", {}).get("row_ids", [])
@@ -431,7 +472,8 @@ def explain(report, language, details=False):
         for label, key in [(t("Kaynak", "Source"), "source"), (t("Edinme tarihi", "Acquired"), "acquired"),
                            (t("Kullanım izni", "Usage rights"), "permission"), (t("Kimlik", "ID"), "identifier")]:
             lines.append(label + " · " + (origin[key] or t("bilinmiyor", "unknown")))
+    components = {i:f"{a} / {b} = " for i,a,b in report.get("components", [])}
     for i,g,x in report["accepted"]:
         label = ids[i-1] if ids else ""
-        lines.append(f"#{i}   {label}   {g}   {x} {u}")
+        lines.append(f"#{i}   {label}   {g}   {components.get(i, '')}{x} {u}")
     return "\n".join(lines)

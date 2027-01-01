@@ -377,3 +377,41 @@ class DesktopTests(unittest.TestCase):
         self.assertFalse(panel.scope["match"].get())
         panel.suggest()
         self.assertIn("eşleştiremedim",panel.out.get("1.0","end"))
+
+    def test_protocol_entry(self):
+        self.click("Verimi açıkla")
+        panel = self.guide.inspector
+        self.click("Ölçüm gir")
+        panel.manual.insert("1.0","yol;süre\n1;1\n6;3\n2;0")
+        with TemporaryDirectory() as folder:
+            path = Path(folder)/"input.csv"
+            with patch("tabular.protocol_ui.filedialog.asksaveasfilename",return_value=str(path)):
+                self.click("Girdiyi kaydet")
+            self.click("Tabloyu incele")
+            from tabular import read
+            self.assertEqual(panel.data.digest,read(path.read_bytes()).digest)
+        panel.controls[0][1].set("yol")
+        panel.method.current(1)
+        self.click("Ölçüm protokolü")
+        for key,value in {"measure_unit":"km","denominator":"süre","denominator_unit":"h",
+                          "before":"1","after":"1,2","tolerance":"0.1"}.items():
+            panel.protocol_fields[key].set(value)
+        self.click("Uygula")
+        self.click("Seçimi incele")
+        self.assertIn("Sınır aşıldı",panel.out.get("1.0","end"))
+        self.click("Onayla ve hesapla")
+        self.assertEqual(panel.report["result"]["mean"],"3/2")
+        self.click("Neye dayanıyor?")
+        self.assertIn("6 / 3 = 2",panel.out.get("1.0","end"))
+        panel.controls[0][1].set("süre")
+        self.assertIsNone(panel.protocol)
+        self.assertIsNone(panel.report)
+        panel.win.destroy()
+        self.click("English")
+        self.click("Explain my data")
+        self.click("Open example")
+        self.click("Measurement protocol")
+        self.click("Apply")
+        self.click("Review selection")
+        self.click("Approve and calculate")
+        self.assertIn("uncertainty was not supplied",self.guide.inspector.out.get("1.0","end"))
