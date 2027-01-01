@@ -1,0 +1,7 @@
+id,group,value,unit,source
+01,A,0.1,s,synthetic
+02,A,200,ms,synthetic
+03,A,,ms,synthetic
+04,B,0.3,s,synthetic
+05,B,500,ms,synthetic
+06,B,2,kg,synthetic

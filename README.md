@@ -1,10 +1,14 @@
 # Langlands Solver Pro
 
+**Our goal is to explain complex data in everyday language and show the scientific basis for each finding.** Mathematics and language models are tools for that purpose.
+
 **English** · [Türkçe](README.tr.md) · [Development roadmap](ROADMAP.md)
 
 Explore mathematical claims and estimate quantities from observations. You can try the examples below offline without an API key. Optional model prompts draw on [constantterm/gln](https://github.com/constantterm/gln). The application does not import its Lean proofs or guarantee that a model follows the framework.
 
 **Educational software.** A model response is a proposal. Local calculations check specific inputs. Lean results apply only to the displayed statement and its assumptions. Numerical examples cannot prove a conjecture.
+
+**Development direction** · The [shared research roadmap](ROADMAP.md) starts with the user's question, data and measurement goals. Planning, estimation and mathematics remain optional capabilities. Current file imports require the format supported by each tool.
 
 ## Quick start
 

@@ -1,6 +1,57 @@
 # Development goals
 
-## From local studies to national decision support
+## Product goal — explain unfamiliar data in everyday language
+
+Help people make sense of complex data through scientifically grounded explanations. People should be able to start with a dataset alone, even when they cannot yet formulate a question. Mathematics supports measurement and testing. Language models help interpret intent and communicate findings. The reader should be able to explain the finding and its limits without knowing either tool.
+
+Lead with what the data cover, what stands out, how large the difference is, what remains uncertain and one useful next observation. Reveal supporting numbers and source rows on demand, then the method, assumptions and replay steps. No reliable pattern is a valid finding. An unusual value alone is neither an error nor a discovery.
+
+[Öncelikli hedefler Türkçe](ROADMAP.tr.md)
+
+Start from the user's data and question in either order. Users choose what to study, how to interpret it, what to measure and how to present the result. They can revise the question or compare methods on the same frozen input. A new subject must not require a new menu, hard-coded nouns or the regional planning schema.
+
+**Current boundary.** Free-text review and specific local workflows exist. General file analysis and measurement design below are planned. A model proposes a reading or a method. The user reviews its scope and local code runs supported calculations. Unsupported requests stay open with a precise reason and one useful next step. Never fill gaps with invented observations, conditions, sources or confidence.
+
+### Shared development queue in priority order
+
+Each item needs offline acceptance tests in Turkish and English where applicable. Keep the existing workflows available throughout.
+
+- [ ] G0. Make comprehension the first acceptance criterion across all stages. With a file and no prompt, describe coverage and quality before asking for any necessary interpretation. After approval, link each factual statement to observations or a reproducible calculation. Reject invented numbers and unsupported causes. Test flat, contradictory and sparse data, with and without a language model. Have independent non-specialist readers restate the finding and its limits in each language. Record misunderstandings separately from arithmetic errors.
+- [ ] G1. Accept an arbitrary table alongside a question. Start with local CSV and JSON, paste and preview. Preserve original names, row IDs, file hash, source, acquisition date and access permissions. Test reordered columns, Turkish decimal separators, missing headers, duplicate IDs and malformed input. No uploads without explicit consent.
+- [ ] G2. Profile data before interpreting it. Report types, units, time zones, missing values, outliers, duplicates, sample coverage and ambiguous conversions. Show proposed mappings and affected rows. Test the reference case below. Cleaning must be reversible.
+- [ ] G3. Let the user specify an interpretation in their own words. Preserve negations, goals, exclusions and preferred output. Review target, population, time window, units, grouping, comparator and success criterion. Ask one material question at a time. Test different requests on the same data, an unfamiliar field and an unknown condition.
+- [ ] G4. Define a measurement protocol. Support direct entries, imported observations, instrument readings and derived metrics. Record sampling, calibration, precision, repeated readings and uncertainty. Require explicit units and denominators. Test instrument drift, rounding, zero denominators and missing samples. When new physical evidence is needed, provide a collection plan and wait for observations.
+- [ ] G5. Make capabilities discoverable by required inputs, assumptions, outputs, supported units, validation method, cost and limits. Allow manual selection, proposed combinations and abstention. Test adding a method without changing the question screen. Never execute model-generated code or unreviewed formulas.
+- [ ] G6. Run and compare approved analyses. Begin with counts, distributions, grouped statistics, rates and dimension-checked formulas. Extend to trends, anomalies, classification, hypothesis tests, forecasts, simulations and optimization as validated. Check independent reference values, incompatible methods, sensitivity to exclusions and ties.
+- [ ] G7. Evaluate scientific reliability. Separate exploratory and confirmatory analyses. Record sampling bias, assumptions, effect sizes, uncertainties, alternatives and falsifying observations. Require suitable study design for causal language. Test confounding, small samples, multiple testing, leakage and cases where no interval is justified.
+- [ ] G8. Return the requested narrative, table, chart or machine-readable report. Distinguish observations, derived quantities, estimates, simulations, model commentary and formal results. Link each number to rows, transformations, method version and seed. Test offline replay, redaction, changed files and source matches without supporting evidence.
+- [ ] G9. Learn from independent feedback. Compare predicted and observed values in matching units, track error by context and flag dependent findings for review. Test frozen history, drift, rollback, selection of the next informative measurement and no training on examples.
+- [ ] G10. Expand inputs through adapters for spreadsheets, databases, time series, sensors, documents, images, audio, maps and user-defined formats. For each adapter test provenance, extraction error, limits, permissions and unsupported content. Keep raw data distinct from inferred labels.
+
+### First end-to-end acceptance case
+
+Use the [synthetic reference table](examples/measurement-reference.csv) without choosing a domain. Ask for a median duration in milliseconds, then compare group means on the same input. Flag row 03 as missing and 06 as incompatible. Only after approval convert seconds to milliseconds and exclude those two rows. Report four of six rows, mean 275 ms, median 250 ms and B minus A mean difference +250 ms. Changing the target to mass must reopen the mapping. Neither the difference nor a model explanation establishes causation.
+
+Target explanation after review
+
+> Four of the six records can be used to compare durations. The two measurements in B took a quarter of a second longer on average than the two in A. One record has no value and another measures mass. With so few measurements we cannot tell whether the difference persists or what caused it. Repeating both groups under the same conditions would help check whether the difference recurs.
+
+- [x] Independent arithmetic reference in tests.test_measurement_reference. This checks the fixture only.
+- [ ] Pass the above case through the application, including rejection of a conversion, a question revision and replay. Repeat with renamed fields and an unrelated subject without changing the code.
+
+### Capabilities and their limits
+
+| Capability | Use when | Scope today |
+|---|---|---|
+| Language interpretation | A user requests help framing a question | Optional provider, consent and user review. No authority to set evidence or verification status |
+| Estimation and feedback | Measurements fit a supported estimator | Explicit forms, selected calibration workflows and assumptions |
+| Experiments and hypotheses | A claim has observable implications | Five mathematical templates and free trials. Agreement is not proof |
+| Langlands, sources and Lean | A relevant mathematical question or supported formal statement is present | A source match does not imply support. Lean covers only the displayed statement and assumptions |
+| Regional planning and digital twins | Supplied scenarios specify comparable annual networks | Fixed-schema annual flows and budget comparisons. Digital twins remain future work |
+
+The following tracks retain their own acceptance criteria. Their domain-specific requirements apply only to the selected capability.
+
+## Optional capability — regional and national decision support
 
 - [x] 1. Domain-neutral question review. Retain the original problem, ask for missing context and require approval. See tests.test_research. Live interpretation quality remains unknown.
 - [x] 2a. Local planning tables. Round-trip equivalent CSV and JSON inputs, reject duplicate cells, incomplete coverage and conflicting units. tests.test_planning uses synthetic data only.
@@ -37,7 +88,7 @@
 - [x] Search only the first 4–100 user-supplied values, test 1–10 withheld values and store exact gaps. tests.test_experiment_ui exercises 36 versus 37. Independence is declared by the user and cannot be authenticated.
 - [x] Score previously issued threshold forecasts against user-confirmed independent observations with Brier score, bin counts and Wilson 95% intervals. tests.test_evaluation covers revisions and exclusions. No real validation cohort available here. Intervals assume independent cases.
 
-## Next milestones
+## Existing workflow milestones
 
 ### P0 · Guided research loop
 - [x] Import LMFDB curve inputs and user-selected newform coefficients into experiments with source review, explicit consent, bounded requests and offline mocks.
@@ -99,9 +150,9 @@
 - [x] Link six proposition definitions at a pinned Apache-2.0 revision. Test English and Turkish keywords, irrelevant queries and report integration.
 - [ ] Expand coverage with a Lean environment export and evaluate precision against independently labeled questions.
 
-## Delivery queue and acceptance criteria
+## Mathematical research delivery and acceptance criteria
 
-The release goal is a reproducible Langlands exploration workflow. A reader must be able to trace sources, inspect hypotheses, reproduce numerical examples and rerun each supported formal check. Open conjectures and uncontrolled model prose remain unverified.
+This capability supports reproducible Langlands exploration. A reader must be able to trace sources, inspect hypotheses, reproduce numerical examples and rerun each supported formal check. Open conjectures and uncontrolled model prose remain unverified.
 
 1. [x] Number theory. Check small natural primality, divisibility, congruence, remainders and general divisibility identities. Test true, false and malformed inputs in Lean.
 2. [x] Evidence. Include the theorem, assumptions, axiom list, toolchain, Mathlib revision and reproducible command in the evidence. Check in a separate bounded process. Reject incomplete proofs.

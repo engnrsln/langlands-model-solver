@@ -1,0 +1,57 @@
+# Veriyi anlaşılır ve bilimsel biçimde açıklamak
+
+[Uygulama](README.tr.md) · [Tüm hedefler, kabul ölçütleri ve önceki çalışmalar](ROADMAP.md)
+
+**Uygulamanın asıl amacı, insanların anlamlandırmakta zorlandığı veri yığınlarını bilimsel dayanaklarıyla, günlük dilde açıklamak.** Kullanıcı ne soracağını bilmese bile “Bu veride ne görüyorsun?” diyebilmeli. Hatta yalnızca veriyi vermesi yeterli olmalı. Matematik hesap ve sınama için, dil modeli soruyu anlamak ve bulguları anlatmak için kullanılmalı.
+
+## İlk ekranda anlaşılması gerekenler
+
+- Bu veri neyi, kimleri ve hangi dönemi kapsıyor? Hangileri bilinmiyor?
+- En önemli gözlem ne ve günlük hayatta ne anlama gelebilir?
+- Bu yorumu hangi karşılaştırma destekliyor? Sonuç ne kadar belirsiz?
+- Neyi söylemek için elimizde yeterli veri yok? Hangi ek ölçüm en çok yardımcı olur?
+
+Önce kısa açıklama, sonra istenirse **Neye dayanıyor?** altında sayılar ve kaynak kayıtları, en son yöntem, varsayımlar ve tekrar hesaplama adımları açılmalı. Güvenilir bir örüntü yoksa bu da geçerli bir sonuçtur. Tek başına sıra dışı bir değer, hata veya keşif sayılmamalı.
+
+Kullanıcı ister verisiyle ister sorusuyla başlayabilmeli. Ne ölçmek istediğini, hangi açıdan yorum yapılacağını ve sonucu hangi biçimde görmek istediğini kendi sözleriyle anlatabilmeli. Aynı veriyle farklı sorular sorabilmeli, aynı soruyu farklı yöntemlerle sınayabilmeli.
+
+**Bugünkü kapsam** serbest metinle soru inceleme ve belirli hesaplarla sınırlı. Genel veri yükleme ve ölçüm tasarımı aşağıdaki geliştirme hedefleri arasında. Kullanıcının istediği yorum, sınanacak bir bakış açısıdır. Sonuç beklentiyle çelişirse sistem bunu da göstermeli.
+
+## Ortak geliştirme sırası
+
+| Hedef | Kullanıcının yapabileceği işlem | Kabul için gereken kontrol |
+|---|---|---|
+| G0 · Anlaşılır açıklama | Soru yazmadan bir veri kümesini anlamaya başlamak | Her bulguyu kaynağıyla eşleştir. Bir okuyucu yardım almadan ana bulguyu ve sınırını anlatabilmeli. Desteksiz nedenleri ve uydurma sayıları reddet. |
+| G1 · Veri girişi | Kendi sütunlarıyla CSV, JSON veya yapıştırılmış tabloyu yerel olarak açmak | Kaynağı ve özgün satırları koru. Türkçe ondalıkları, bozuk başlıkları ve yinelenen kimlikleri sınayıp izinsiz aktarımı önle. |
+| G2 · Veri kalitesi | Birimleri, eksikleri, aykırı değerleri ve kapsamı incelemek | Dönüşümleri ve etkilenen satırları göster. Kullanıcı onayından sonra uygula ve geri alınabilir tut. |
+| G3 · Soruyu anlama | Hedefi, karşılaştırmayı, tarih aralığını, dışlamaları ve çıktı biçimini belirlemek | Aynı veriyle farklı istekleri sına. Belirsizlikte en önemli soruyu sor. Bilinmeyen koşulu açık bırak. |
+| G4 · Ölçüm tasarımı | Elle, dosyayla veya cihazla gözlem eklemek ve türetilmiş ölçüt tanımlamak | Örnekleme, kalibrasyon, hassasiyet ve tekrarları kaydet. Yeni fiziksel ölçüm gerekiyorsa bir toplama planı sun ve gözlemi bekle. |
+| G5 · Yetenek seçimi | Uygun yöntemleri görmek, değiştirmek veya birleştirmek | Her yöntemin girdisini, varsayımını, sınırını ve denetimini tanımla. Yeni bir konu için başlangıç ekranının değişmesi gerekmesin. |
+| G6 · Yerel analiz | Sayım, dağılım, grup farkı, oran ve formül hesaplamak. Zamanla tahmin, benzetim ve optimizasyonu karşılaştırmak | Sonuçları bağımsız hesaplarla sına. Desteklenmeyen yöntemi ve nedenini belirt. |
+| G7 · Bilimsel güvenilirlik | Belirsizliği, etki büyüklüğünü ve alternatif açıklamaları incelemek | Keşif ile önceden belirlenmiş sınamayı ayır. Örneklem yanlılığını, veri sızıntısını ve çoklu sınamayı kontrol et. Nedensellik için uygun araştırma tasarımı iste. |
+| G8 · Rapor ve tekrar | Metin, tablo, grafik veya makinece okunabilir rapor almak | Her sayıyı kaynak satıra, dönüşüme, yöntem sürümüne ve varsa rastgelelik tohumuna bağla. Çevrimdışı tekrar çalıştırmayı sına. |
+| G9 · Geri bildirim | Gerçek sonuçla farkı görmek ve en yararlı sonraki ölçümü seçmek | Geçmiş kayıtları koru. Etkilenen sonuçları işaretle. Örnekleri gerçek gözlemlerden ayır. |
+| G10 · Yeni veri türleri | Elektronik tablo, veri tabanı, sensör, belge, görüntü, ses, harita ve özel biçimler eklemek | Her biçim için ayrı okuma, izin, hata ve kapasite testleri yap. Ham veriyle modelin çıkardığı etiketi ayrı tut. |
+
+## İlk kabul senaryosu
+
+[Temsili ölçüm tablosunu](examples/measurement-reference.csv) kullanarak önce “Ortanca süre kaç milisaniye?”, ardından “B grubunun ortalaması A grubundan ne kadar farklı?” diye sor.
+
+1. Sistem 03 numaralı kaydın eksik olduğunu ve 06 numaralı kaydın kütle ölçtüğünü göstermeli.
+2. Kullanıcı iki kaydı dışlamayı ve saniyeleri milisaniyeye çevirmeyi onaylarsa altı satırın dördü kullanılır.
+3. Beklenen ortalama 275 ms, ortanca 250 ms ve B − A ortalama farkı +250 ms. Bu farkın nedeni veriden belirlenemez.
+4. Kullanıcı bu kez kütleyi sorarsa sistem önceki dışlamaları yeniden incelemeli.
+
+**Hedeflenen ilk açıklama örneği**
+
+> Altı kaydın dördü süreleri karşılaştırmaya uygun. B grubundaki iki ölçüm, A grubundaki iki ölçümden ortalama çeyrek saniye daha uzun. Bir kayıtta değer eksik, diğeri ise kütle bildiriyor. Bu kadar az ölçümle farkın sürekli olduğunu veya neden oluştuğunu söyleyemeyiz. İki grubu aynı koşullarda yeniden ölçmek farkın tekrarlanıp tekrarlanmadığını gösterebilir.
+
+Bu örnek, süreye ilişkin birimleri ve dışlamaları kullanıcı onayladıktan sonraki anlatımı gösterir. Onaydan önce yalnızca dosyanın içeriği ve veri kalitesi özetlenir.
+
+Bağımsız hesap [referans testinde](tests/test_measurement_reference.py) bulunuyor. Arayüzde uçtan uca uygulama, dönüşümü reddetme, soru değişikliği ve kayıt tekrarı henüz açık hedefler.
+
+## Mevcut yetenekler
+
+Bölgesel planlama, kaynak ağları, tahmin, deney defteri, Langlands ve Lean kendi koşullarıyla kullanılabilir. Şehir ve ülke modellemesi bir uygulama alanıdır. Kullanıcı başka bir konuda çalışırken bu alanın tablo biçimine veya kavramlarına bağlı kalmamalı.
+
+Model yorum önerir. Ölçüm, hesap, tahmin, benzetim, model yorumu ve biçimsel doğrulama raporda ayrı görünmeli. Bir kaynak eşleşmesi iddiaya destek sayılmaz. Deneyde uyum genel bir kanıt sağlamaz. Lean sonucu yalnızca denetlenen ifadeye ve varsayımlarına aittir.

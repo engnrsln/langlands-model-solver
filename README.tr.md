@@ -1,10 +1,14 @@
 # Langlands Solver Pro
 
-[English](README.md) · **Türkçe** · [Geliştirme hedefleri](ROADMAP.md)
+**Amacımız, insanların anlamlandırmakta zorlandığı verileri bilimsel dayanaklarıyla, herkesin anlayabileceği bir dille açıklamak.** Matematik ve dil modelleri bu amaca hizmet eden araçlardır.
+
+[English](README.md) · **Türkçe** · [Geliştirme hedefleri](ROADMAP.tr.md)
 
 Matematiksel iddiaları sınamak ve gözlemlerden tahmin üretmek için masaüstü uygulaması. Aşağıdaki ilk örneği internet bağlantısı ve API anahtarı olmadan deneyebilirsin. Modele verilen yönergeler [constantterm/gln](https://github.com/constantterm/gln) projesinden esinlenir. Uygulama bu projenin Lean kanıtlarını içe aktarmaz.
 
 **Model yanıtı kanıt değildir.** Yerel hesap yalnızca verilen girdileri sınar. Lean sonucu gösterilen biçimsel ifade ve varsayımlarıyla sınırlıdır. Sayısal örnekler genel bir iddiayı kanıtlamaz.
+
+**Geliştirme yönü** · Kullanıcı henüz ne soracağını bilmese bile verisiyle başlayabilmeli. Bölgesel planlama, tahmin ve matematik ayrı yetenekler olarak korunuyor. Şu anda dosya içe aktarma ilgili aracın beklediği biçimle sınırlı.
 
 ## Kurulum
 
