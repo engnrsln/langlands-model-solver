@@ -281,6 +281,11 @@ class Guide:
 
             self.app.background(work, finish)
 
+        def inspect():
+            from tabular.ui import Inspector
+            self.inspector = Inspector(self.app.root, f.language, current())
+
+        self.button(actions, self.t("Verimi açıkla"), inspect, True)
         self.button(actions, self.t("Yol öner"), preview, True)
         self.button(actions, self.t("Sorumu modele yorumlat"), consult)
         self.button(actions, self.t("Bölgesel planları karşılaştır"), regional)

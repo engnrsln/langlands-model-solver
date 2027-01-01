@@ -15,7 +15,7 @@
 
 Kullanıcı ister verisiyle ister sorusuyla başlayabilmeli. Ne ölçmek istediğini, hangi açıdan yorum yapılacağını ve sonucu hangi biçimde görmek istediğini kendi sözleriyle anlatabilmeli. Aynı veriyle farklı sorular sorabilmeli, aynı soruyu farklı yöntemlerle sınayabilmeli.
 
-**Bugünkü kapsam** serbest metinle soru inceleme ve belirli hesaplarla sınırlı. Genel veri yükleme ve ölçüm tasarımı aşağıdaki geliştirme hedefleri arasında. Kullanıcının istediği yorum, sınanacak bir bakış açısıdır. Sonuç beklentiyle çelişirse sistem bunu da göstermeli.
+**Bugünkü kapsam** serbest metinle soru inceleme ve belirli hesaplarla sınırlı. Yerel tablo inceleme aracı CSV, düz JSON ve panodan veri kabul eder. Genel ölçüm tasarımı açık hedeftir. Kullanıcının istediği yorum, sınanacak bir bakış açısıdır. Sonuç beklentiyle çelişirse sistem bunu da göstermeli.
 
 ## Ortak geliştirme sırası
 
@@ -48,7 +48,7 @@ Kullanıcı ister verisiyle ister sorusuyla başlayabilmeli. Ne ölçmek istedi�
 
 Bu örnek, süreye ilişkin birimleri ve dışlamaları kullanıcı onayladıktan sonraki anlatımı gösterir. Onaydan önce yalnızca dosyanın içeriği ve veri kalitesi özetlenir.
 
-Bağımsız hesap [referans testinde](tests/test_measurement_reference.py) bulunuyor. Arayüzde uçtan uca uygulama, dönüşümü reddetme, soru değişikliği ve kayıt tekrarı henüz açık hedefler.
+Bağımsız hesap [referans testinde](tests/test_measurement_reference.py) bulunuyor. Arayüzde veri yükleme, hedef birimi değiştirme, ikinci soru ve kayıt tekrarı sınandı. Metin filtreleri, bağımsız okuyucu değerlendirmesi ve kapsamlı kaynak bilgisi hâlâ açık hedefler.
 
 ## Mevcut yetenekler
 
