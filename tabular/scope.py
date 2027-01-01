@@ -43,7 +43,8 @@ def exclusions(table, scope):
 
 
 # Require the whole request to fit, including the words after the last clause.
-ACTION = (r"(?P<action>median|mean|average|range|compare group means|"
+ACTION = (r"(?P<action>count|sayım|summary|özet|distribution|dağılım|ratio of totals|toplamların oranı|"
+          r"median|mean|average|range|compare group means|"
           r"ortanca|ortalama|aralık|grupları karşılaştır)")
 FIELD = r'(?:"[^"\n]+"|[\w.-]+)'
 DATE = r"\d{4}-\d{2}-\d{2}"
@@ -72,7 +73,8 @@ def parse_request(table, text):
 
     op = (found["op"] or "").strip().lower()
     action = found["action"].casefold().replace("i̇", "i")
-    method = {"ortalama":"mean", "average":"mean", "ortanca":"median", "aralık":"range",
+    method = {"sayım":"count", "özet":"summary", "dağılım":"distribution",
+              "ratio of totals":"pooled", "toplamların oranı":"pooled", "ortalama":"mean", "average":"mean", "ortanca":"median", "aralık":"range",
               "compare group means":"compare", "grupları karşılaştır":"compare"}.get(action,action)
     return method, selection(table, field("column"), {"is":"=", "is not":"!="}.get(op,op),
                      (found["label"] or "").strip('"'), field("calendar"),

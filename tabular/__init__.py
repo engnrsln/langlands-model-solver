@@ -8,6 +8,7 @@ from io import StringIO
 import json
 import re
 from statistics import mean, median
+from .methods import CATALOG, METHODS
 from .scope import selection, exclusions
 from .protocol import protocol as check_protocol, derive
 from .quality import diagnostics, metadata, timestamps
@@ -20,7 +21,7 @@ SCALES = {
     "length": {"mm": 1, "cm": 10, "m": 1000, "km": 1000000},
     "energy": {"Wh": 1, "kWh": 1000, "MWh": 1000000},
 }
-METHODS = ("median", "mean", "compare", "range")
+
 
 
 def unique(pairs):
@@ -97,11 +98,13 @@ def review(table, value, unit="", target="", group="", method="median", question
     if not isinstance(question, str) or len(question) > 4000 or "\x00" in question:
         raise ValueError("question")
     origin = metadata(**origin) if origin is not None else metadata()
-    if method != "compare":
+    if not isinstance(method, str) or method not in CATALOG:
+        raise ValueError("mapping")
+    if not CATALOG[method].needs_pair:
         group = ""
     fields = [name for name in (value, unit, group) if name]
     if (not value or len(set(fields)) != len(fields) or not set(fields) <= set(table.names)
-            or method not in METHODS or (method == "compare" and not group)):
+            or (CATALOG[method].needs_pair and not group)):
         raise ValueError("mapping")
     if (unit and not target) or (not unit and target) or len(target) > 60:
         raise ValueError("unit")
@@ -135,6 +138,8 @@ def review(table, value, unit="", target="", group="", method="median", question
         plan["version"] = "table-v3"
     if protocol is not None:
         derive(table, plan, check_protocol(**protocol), number)
+    if CATALOG[method].outputs:
+        plan["version"] = "table-v5"
     plan["quality"] = diagnostics(table, plan, origin["identifier"])
     return plan
 
@@ -143,12 +148,16 @@ def calculate(plan, approved=False):
     if approved is not True:
         raise ValueError("approval")
     rows = plan["accepted"]
-    if not rows:
-        raise ValueError("empty")
+    method = CATALOG[plan["settings"]["method"]]
+    issue = method.issue(plan)
+    if issue:
+        raise ValueError(issue)
     values = [x for _, _, x in rows]
     result = dict(count=len(rows), mean=str(mean(values)), median=str(median(values)),
                   low=str(min(values)), high=str(max(values)))
-    if plan["settings"]["method"] == "compare":
+    if method.extra:
+        result.update(method.extra(plan))
+    if method.needs_pair:
         groups = defaultdict(list)
         for _, g, x in rows:
             groups[g].append(x)
@@ -161,11 +170,11 @@ def calculate(plan, approved=False):
 
 
 def replay(table, report):
-    if report.get("version") not in ("table-v1", VERSION, "table-v3", "table-v4") or report.get("digest") != table.digest:
+    if report.get("version") not in ("table-v1", VERSION, "table-v3", "table-v4", "table-v5") or report.get("digest") != table.digest:
         raise ValueError("changed")
     expected = calculate(review(table, **report["settings"]), approved=True)
     if report["version"] == "table-v1":
-        if "scope" in report["settings"] or "protocol" in report["settings"]:
+        if expected["version"] != VERSION:
             raise ValueError("changed")
         expected["version"] = "table-v1"
         del expected["quality"], expected["settings"]["origin"]

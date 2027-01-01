@@ -33,6 +33,10 @@ Kullanıcı ister verisiyle ister sorusuyla başlayabilmeli. Ne ölçmek istedi�
 | G9 · Geri bildirim | Gerçek sonuçla farkı görmek ve en yararlı sonraki ölçümü seçmek | Geçmiş kayıtları koru. Etkilenen sonuçları işaretle. Örnekleri gerçek gözlemlerden ayır. |
 | G10 · Yeni veri türleri | Elektronik tablo, veri tabanı, sensör, belge, görüntü, ses, harita ve özel biçimler eklemek | Her biçim için ayrı okuma, izin, hata ve kapasite testleri yap. Ham veriyle modelin çıkardığı etiketi ayrı tut. |
 
+## Yöntem önerileri
+
+G5 ve G6 kapsamında tablo için sekiz yerel yöntem listeleniyor. Soru yoksa seçilen veriye göre başlangıç önerisi sunuluyor. Uygun olmayan hesaplar ve eksik girdiler açıklanıyor. Geçerli satır sayımı, çeyrekler, eşit sıklıktaki değerler, tek kaydın etkisi ve farklı oran hesapları sınandı. Diğer araştırma araçlarının aynı listede önerilmesi ve önerilerin farklı alanlarda bağımsız değerlendirilmesi açık hedeflerdir.
+
 ## Ölçüm protokolü
 
 G4 kapsamında doğrudan giriş, ölçüm koşullarının kaydı, referans değişiminin sınanması ve sabit birimli pozitif paydayla oran hesabı eklendi. Eksik ölçümler uydurulmaz. Otomatik cihaz bağlantısı, grup bazında veri toplama planı, bağımsız kalibrasyon doğrulaması ve belirsizlik hesabı açık hedeflerdir.

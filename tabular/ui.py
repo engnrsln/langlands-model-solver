@@ -10,7 +10,8 @@ from .scope import selection, parse_request, describe
 from .quality import warnings
 from . import protocol_ui
 from .protocol import describe as protocol_summary
-from . import LIMIT, METHODS, read, review, calculate, replay, suggest_method
+from .methods import CATALOG, labels, suggest, reason, rationale, catalog_text
+from . import LIMIT, read, review, calculate, replay, suggest_method
 
 EXAMPLE = Path(__file__).resolve().parents[1]/"examples/measurement-reference.csv"
 
@@ -84,9 +85,8 @@ class Inspector:
             var.trace_add("write", self.reset)
         self.scope_boxes["operator"].config(values=["", "=", "!="])
         self.question.trace_add("write", self.clear_scope)
-        self.methods = [t("Ortanca", "Median"), t("Ortalama", "Mean"),
-                        t("İki grubun ortalamasını karşılaştır", "Compare two group means"),
-                        t("En küçük ve en büyük", "Minimum and maximum")]
+        self.method_keys = tuple(CATALOG)
+        self.methods = labels(self.language)
         self.controls = []
         for options in [[(t("Ölçüm", "Measurement"), 16), (t("Birim sütunu", "Unit column"), 14),
                          (t("Hedef birim", "Target unit"), 12)],
@@ -100,6 +100,7 @@ class Inspector:
                 box.pack(side="left", padx=5)
                 self.controls.append((box, var))
         self.method = self.controls[3][0]
+        button(line, t("Yöntemler", "Methods"), self.show_methods)
         self.method.config(values=self.methods)
         self.method.current(0)
         self.controls[2][0].config(state="normal")
@@ -247,13 +248,37 @@ class Inspector:
             self.controls[2][1].set("ms")
         return True
 
+    def show_methods(self):
+        self.reset()
+        self.show(catalog_text(self.language))
+
+    def prepare(self, key, scope):
+        value, unit, target, _, group = [v.get() for _,v in self.controls]
+        return review(self.data, value, unit, target.strip(), group, key, self.question.get(),
+                      origin={k:v.get().strip() for k,v in self.origin.items()},
+                      scope=scope, protocol=self.protocol)
+
     def suggest(self):
         self.reset()
         t = self.t
         if not self.data:
             return self.open()
-        self.clear_scope()
         text = self.question.get()
+        if not text.strip():
+            try:
+                scope = selection(self.data, **{k:v.get().strip() for k,v in self.scope.items()})
+                plan = self.prepare("median", scope)
+            except ValueError as exc:
+                return self.error(exc)
+            key = suggest(plan)
+            if not key:
+                issue = ("empty" if not plan["accepted"] else
+                         "ambiguous" if plan["quality"]["ambiguous"] else "drift")
+                return self.show(reason(issue,self.language) + "\n" + "\n".join(warnings(plan,self.language)))
+            self.method.current(self.method_keys.index(key))
+            return self.show(t("Öneri · ", "Suggestion · ") + rationale(key,self.language,plan)
+                             + "\n" + describe(scope,self.language) + "\n" + "\n".join(warnings(plan,self.language)))
+        self.clear_scope()
         try:
             proposal = parse_request(self.data, text)
         except ValueError as exc:
@@ -261,19 +286,21 @@ class Inspector:
         if not proposal:
             hint = suggest_method(text)
             if hint:
-                self.method.current(METHODS.index(hint))
+                self.method.current(self.method_keys.index(hint))
             return self.show(t("Sorunun tamamını eşleştiremedim. Hesabı ve kapsamı elle kontrol et. Örnek",
                                "I could not match the whole question. Check both scope and calculation manually. Example")
                              + "\n" + t("ortalama için grup = A ve tarih 2025-01-01 ile 2025-01-31 arasında",
                                          "mean where group = A and date from 2025-01-01 to 2025-01-31"))
         key, proposed = proposal
-        self.method.current(METHODS.index(key))
+        self.method.current(self.method_keys.index(key))
         for field, value in proposed.items():
             self.scope[field].set(value)
-        self.show(t("Öneri · ", "Suggestion · ") + self.method.get() + "\n" +
-                  describe(proposed, self.language) + "\n" +
-                  t("Ölçüm sütununu, birimi ve kapsamı kontrol et.",
-                    "Check the measurement column, unit and scope."))
+        try:
+            plan = self.prepare(key, proposed)
+        except ValueError as exc:
+            return self.error(exc)
+        self.show(t("İstenen hesap · ", "Requested calculation · ") + rationale(key,self.language,plan)
+                  + "\n" + describe(proposed, self.language) + "\n" + "\n".join(warnings(plan,self.language)))
 
     def preview(self):
         self.reset()
@@ -287,14 +314,13 @@ class Inspector:
                 proposal = parse_request(self.data, self.question.get())
             except ValueError:
                 proposal = None
-            if self.question.get().strip() and (METHODS[self.methods.index(method)], scope) != proposal:
+            if self.question.get().strip() and (self.method_keys[self.methods.index(method)], scope) != proposal:
                 notice = t("Sorunun tamamı eşleşmedi veya kapsam değişti. Yalnızca ekrandaki seçimler uygulansın mı?",
                            "The question was not fully matched or the scope changed. Use only the displayed selections?")
                 if not messagebox.askyesno(self.win.title(), notice + "\n" + method + " · " + value + "\n" + describe(scope,self.language), parent=self.win):
                     return
-            plan = review(self.data, value, unit, target.strip(), group,
-                          METHODS[self.methods.index(method)], self.question.get(),
-                          origin={k:v.get().strip() for k,v in self.origin.items()}, scope=scope, protocol=self.protocol)
+            key = self.method_keys[self.methods.index(method)]
+            plan = self.prepare(key, scope)
         except ValueError as exc:
             return self.error(exc)
         self.plan = plan
@@ -307,9 +333,10 @@ class Inspector:
                    "outside_date":t("tarih aralığı dışında", "outside dates"),
                    "missing":t("boş","missing"), "invalid":t("sayı değil","not numeric"),
                    "unit":t("birim uyuşmuyor","incompatible unit"), "group":t("grup eksik","missing group")}
+        issue = CATALOG[key].issue(plan)
         count = len(plan["accepted"])
         lines = [describe(scope, self.language),
-                 self.method.get() + " · " + value,
+                 self.method.get() + " · " + value, CATALOG[key].guide(self.language),
                  t(f"{plan['total']} kaydın {count} tanesi kullanılacak.", f"Using {count} of {plan['total']} records."),
                  t("Nokta ve virgül ondalık işaretidir. Binlik ayırıcı kullanma.",
                    "Dots and commas are decimal marks. Do not use thousands separators.")]
@@ -329,7 +356,9 @@ class Inspector:
         lines.extend(f"#{i} · {reasons[reason]} · " + " | ".join(self.data.rows[int(i)-1])[:180]
                      for i,reason in plan["excluded"].items())
         self.show("\n".join(lines)+"\n\n"+self.profile)
-        if count:
+        if issue:
+            self.show(reason(issue,self.language) + "\n\n" + self.out.get("1.0","end-1c"))
+        else:
             self.run.config(state="normal")
 
     def compute(self):
@@ -415,7 +444,39 @@ def explain(report, language, details=False):
     suffix = f" {u}" if u else ""
     if "scope" in s:
         lines.insert(0, describe(s["scope"], language))
-    if s["method"] == "compare":
+    capability = CATALOG[s["method"]]
+    if capability.outputs:
+        if "q1" in r and not details:
+            lower, upper = display(r["q1"]), display(r["q3"])
+            lines.append(t(f"Sıralı ölçümlerin orta yarısı için hesaplanan sınırlar {lower} ve {upper}{suffix}. Ortadaki değer {r['median']}{suffix}. Bu sınırlar yeni ölçümlerin nereye düşeceğini göstermez.",
+                           f"The estimated edges of the middle half of the ordered readings are {lower} and {upper}{suffix}. The middle value is {r['median']}{suffix}. These limits do not predict future readings."))
+        for tr, en, field in (capability.outputs if details or "q1" not in r else ()):
+            shown = display(report["result"][field])
+            lines.append(t(tr,en) + " · " + shown + ("" if field=="count" else suffix))
+        if "omit_low" in r:
+            low, high = display(r["omit_low"]), display(r["omit_high"])
+            if low == high and r["omit_low"] != r["omit_high"]:
+                low, high = r["omit_low"], r["omit_high"]
+            lines.append(t(f"Her defasında bir satırı dışarıda bırakırsak ortalama {low} ile {high}{suffix} arasında değişir. Bu bir güven aralığı değildir.",
+                           f"Leaving out one row at a time gives means from {low} to {high}{suffix}. This is not a confidence interval."))
+            if details:
+                for key, label in (("omit_low_rows", t("En düşük ortalama", "Lowest mean")),
+                                   ("omit_high_rows", t("En yüksek ortalama", "Highest mean"))):
+                    lines.append(label + t(" · tek tek çıkarılan satırlar ", " · rows omitted individually ") +
+                                 ", ".join(f"#{i}" for i in r[key]))
+        if "mode_count" in r:
+            lines.append(t("Farklı değer sayısı · ", "Distinct values · ") + str(r["distinct"]))
+            if r["mode_count"]:
+                shown = ", ".join(r["modes"]) + (" …" if r["mode_count"]>5 else "")
+                lines.append(t("En sık değerler · ", "Most frequent values · ") + shown + suffix +
+                             t(f" (her biri {r['frequency']} kez)", f" ({r['frequency']} occurrences each)"))
+            else:
+                lines.append(t("Hiçbir ölçüm tekrarlanmadı.", "No reading occurred twice."))
+        if "pooled" in r:
+            lines.append(f"{r['numerator']} ÷ {r['denominator']} = {r['pooled']}{suffix}")
+        if details or "q1" not in r:
+            lines.append(capability.guide(language))
+    elif s["method"] == "compare":
         (a, na, ma), (b, nb, mb) = r["groups"]
         ma, mb = display(ma), display(mb)
         lines.append(t(f"{a} grubunda {na} ölçümün ortalaması {ma}{suffix}. {b} grubunda {nb} ölçümün ortalaması {mb}{suffix}.",
