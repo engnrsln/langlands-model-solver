@@ -69,7 +69,21 @@ Yukarıdaki ilk karşılaştırma keşif amaçlıydı. Ortalamalar arasında 250
 
 Birim sütunu ve hedef birim seçildiğinde ortalama, ortanca veya iki grup ortalamasının farkı sınanabilir. Bu adım ek ölçüm protokolünü desteklemiyor. İki dosyada aynı sistemden gelen, dolu ve benzersiz kimlikler kullan. Ortak kimlik varsa hesap durur. Örneklem küçükse veya kapsam içinde kullanılamayan ölçümler varsa sonuç belirsiz kalır. Grupların bileşimini incelemek için planı kaydetmeden önce konum gibi bir alt grup sütunu seçebilirsin. Her alt grupta iki tarafın da yeterli ölçümü olmalı. Farkın yönü tüm alt gruplarda tersine dönerse uygulama bunu işaretler.
 
-Yerel dosyalar kuralı tekrar kullanmayı sağlar. Kuralın ne zaman belirlendiğini veya örneklemlerin bağımsızlığını doğrulayamaz. Çok sayıda deneme tesadüfi uyum riskini artırır. Tüm sonuçları bildir. Eşik karşılaştırması kanıt, nedensellik, istatistiksel anlamlılık veya güven aralığı sağlamaz.
+Yerel dosyalar kuralı tekrar kullanmayı sağlar. Kuralın ne zaman belirlendiğini veya örneklemlerin bağımsızlığını doğrulayamaz. Çok sayıda deneme tesadüfi uyum riskini artırır. Tüm sonuçları bildir. Varsayılan karşılaştırma gözlemleri özetler. Kanıt veya nedensellik göstermez.
+
+### Örneklem bize ne kadar bilgi veriyor?
+
+**Örneği aç** ile başlayıp **Ortanca**, **Seçimi incele**, **Onayla ve hesapla** ve **Yeni veride sına** adımlarını izle. Bu yapay örnekte beklentiyi `> 200` ms, en az kayıt sayısını `6`, sınama sayısını `1` olarak belirle. Olası bir örnekleme yanlılığını ve alternatif açıklamayı yaz.
+
+**Güven aralığı için örnekleme koşullarını belirt** seçeneğini aç. Bu alıştırmada altı yeni ölçümün aynı kitleden bağımsız ve rastgele alındığını, sayının da önceden belirlendiğini varsayalım. Üç koşulu onayla, hedef kitleyi yaz ve **Kayıt sayısı** alanına `6` gir. **Planı kaydet** düğmesine bas. **Yeni dosyayı aç** ile [ikinci tabloyu](examples/measurement-followup.csv) seçip **Onayla ve sına** düğmesine bas.
+
+Örneklemin ortancası **220 ms**, yani 200 ms’nin üzerinde. Hedef kitlenin ortancası için güven aralığı **100–320 ms**. Aralık 200 ms’yi içerdiğinden kitlenin ortancasının hangi tarafta kaldığı belirsiz. Bu aralık bir sonraki ölçümü tahmin etmez.
+
+![Örneklem eşiği aşıyor ancak aralık eşiği içeriyor](docs/tr/interval.png)
+
+Gerçek veride koşullardan emin değilsen seçeneği kapalı bırak. Ortanca hesabında sıralı ölçümler ve binom dağılımının kesin kuyruk olasılıkları kullanılır. Ortalama ve iki grubun ortalama farkı için tek bir ölçümün alabileceği sınırlar örneklemden bağımsız olarak bilinmeli ve hedef birimde girilmeli. Hoeffding sınırı olası aralığın tamamını kapsayabilir. Alt grup farkları yalnızca gözlemleri özetler.
+
+Önceden planlanan `m` sınama için her iki taraflı aralığın hedefini kaçırma olasılığı en çok `0,05/m` olacak şekilde Bonferroni düzeltmesi uygulanır. Beyan edilen koşullarda aynı plan tekrarlanırsa tüm aralıklar birlikte hedeflerini en az %95 oranında kapsar. Birlikte yorumlayacağın sınamaların tamamını sonuçlara bakmadan önce say. İki sınama planlandığında altı ölçüm ortanca aralığı için yetersiz kalır. Kayıt sayısı değişirse, geçersiz ölçüm varsa veya bildirilen sınırlar aşılırsa da aralık verilmez. Uygulama rastgele seçimi ve bildirilmeyen denemeleri denetleyemez.
 
 ### Zaman içinde ne değişti?
 
