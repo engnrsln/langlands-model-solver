@@ -9,6 +9,7 @@ import json
 import re
 from statistics import mean, median
 from .scope import selection, exclusions
+from .protocol import protocol as check_protocol, derive
 from .quality import diagnostics, metadata, timestamps
 
 LIMIT = 4_000_000
@@ -92,7 +93,7 @@ def read(raw):
     return Table(sha256(raw).hexdigest(), names, tuple(rows))
 
 
-def review(table, value, unit="", target="", group="", method="median", question="", origin=None, scope=None):
+def review(table, value, unit="", target="", group="", method="median", question="", origin=None, scope=None, protocol=None):
     if not isinstance(question, str) or len(question) > 4000 or "\x00" in question:
         raise ValueError("question")
     origin = metadata(**origin) if origin is not None else metadata()
@@ -132,6 +133,8 @@ def review(table, value, unit="", target="", group="", method="median", question
 
     if "scope" in settings:
         plan["version"] = "table-v3"
+    if protocol is not None:
+        derive(table, plan, check_protocol(**protocol), number)
     plan["quality"] = diagnostics(table, plan, origin["identifier"])
     return plan
 
@@ -158,11 +161,11 @@ def calculate(plan, approved=False):
 
 
 def replay(table, report):
-    if report.get("version") not in ("table-v1", VERSION, "table-v3") or report.get("digest") != table.digest:
+    if report.get("version") not in ("table-v1", VERSION, "table-v3", "table-v4") or report.get("digest") != table.digest:
         raise ValueError("changed")
     expected = calculate(review(table, **report["settings"]), approved=True)
     if report["version"] == "table-v1":
-        if "scope" in report["settings"]:
+        if "scope" in report["settings"] or "protocol" in report["settings"]:
             raise ValueError("changed")
         expected["version"] = "table-v1"
         del expected["quality"], expected["settings"]["origin"]
