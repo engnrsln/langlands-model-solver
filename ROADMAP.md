@@ -8,12 +8,12 @@
 - [x] Investigate missing conditions after mismatches. tests.test_history checks unknown answers, comparable inputs, exclusions and unchanged originals. New scope requires explicit consent. A changed condition is not a causal finding.
 - [x] Minimize x/y counterexamples in the approved integer box [−10,10] by absolute sum then lexicographic order. tests.test_minimum checks sign and denominator constraints. Extra text conditions and unconfirmed searches abstain. No minimality outside this box.
 - [x] Draw the selected component of explicit dependencies and show trial IDs, source method, answers and transitive review flags. tests.test_history and tests.test_experiment_ui check graph layout and review propagation. No links inferred.
-- [ ] Compare multiple applicable theorems on the same inputs without conflating their hypotheses.
-- [ ] Evaluate the historical next-measurement policy on held-out trials against a fixed baseline.
+- [x] Compare named rules on identical contexts and supplied observations in All records. Tests cover two coefficient bounds, disagreement, separate answers and exclusion of unrelated inputs. Applicability is for the reviewer to decide.
+- [x] Compare subsequent mismatch yield for the suggested group versus the first eligible group using a chronological two-thirds split. tests.test_evaluation checks a six-trial synthetic fixture, no lookahead and missing coverage. No prospective evidence of improvement.
 - [ ] Retry failed Lean checks only with the same proposition and audited assumptions. Record failed attempts.
 - [ ] Replay saved experiments with versioned inputs and compare recomputed results without changing original outcomes.
 - [x] Search only the first 4–100 user-supplied values, test 1–10 withheld values and store exact gaps. tests.test_experiment_ui exercises 36 versus 37. Independence is declared by the user and cannot be authenticated.
-- [ ] Measure forecast calibration on held-out observations with sample counts and error bars.
+- [x] Score previously issued threshold forecasts against user-confirmed independent observations with Brier score, bin counts and Wilson 95% intervals. tests.test_evaluation covers revisions and exclusions. No real validation cohort available here. Intervals assume independent cases.
 
 ## Next milestones
 

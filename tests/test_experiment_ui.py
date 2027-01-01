@@ -258,3 +258,22 @@ class DesktopExperiments(TestCase):
             record, = ledger.read(book.path)[0]
             self.assertEqual(record["difference"]["y[6]"]["gap"],"1")
             self.assertIsNone(record["discrepancy_class"])
+
+    def test_comparison_panel(self):
+        with TemporaryDirectory() as folder:
+            self.click(self.root,"English")
+            self.click(self.root,"Experiment notebook")
+            book = self.app.guide.experiments
+            book.path = Path(folder)/"records.db"
+            for name, bound in (("First","2"),("Second","4")):
+                preview = prepare("C",name,{"form":"F","bound":bound},{"coefficients":"2:3"},"manual")
+                ledger.save(preview.record(dict.fromkeys(preview.questions, name=="First")),
+                            confirmed=True,path=book.path)
+            self.click(book.win,"Statistics")
+            tabs = next(w for w in book.body.winfo_children() if isinstance(w,ttk.Notebook))
+            tabs.select(3)
+            self.root.update()
+            self.click(book.win,"Compare rules")
+            box = next(w for w in book.body.winfo_children() if isinstance(w,ttk.Combobox))
+            self.assertIn("First · Second",box.get())
+            self.click(book.win,"Return to statistics")

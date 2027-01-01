@@ -6,7 +6,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from tkinter.scrolledtext import ScrolledText
 
-from . import pattern_ui, chart, transfer, ledger, lmfdb, review_ui
+from . import comparison_ui, pattern_ui, chart, transfer, ledger, lmfdb, review_ui
 from .history import review as review_links
 from .messages import LABELS, HINTS
 from .session import prepare
@@ -476,4 +476,6 @@ class Notebook:
         bar.pack(fill="x")
         for importing, label in enumerate((self.t("Dışa aktar", "Export"), self.t("İçe aktar", "Import"))):
             ttk.Button(bar, text=label+" · JSON / CSV", command=lambda flag=importing: self.exchange(flag)).pack(side="left")
+        ttk.Button(bar,text=self.t("Kuralları karşılaştır","Compare rules"),
+                   command=lambda: comparison_ui.show(self,records,reasons)).pack(side="right")
         self.show_text(history, "\n\n".join(map(dump, reversed(records))))
