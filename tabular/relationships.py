@@ -86,6 +86,9 @@ def trend(plan):
                 flags.append([rows[j][1],rows[j+1][1],str(rate)])
     result = dict(slope=str(slope), start=str(rows[0][0]), end=str(rows[-1][0]),
                 span_days=days[-1], change_flags=flags, changes_screened=len(changes)>=8)
+    if plan["settings"].get("compare_trends"):
+        from .trend_compare import compare
+        result["comparison"] = compare(rows, days, slope)
     if repeated:
         selection_range(repeated, raw, weights, denominator)
         repeated["offset"] = str(sum(r[2]-slope*d for r,d in zip(rows,days))/n)
