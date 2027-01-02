@@ -71,6 +71,18 @@ Birim sütunu ve hedef birim seçildiğinde ortalama, ortanca veya iki grup orta
 
 Yerel dosyalar kuralı tekrar kullanmayı sağlar. Kuralın ne zaman belirlendiğini veya örneklemlerin bağımsızlığını doğrulayamaz. Çok sayıda deneme tesadüfi uyum riskini artırır. Tüm sonuçları bildir. Varsayılan karşılaştırma gözlemleri özetler. Kanıt veya nedensellik göstermez.
 
+### Her cihaz bir kez mi sayılıyor?
+
+Bir cihaz üç ölçüm, diğeri tek ölçüm yolluyor. Ortalama bir cihazı anlatmak istiyorsan iki cihazın ortalamasına eşit ağırlık ver. Kaydedilen ölçümlerin ortalamasını istiyorsan kaynak sütununu boş bırak. Seçim sonucu değiştirebilir.
+
+1. **Verimi açıkla** içinde **CSV / JSON aç** ile [ilk cihaz tablosunu](examples/devices-first.csv) yükle. **Kimlik** alanında `id` seçili olmalı. **Ortalama** yöntemini seç, **Hedef birim** alanına `ms` yaz. **Seçimi incele** ve **Onayla ve hesapla** adımlarını izle.
+2. **Yeni veride sına** düğmesine bas. Önce **Tekrarlı ölçüm kaynağı (isteğe bağlı)** alanında `device` seç. Beklentiyi `> 5` ms, en az kaynak sayısını iki, sınama sayısını bir olarak belirle. Çevrimdışı cihazların eksik kalabileceğini ve kalibrasyon farkını alternatif açıklama olarak yaz. Bu örnekte güven aralığı seçeneğini kapalı bırak.
+3. **Planı kaydet** düğmesine bas. **Yeni dosyayı aç** ile [ikinci cihaz tablosunu](examples/devices-next.csv) seç ve **Onayla ve sına** düğmesine bas. P cihazının ortalaması 2 ms, Q cihazınınki 10 ms. **Cihazların ortalaması 6 ms** ile eşiği aşıyor. Dört ölçüme eşit ağırlık verirsen sonuç 4 ms.
+
+![Her cihazın kaynak satırları ve iki farklı ortalama](docs/tr/devices.png)
+
+Bu seçenek ortalama ve iki grup ortalamasının farkı için kullanılabilir. Benzersiz satır kimliğine ek olarak konum veya katılımcı gibi sabit bir kaynak kimliği seç. İki örneklemde ortak kaynak olmamalı. Yeni örneklemde her kaynak tek bir gruba ve varsa tek bir alt gruba ait olmalı. Eşik ve örneklem sayıları kaynak ortalamalarına uygulanır. Bildirilen ölçüm sınırları her ölçüm için geçerlidir. Güven aralığı için kaynakların bağımsız ve rastgele seçilmesi, ölçüm düzeninin önceden sabitlenmesi gerekir. Yöntem, kaynakların birlikte etkilendiği olayları veya eşleştirilmiş önce ve sonra ölçümlerini modellemez.
+
 ### Örneklem bize ne kadar bilgi veriyor?
 
 **Örneği aç** ile başlayıp **Ortanca**, **Seçimi incele**, **Onayla ve hesapla** ve **Yeni veride sına** adımlarını izle. Bu yapay örnekte beklentiyi `> 200` ms, en az kayıt sayısını `6`, sınama sayısını `1` olarak belirle. Olası bir örnekleme yanlılığını ve alternatif açıklamayı yaz.

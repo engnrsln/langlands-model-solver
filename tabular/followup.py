@@ -3,6 +3,7 @@ from fractions import Fraction
 from hashlib import sha256
 import json
 
+from . import clusters
 from .uncertainty import assess, design_for
 from . import calculate, number, replay, review, unique
 
@@ -26,7 +27,7 @@ def ids(table, column):
     return set(values)
 
 
-def freeze(table, report, *, direction, threshold, minimum, bias, alternative, tests, stratum="", design=None):
+def freeze(table, report, *, direction, threshold, minimum, bias, alternative, tests, stratum="", design=None, cluster=""):
     """Return immutable JSON. The digest binds settings and exploratory data, not chronology."""
     replay(table, report)
     s = report["settings"]
@@ -56,6 +57,10 @@ def freeze(table, report, *, direction, threshold, minimum, bias, alternative, t
             raise ValueError("sampling")
         rule["design"] = design_for(report, minimum, **design)
     version = "followup-v2" if design is not None else "followup-v1"
+    if cluster != "":
+        clusters.check(table,report,cluster,stratum)
+        rule["cluster"] = cluster
+        version = "followup-v3"
     return encode(dict(version=version, discovery=table.digest, settings=s, groups=groups, rule=rule))
 
 
@@ -78,7 +83,10 @@ def prepare(table, text, fresh, source):
     if lock["rule"]["stratum"] and lock["rule"]["stratum"] not in fresh.names:
         raise ValueError("stratum")
     # Acquisition and permissions from the first sample do not transfer.
-    return review(fresh, **dict(s, origin=dict(identifier=key, source=source)))
+    plan = review(fresh, **dict(s, origin=dict(identifier=key, source=source)))
+    if "cluster" in lock["rule"]:
+        plan["membership"] = clusters.membership(table,fresh,lock,plan["accepted"])
+    return plan
 
 
 def stratify(plan, fresh, column, groups, minimum):
@@ -114,9 +122,12 @@ def evaluate(table, text, fresh, source, approved=False):
     lock = json.loads(text)
     rule = lock["rule"]
     groups = lock["groups"]
-    sizes = [sum(g == label for _,g,_ in plan["accepted"]) for label in groups] or [len(plan["accepted"])]
+    rows = plan["accepted"]
+    if "cluster" in rule:
+        rows,evidence = clusters.aggregate(plan)
+    sizes = [sum(g == label for _,g,_ in rows) for label in groups] or [len(rows)]
     reasons = []
-    if groups and sorted({g for _,g,_ in plan["accepted"]}) != groups:
+    if groups and sorted({g for _,g,_ in rows}) != groups:
         reasons.append("groups")
     if min(sizes) < rule["minimum"]:
         reasons.append("small")
@@ -127,17 +138,28 @@ def evaluate(table, text, fresh, source, approved=False):
     result = dict(plan_sha256=fingerprint(text), sample_sha256=fresh.digest, source=source,
                   status="inconclusive", reasons=reasons, sizes=sizes, excluded=plan["excluded"],
                   causal=False, interval=None, independence="unverified")
+    if "cluster" in rule:
+        result["clusters"] = evidence
     if not reasons and rule["stratum"]:
-        strata, problem = stratify(plan,fresh,rule["stratum"],groups,rule["minimum"])
+        strata, problem = stratify(dict(plan,accepted=rows),fresh,rule["stratum"],groups,rule["minimum"])
         if problem:
             reasons.append(problem)
     if not reasons:
-        report = calculate(plan, approved=True)
+        # Preserve a standalone, replayable record of the raw row-weighted calculation.
+        report = calculate({k:v for k,v in plan.items() if k!="membership"}, approved=True)
         metric = METRICS[plan["settings"]["method"]]
-        gap = Fraction(report["result"][metric]) - number(rule["threshold"])
+        observed = report["result"][metric]
+        if "cluster" in rule:
+            result["equal_units"] = clusters.estimate(rows,groups)
+            observed = result["equal_units"]["estimate"]
+        gap = Fraction(observed) - number(rule["threshold"])
         met = gap > 0 if rule["direction"] == ">" else gap < 0
         if rule["stratum"]:
-            overall = Fraction(report["result"]["difference"])
+            overall = Fraction(observed)
+            if "cluster" in rule:
+                members = {c["rows"][0]:c["rows"] for c in evidence}
+                for cell in strata:
+                    cell["rows"] = [[members[i] for i in side] for side in cell["rows"]]
             result.update(strata=strata, reversal=all(
                 overall * Fraction(cell["difference"]) < 0 for cell in strata))
         result.update(report=report, gap=str(gap), status="met" if met else "missed")

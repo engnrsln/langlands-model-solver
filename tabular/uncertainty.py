@@ -80,7 +80,11 @@ def assess(plan, rule, result):
             return
         radius = (b-a)*multiplier(result["sizes"],m)
         metric = "difference" if method == "compare" else "mean"
-        estimate = Fraction(result["report"]["result"][metric])
+        if "cluster" in rule:
+            estimate = Fraction(result["equal_units"]["estimate"])
+            info["sampling_unit"] = rule["cluster"]
+        else:
+            estimate = Fraction(result["report"]["result"][metric])
         left,right = (a-b,b-a) if method == "compare" else (a,b)
         lo,hi = max(left,estimate-radius),min(right,estimate+radius)
         info.update(method="hoeffding", radius=str(radius), full_support=(lo,hi)==(left,right))

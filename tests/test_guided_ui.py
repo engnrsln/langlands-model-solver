@@ -449,6 +449,48 @@ class DesktopTests(unittest.TestCase):
         self.click("Review selection")
         self.assertTrue(p.run.instate(["disabled"]))
 
+    def test_cluster_review(self):
+        self.click("Verimi açıkla")
+        p = self.guide.inspector
+        p.load(Path("examples/devices-first.csv"))
+        p.controls[2][1].set("ms")
+        p.method.current(p.method_keys.index("mean"))
+        self.click("Seçimi incele")
+        self.click("Onayla ve hesapla")
+        self.click("Yeni veride sına")
+        dialog = p.follow_dialog
+        d = dialog.design
+        d.toggle.invoke()
+        d.confirmations["independent"].set(True)
+        d.sizes[0].set("4")
+        dialog.fields["minimum"].set("4")
+        dialog.fields["cluster"].set("device")
+        self.root.update()
+        self.assertEqual(dialog.fields["minimum"].get(),"")
+        self.assertFalse(d.confirmations["independent"].get())
+        self.assertEqual(d.sizes[0].get(),"")
+        self.assertIn("Kaynak",d.labels[0][0].cget("text"))
+        for v in d.confirmations.values():
+            v.set(True)
+        d.sizes[0].set("2")
+        d.population.set("Cihazlar")
+        d.bounds["lower"].set("0")
+        d.bounds["upper"].set("10")
+        for k,v in dict(direction=">",threshold="5",minimum=2,tests=1,
+                        bias="Çevrimdışı",alternative="Kalibrasyon").items():
+            dialog.fields[k].set(v)
+        with patch.object(dialog,"save",return_value=True):
+            self.click("Planı kaydet")
+        with patch("tabular.followup_ui.filedialog.askopenfilename",return_value="examples/devices-next.csv"):
+            self.click("Yeni dosyayı aç")
+        self.assertIn("Farklı kaynak sayısı · 2",dialog.out.get("1.0","end"))
+        self.click("Onayla ve sına")
+        message = dialog.out.get("1.0","end")
+        self.assertIn("4 ölçüm, 2 kaynak",message)
+        self.assertIn("Ortalama · 6 ms",message)
+        self.assertIn("4 ms",message)
+        self.assertEqual(dialog.result["interval"]["sampling_unit"],"device")
+
     def test_interval_design(self):
         self.click("Verimi açıkla")
         p = self.guide.inspector

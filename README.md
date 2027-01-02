@@ -71,6 +71,18 @@ Supported checks are the mean, median and difference between two group means wit
 
 The local files preserve a rule for replay. They cannot establish when it was chosen or whether the samples are independent. Multiple checks can produce incidental matches. Report all outcomes. The default comparison is descriptive. It provides no proof or causal conclusion.
 
+### Does each device count once?
+
+One device sends three readings and another sends one. To describe the average device, give their means equal weight. To describe the average recorded reading, leave the source field blank. The choice affects the answer.
+
+1. In **Explain my data**, use **Open CSV / JSON** with [the first device table](examples/devices-first.csv). Check that **ID** is `id`, select **Mean**, set **Target unit** to `ms`, then **Review selection** and **Approve and calculate**.
+2. Select **Check on new data**. Set **Repeated source ID (optional)** to `device` first. Enter `> 5` ms, a minimum of two sources and one check. Note possible bias from offline devices and calibration as another explanation. Leave the confidence interval off for this example.
+3. Use **Save plan**, then **Open new sample** with [the second device table](examples/devices-next.csv) and **Approve and check**. Device P averages 2 ms and Q averages 10 ms. The **device average is 6 ms**, above the threshold. Weighting each reading equally gives 4 ms.
+
+![Device means with source rows and the alternative row average](docs/en/devices.png)
+
+This option supports a mean or a difference of two means. Keep a unique row ID and a separate stable source ID such as a site or participant. Different samples must use different sources. Each new source must stay within a single group and subgroup. All thresholds and sample sizes now apply to source means. Individual readings still have to respect any declared measurement bounds. Intervals require independent random sources and a fixed measurement protocol. This cannot account for shared shocks across sources or paired before-and-after data.
+
 ### How much can the sample tell us?
 
 In **Open example**, choose **Median**, **Review selection**, **Approve and calculate**, then **Check on new data**. For this synthetic exercise, set the expectation to `> 200` ms, the minimum to `6` and the number of checks to `1`. Describe a potential bias and an alternative explanation.

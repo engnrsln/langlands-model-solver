@@ -112,6 +112,27 @@ def guided_screens(app, language):
     assert dialog.result["status"] == "met" and dialog.result["interval"]["relative_to_threshold"] == "includes"
     capture(dialog.win,folder / "interval.png")
     dialog.win.destroy()
+    inspector.load(table_example.with_name("devices-first.csv"))
+    inspector.controls[2][1].set("ms")
+    inspector.method.current(inspector.method_keys.index("mean"))
+    inspector.preview()
+    inspector.run.invoke()
+    inspector.follow.invoke()
+    dialog = inspector.follow_dialog
+    dialog.fields["cluster"].set("device")
+    for key,value in dict(direction=">",threshold="5",minimum=2,tests=1,
+                          bias="Offline devices" if language=="en" else "Çevrimdışı cihazlar",
+                          alternative="Calibration" if language=="en" else "Kalibrasyon").items():
+        dialog.fields[key].set(value)
+    with patch.object(dialog,"save",return_value=True):
+        dialog.save_plan()
+    with patch("tabular.followup_ui.filedialog.askopenfilename",
+               return_value=table_example.with_name("devices-next.csv")):
+        dialog.load()
+    dialog.run.invoke()
+    assert dialog.result["equal_units"]["estimate"] == "6"
+    capture(dialog.win,folder / "devices.png")
+    dialog.win.destroy()
     inspector.load(table_example.with_name("series-readings.csv"))
     inspector.question.set("trend" if language == "en" else "eğilim")
     inspector.suggest()
