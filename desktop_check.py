@@ -289,6 +289,16 @@ def guided_screens(app, language):
     inspector.run.invoke()
     assert inspector.report["result"]["slope"] == "3/10"
     capture(inspector.win,folder / "repeats.png")
+    inspector.load(table_example.with_name("trend-comparison.csv"))
+    inspector.suggest()
+    inspector.axis.set("date")
+    inspector.compare_box.invoke()
+    inspector.preview()
+    inspector.run.invoke()
+    assert inspector.report["result"]["comparison"]["slope"] == "-1"
+    capture(inspector.win,folder / "comparison.png")
+    inspector.plot()
+    capture(inspector.chart.win,folder / "comparison-plot.png")
     inspector.load(None, b"distance;hours\n1;1\n6;3\n2;0", manual=True)
     inspector.question.set("")
     inspector.controls[0][1].set("distance")

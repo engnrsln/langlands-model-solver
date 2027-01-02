@@ -181,6 +181,20 @@ To compare measurements, try `association` with **Suggest calculation** and choo
 
 Both methods require at least four usable pairs. By default, trends require distinct dates and divide changes by elapsed days, even across gaps. Screening starts at eight intervals. A constant column prevents rank correlation. Use a consistent scale for the second column.
 
+### Does the direction depend on how we measure the trend?
+
+Open [six synthetic readings](examples/trend-comparison.csv) in **Explain my data**. Type `trend`, select **Suggest calculation** and choose `date` under **Date column (YYYY-MM-DD)**. Select **Compare with a second trend method**, then **Review selection** and **Approve and calculate**.
+
+The readings fall from 10 to 6 over the first five days and jump to 30 on March 3. The fitted line rises by **2.57 units per day**, while the median daily change across all 15 date pairs is **−1**. Ten pairs come from the first five days. Each of those ten slopes is −1. Check the March 3 measurement conditions first. Leaving that day out gives −1 for both methods. All six records remain in the main comparison.
+
+![Two directions from six readings](docs/en/comparison.png)
+
+**Plot** shows the least-squares line in dashed blue and the Theil–Sen line in purple. **Show evidence** identifies the middle pair or pairs. For a tie in influence, the first date is suggested and the evidence lists all ties.
+
+![Two fitted lines across the same six dates](docs/en/comparison-plot.png)
+
+Use 4–120 distinct observed days from a single series. **Daily means** applies to both fits. With at least five dates the app omits each date in turn to find the largest absolute shift in the least-squares slope. Missing-day limits apply only to least squares. Neither agreement nor disagreement identifies the correct model, proves a measurement error or predicts what happens next.
+
 ### Can more readings on some days reverse the trend?
 
 In **Explain my data**, load [eight readings over four days](examples/repeated-days.csv) with **Open CSV / JSON**. Type `trend` and select **Suggest calculation**. Choose `date` as the **Date column (YYYY-MM-DD)** and enter `ms` for **Target unit**. Select **Daily means**, then **Review selection** and **Approve and calculate**. Use this option only for comparable readings in a single series.

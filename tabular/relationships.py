@@ -149,6 +149,9 @@ def narrative(report, language, display, suffix, details):
         if "daily" in r:
             lines.append(t("Eksik gün senaryosunda gözlenen günlerin ortalamaları sabit tutulur.",
                            "The missing-day scenario holds observed day means fixed."))
+    if "comparison" in r:
+        from .comparison_text import describe
+        lines.extend(describe(report, t, display, suffix, details))
     from .gap_text import describe_gaps
     lines.extend(describe_gaps(report, t, display, suffix, details))
     flags = r["change_flags"]

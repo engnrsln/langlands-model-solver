@@ -42,6 +42,11 @@ def summary(table, report, language):
                     lines.append(t("Bazı günlerde ölçüm yok. Yön yalnızca gözlenen günlere ait.",
                                    "Some days lack readings. Direction covers observed days only."))
                 sign = Fraction(result["slope"])
+                if "comparison" in result:
+                    other = Fraction(result["comparison"]["slope"])
+                    if sign*other < 0 or (sign == 0) != (other == 0):
+                        lines.append(t("İki yöntem yön konusunda uyuşmuyor.",
+                                       "The methods disagree on direction."))
                 label = t("Zamana göre çizilen doğrunun eğimi", "Slope of the fitted time trend")
             else:
                 sign = result["rank_products"][0]
