@@ -55,3 +55,12 @@ class RedactionTests(unittest.TestCase):
         self.assertIn("observed days only",text)
         self.assertNotIn("987654",text)
         self.assertNotIn("2024",text)
+
+    def test_repeated_days(self):
+        for n in (9,10):
+            rows = [f"2025-01-{i:02d},{i}" for i in range(1,n+1) for _ in range(2)]
+            table = read(("day,v\n"+"\n".join(rows)).encode())
+            plan = review(table,"v",method="trend",axis="day",average_days=True)
+            text = summary(table,calculate(plan,True),"en")
+            self.assertIn("Finding withheld" if n<10 else "equal weight",text)
+            self.assertNotIn("2025",text)

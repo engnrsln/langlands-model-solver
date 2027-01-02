@@ -179,7 +179,17 @@ Gerçek veride koşullardan emin değilsen seçeneği kapalı bırak. Ortanca he
 
 İki ölçümü karşılaştırmak için `ilişki` yazıp **Hesap öner** düğmesine bas. **İkinci sayısal sütun** için `load` seç. Seçimini yeniden incele ve onayla. Bu örnekte yüksek değerler genellikle birlikte görülüyor (Spearman sıra ilişki katsayısı ≈ 0,885). Bunun nedenini bu hesapla belirleyemeyiz.
 
-İki hesap için de en az dört geçerli çift gerekir. Eğilim hesabında tarihler farklı olmalı. Arada ölçüm yapılmayan günler varsa fark geçen gün sayısına bölünür. Sıra dışı değişimler en az sekiz aralık varsa taranır. Sabit sütunda sıra ilişkisi hesaplanamaz. İkinci sütundaki değerler aynı ölçekte olmalı.
+İki hesap için de en az dört geçerli çift gerekir. Varsayılan eğilim hesabında tarihler farklı olmalı. Arada ölçüm yapılmayan günler varsa fark geçen gün sayısına bölünür. Sıra dışı değişimler en az sekiz aralık varsa taranır. Sabit sütunda sıra ilişkisi hesaplanamaz. İkinci sütundaki değerler aynı ölçekte olmalı.
+
+### Bazı günlerde daha sık ölçüm yapmak eğilimi tersine çevirebilir mi?
+
+**Verimi açıkla** ekranında **CSV / JSON aç** ile [dört güne ait sekiz ölçümü](examples/repeated-days.csv) yükle. `eğilim` yazıp **Hesap öner** düğmesine bas. **Tarih sütunu (YYYY-AA-GG)** için `date` seç. **Hedef birim** alanına `ms` yaz. **Günlük ortalama** seçeneğini işaretle. **Seçimi incele** ve **Onayla ve hesapla** düğmelerine bas. Bu seçeneği yalnızca aynı seriye ait karşılaştırılabilir ölçümlerde kullan.
+
+Günlük ortalamalar sırasıyla 2, 10, 1 ve 6 ms. Her günü bir kez sayınca **günde 0,30 ms artış**, sekiz ölçüme eşit ağırlık verince **günde 1,25 ms düşüş** görülüyor. Ortadaki iki günde üçer ölçüm var. Bu yüzden aralarındaki keskin düşüş sonucu daha çok etkiliyor. Eğilimi yorumlamadan önce bu iki günde neden daha sık ölçüm yapıldığını araştır.
+
+![Sık ölçüm yapılan günlerin ağırlığı arttığında yön değişiyor](docs/tr/repeats.png)
+
+Her günden tek bir kayıt seçildiğinde eğim en az −0,10 ve en fazla +0,70 ms/gün oluyor. **Neye dayanıyor?** bölümünde kaynak satırları ve iki uç değeri veren seçimleri görebilirsin. **Grafik** her ölçümü gösterir ve doğruyu günlük ortalamalara göre çizer. En az dört farklı günde ölçüm gerekir. Günlük sınırları da girersen eksik gün hesabında gözlenen günlerin ortalamaları sabit tutulur. Bu hesaplar istatistiksel güveni ölçmez ve örnekleme yanlılığını gidermez.
 
 ### Eksik günler eğilimin yönünü değiştirebilir mi?
 

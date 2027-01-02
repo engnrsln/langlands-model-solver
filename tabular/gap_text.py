@@ -4,7 +4,8 @@ from fractions import Fraction
 
 def describe_gaps(report, t, display, suffix, details):
     r = report["result"]
-    missing = r["span_days"] + 1 - r["count"]
+    n = len(r["repeated"]["days"]) if "repeated" in r else r["count"]
+    missing = r["span_days"] + 1 - n
     if not missing:
         return [t("İlk ve son ölçüm arasında boş gün yok.",
                   "Every day from the first to the last reading is covered.")]
@@ -19,8 +20,8 @@ def describe_gaps(report, t, display, suffix, details):
     left, right = display(a), display(b)
     if left == right and a != b:
         left, right = a, b
-    lines.append(t(f"Senaryo · Her gün bir ölçüm olsaydı ve değerler {low} ile {high}{suffix} arasında kalsaydı günlük eğim {left} ile {right}{suffix} arasında olurdu.",
-                   f"Scenario · With one reading per day between {low} and {high}{suffix}, the daily slope would range from {left} to {right}{suffix}."))
+    lines.append(t(f"Senaryo · Her gün bir değer olsaydı ve değerler {low} ile {high}{suffix} arasında kalsaydı günlük eğim {left} ile {right}{suffix} arasında olurdu.",
+                   f"Scenario · With one value per day between {low} and {high}{suffix}, the daily slope would range from {left} to {right}{suffix}."))
     if Fraction(a) < 0 < Fraction(b):
         lines.append(t("Hem düşüş hem yükseliş mümkün.", "Both a decrease and an increase are possible."))
     elif Fraction(a) <= 0 <= Fraction(b):

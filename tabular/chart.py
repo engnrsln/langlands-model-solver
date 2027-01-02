@@ -35,6 +35,10 @@ class Chart:
         low, high = min(y for _,_,y in values), max(y for _,_,y in values)
         self.points = {}
         flags = {j for _,j,_ in result.get("change_flags", [])}
+        if "repeated" in result:
+            flagged = {axis[str(i)] for i in flags}
+            flags = {int(i) for i,date in axis.items() if date in flagged}
+
         def number(x):
             return format(float(x),".6g")
 
@@ -51,6 +55,9 @@ class Chart:
             c.create_text(22,20,text=title[:70],anchor="w",font=("Arial",14,"bold"),fill="#13364a")
             hint = (t("Çizgi · eğilim    Turuncu · sıra dışı değişimin sonu", "Line · trend    Orange · end of flagged interval")
                     if trend else t("Noktalar eşleşen ölçümlerdir.", "Points show paired observations."))
+            if "repeated" in result:
+                hint = t("Çizgi günlük ortalamalara dayanır. Noktalar tek tek ölçümlerdir. Turuncu, işaretlenen günü gösterir.",
+                         "Line fitted to daily means. Points show individual readings. Orange marks a flagged day.")
             c.create_text(22,45,text=hint,anchor="w",fill="#41566d")
             for j in (range(5) if high!=low else [0]):
                 tick = low+(high-low)*j/4
@@ -61,7 +68,8 @@ class Chart:
             c.create_text(width//2,height-22,text=s["axis"][:60],font=("Arial",11,"bold"))
             if trend:
                 slope = Fraction(result["slope"])
-                offset = sum(y-slope*(x-left) for _,x,y in values)/len(values)
+                offset = (Fraction(result["repeated"]["offset"]) if "repeated" in result else
+                          sum(y-slope*(x-left) for _,x,y in values)/len(values))
                 x0,x1 = left,right
                 if slope:
                     a,b = sorted((left+(low-offset)/slope,left+(high-offset)/slope))

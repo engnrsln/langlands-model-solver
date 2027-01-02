@@ -33,6 +33,8 @@ def attach(plan, table, axis, kind, number):
 def issue(plan, kind):
     xs = plan["axis_values"].values()
     if kind == "date":
+        if plan["settings"].get("average_days"):
+            return "few_days" if len(set(xs)) < 4 else ""
         if len(set(xs)) != len(xs):
             return "duplicate_day"
     elif len(set(xs)) == 1 or len({y for _,_,y in plan["accepted"]}) == 1:
@@ -62,12 +64,18 @@ def association(plan):
 
 def trend(plan):
     rows = sorted((day(plan["axis_values"][str(i)]), i, y) for i,_,y in plan["accepted"])
+    repeated = None
+    if plan["settings"].get("average_days"):
+        from .repeats import summarize, selection_range
+        raw = rows
+        rows, repeated = summarize(raw)
     days = [(d-rows[0][0]).days for d,_,_ in rows]
     n = len(rows)
     # Center calendar time exactly. Each observed day has equal weight.
     sum_days = sum(days)
     weights = [n*d-sum_days for d in days]
-    slope = sum(w*r[2] for w,r in zip(weights,rows)) / sum(w*d for w,d in zip(weights,days))
+    denominator = sum(w*d for w,d in zip(weights,days))
+    slope = sum(w*r[2] for w,r in zip(weights,rows)) / denominator
     changes = [(b[2]-a[2])/(b[0]-a[0]).days for a,b in zip(rows,rows[1:])]
     flags = []
     if len(changes) >= 8:
@@ -78,6 +86,10 @@ def trend(plan):
                 flags.append([rows[j][1],rows[j+1][1],str(rate)])
     result = dict(slope=str(slope), start=str(rows[0][0]), end=str(rows[-1][0]),
                 span_days=days[-1], change_flags=flags, changes_screened=len(changes)>=8)
+    if repeated:
+        selection_range(repeated, raw, weights, denominator)
+        repeated["offset"] = str(sum(r[2]-slope*d for r,d in zip(rows,days))/n)
+        result["repeated"] = repeated
     if "daily_bounds" in plan["settings"]:
         from .gaps import sensitivity
         result["daily"] = sensitivity(plan, days, rows)
@@ -110,6 +122,30 @@ def narrative(report, language, display, suffix, details):
     lines = [f"{axis} · {r['start']} — {r['end']}",
              t(f"Ölçümlere uydurulan doğrunun günlük değişimi {display(r['slope'])}{suffix}. Bu bir gelecek tahmini değildir.",
                f"The fitted line changes by {display(r['slope'])}{suffix} per day. This is not a forecast.")]
+    if "repeated" in r:
+        from fractions import Fraction
+        rep = r["repeated"]
+        n = len(rep["days"])
+        by_day, by_row = display(r["slope"]), display(rep["row_slope"])
+        if by_day == by_row and r["slope"] != rep["row_slope"]:
+            by_day, by_row = r["slope"], rep["row_slope"]
+        lines[1] = t(f"{n} günün ortalamalarına eşit ağırlık verince günlük eğim {by_day}{suffix}. Her ölçümü eşit sayınca {by_row}{suffix}.",
+                     f"Equal weight per day across {n} days gives a slope of {by_day}{suffix} per day. Equal weight per reading gives {by_row}{suffix} per day.")
+        if Fraction(r["slope"])*Fraction(rep["row_slope"]) < 0:
+            lines.append(t("Yön tersine dönüyor. Bazı günlerde neden daha sık ölçüm yapıldığını incele.",
+                           "The direction reverses. Check why sampling was more frequent on some days."))
+        lo, hi = rep["lower"], rep["upper"]
+        if lo != hi:
+            a, b = display(lo), display(hi)
+            if a == b:
+                a, b = lo, hi
+            lines.append(t(f"Her gözlenen günden tek ölçüm seçildiğinde en düşük ve en yüksek günlük eğim {a} ve {b}{suffix}.",
+                           f"Choosing one reading per observed day gives minimum and maximum daily slopes of {a} and {b}{suffix}."))
+        lines.append(t("Bu karşılaştırma güven aralığı veya gelecek tahmini vermez.",
+                       "This comparison gives no confidence interval or forecast."))
+        if "daily" in r:
+            lines.append(t("Eksik gün senaryosunda gözlenen günlerin ortalamaları sabit tutulur.",
+                           "The missing-day scenario holds observed day means fixed."))
     from .gap_text import describe_gaps
     lines.extend(describe_gaps(report, t, display, suffix, details))
     flags = r["change_flags"]
@@ -121,11 +157,19 @@ def narrative(report, language, display, suffix, details):
                        f"Unusual changes in {len(flags)} intervals. Check measurement conditions."))
         for a,b,rate in flags if details else flags[:3]:
             dates = report["axis_values"]
-            lines.append(f"#{a} {dates[str(a)]} → #{b} {dates[str(b)]} · {display(rate)}{suffix}" +
+            pair = (f"{dates[str(a)]} → {dates[str(b)]}" if "repeated" in r else
+                    f"#{a} {dates[str(a)]} → #{b} {dates[str(b)]}")
+            lines.append(f"{pair} · {display(rate)}{suffix}" +
                          t(" / gün", " / day"))
     else:
         lines.append(t("Günlük değişimler seçilen sınırı aşmadı.", "No daily change exceeded the screening limits."))
     if details:
-        lines.append(t("En küçük kareler hesabında her ölçüm eşit ağırlıklı. Sıralı iki kayıt arasındaki fark geçen gün sayısına bölünür. Tarama sınırı çeyreklerin 1,5 çeyrekler arası fark ötesidir.",
-                       "Least squares weights each reading equally. Adjacent differences are divided by elapsed days. Screening fences extend 1.5 interquartile ranges beyond the quartiles."))
+        lines.append(t("En küçük kareler hesabında gözlenen her gün eşit ağırlıklı. Sıralı iki kayıt arasındaki fark geçen gün sayısına bölünür. Tarama sınırı çeyreklerin 1,5 çeyrekler arası fark ötesidir.",
+                       "Least squares weights observed days equally. Adjacent differences are divided by elapsed days. Screening fences extend 1.5 interquartile ranges beyond the quartiles."))
+        if "repeated" in r:
+            lines.append(t("Tarih · satırlar → ortalama · en düşük / en yüksek eğim için seçilen satırlar",
+                           "Date · rows → mean · selected rows for minimum / maximum slope"))
+            for cell in rep["days"]:
+                refs = ", ".join(f"#{i}" for i in cell["rows"])
+                lines.append(f"{cell['date']} · {refs} → {cell['mean']}{suffix} · #{cell['lower_row']} / #{cell['upper_row']}")
     return lines
