@@ -3,7 +3,7 @@ from fractions import Fraction
 from hashlib import sha256
 import json
 
-from . import clusters, paired
+from . import clusters, paired, coverage
 from .uncertainty import assess, design_for
 from . import calculate, number, replay, review, unique
 
@@ -27,7 +27,7 @@ def ids(table, column):
     return set(values)
 
 
-def freeze(table, report, *, direction, threshold, minimum, bias, alternative, tests, stratum="", design=None, cluster="", baseline=""):
+def freeze(table, report, *, direction, threshold, minimum, bias, alternative, tests, stratum="", design=None, cluster="", baseline="", frame=None):
     """Return immutable JSON. The digest binds settings and exploratory data, not chronology."""
     replay(table, report)
     s = report["settings"]
@@ -66,6 +66,11 @@ def freeze(table, report, *, direction, threshold, minimum, bias, alternative, t
         clusters.check(table,report,cluster,stratum)
         rule["cluster"] = cluster
         version = "followup-v4" if baseline else "followup-v3"
+    if frame is not None:
+        if design is not None:
+            raise ValueError("frame")
+        rule["frame"] = coverage.validate(frame,groups,rule)
+        version = "followup-v5"
     return encode(dict(version=version, discovery=table.digest, settings=s, groups=groups, rule=rule))
 
 
@@ -182,6 +187,8 @@ def evaluate(table, text, fresh, source, approved=False):
         result.update(report=report, gap=str(gap), status="met" if met else "missed")
     if "design" in rule:
         assess(plan,rule,result)
+    if "frame" in rule:
+        result["coverage"] = coverage.assess(plan,lock,rows,result)
     return result
 
 

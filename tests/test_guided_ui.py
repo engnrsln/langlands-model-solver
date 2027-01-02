@@ -499,6 +499,48 @@ class DesktopTests(unittest.TestCase):
         self.assertIn("[-7/4 … 13/4]",message)
         self.assertIsNone(dialog.result["interval"])
 
+    def test_coverage_review(self):
+        self.click("Verimi açıkla")
+        p = self.guide.inspector
+        p.load(Path("examples/devices-first.csv"))
+        p.controls[2][1].set("ms")
+        p.method.current(p.method_keys.index("mean"))
+        self.click("Seçimi incele")
+        self.click("Onayla ve hesapla")
+        self.click("Yeni veride sına")
+        dialog = p.follow_dialog
+        frame = dialog.frame
+        self.assertIsNone(frame.values())
+        dialog.design.toggle.invoke()
+        self.assertTrue(frame.toggle.instate(["disabled"]))
+        dialog.design.toggle.invoke()
+        frame.toggle.invoke()
+        self.assertTrue(dialog.design.toggle.instate(["disabled"]))
+        frame.subset.set(True)
+        frame.counts[0][1].insert(0,"100")
+        dialog.fields["cluster"].set("device")
+        self.assertFalse(frame.subset.get())
+        self.assertEqual(frame.counts[0][1].get(),"")
+        frame.subset.set(True)
+        frame.population.set("Üç cihaz")
+        frame.counts[0][1].insert(0,"3")
+        frame.bounds["lower"].set("0")
+        frame.bounds["upper"].set("10")
+        for key,value in dict(direction=">",threshold=5,minimum=2,tests=1,
+                              bias="Eksik",alternative="Sıcaklık").items():
+            dialog.fields[key].set(value)
+        with patch.object(dialog,"save",return_value=True):
+            self.click("Planı kaydet")
+        with patch("tabular.followup_ui.filedialog.askopenfilename",return_value="examples/devices-next.csv"):
+            self.click("Yeni dosyayı aç")
+        self.click("Onayla ve sına")
+        text = dialog.out.get("1.0","end")
+        self.assertIn("3 birimin 2 tanesi",text)
+        self.assertIn("Eksik değerler eşik kararını değiştirebilir",text)
+        self.assertIn("7,33333334",text)
+        self.assertIn("ortalaması > 3 ms",text)
+        self.assertIsNone(dialog.result["interval"])
+
     def test_cluster_review(self):
         self.click("Verimi açıkla")
         p = self.guide.inspector

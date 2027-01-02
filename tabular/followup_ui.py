@@ -10,6 +10,7 @@ from . import LIMIT, read, unique
 from . import followup as core
 from .scope import describe
 from .methods import CATALOG
+from .coverage_ui import PopulationFields, frame_summary, coverage_lines
 from .interval_ui import DesignFields, assumptions, interval_lines
 
 ERRORS = (ValueError, TypeError, AttributeError, KeyError, RecursionError, OSError, csv.Error)
@@ -82,6 +83,8 @@ class Followup:
                 self.phase = ttk.Combobox(form,textvariable=phase,values=["",*choices],state="readonly")
                 phase.trace_add("write",self.change_phase)
         self.design = DesignFields(form,self.report,t)
+        self.frame = PopulationFields(form,self.report,t,self.design)
+        self.design.toggle.config(command=self.toggle_design)
         ttk.Button(form,text=t("Planı kaydet","Save plan"),command=self.save_plan).grid(row=12,column=0,pady=5)
         ttk.Button(form,text=t("Kayıtlı planı aç","Open saved plan"),command=self.load_plan).grid(row=12,column=1)
         self.buttons = bar = ttk.Frame(w)
@@ -89,6 +92,10 @@ class Followup:
         self.out = ScrolledText(w,wrap="word",font=("Arial",12),padx=8,pady=8)
         self.out.pack(fill="both",expand=True,padx=14,pady=8)
         self.show(self.description())
+
+    def toggle_design(self):
+        self.design.switch()
+        self.frame.toggle.state(["disabled" if self.design.enabled.get() else "!disabled"])
 
     def change_unit(self,*_):
         cluster = self.fields["cluster"].get()
@@ -112,6 +119,7 @@ class Followup:
             self.fields["threshold"].set("")
         self.fields["minimum"].set("")
         self.design.change_unit(cluster,bool(baseline))
+        self.frame.change_unit(cluster,bool(baseline))
         if "baseline" in self.fields:
             self.strata_box.config(state="disabled" if baseline else "readonly")
         if baseline:
@@ -150,6 +158,10 @@ class Followup:
     def error(self, exc):
         t = self.t
         msg = {
+            "frame": t("Hedef kitleye üyeliği ve tekil sayımı kontrol et.",
+                       "Review population membership and unique counting."),
+            "frame_sizes": t("Her toplam en az belirlediğin alt sınır kadar, en çok bir trilyon olmalı.",
+                             "Each total must meet the minimum and be at most one trillion."),
             "sampling": t("Emin değilsen güven aralığı seçeneğini kapatıp gözlemleri karşılaştır.",
                           "If unsure, turn off the interval option and compare observations only."),
             "population": t("Hedef kitleyi 1–300 karakterle tanımla.", "Describe the population in 1–300 characters."),
@@ -192,7 +204,7 @@ class Followup:
             fields = {k:v.get().strip() for k,v in self.fields.items()}
             for k in ("minimum","tests"):
                 fields[k] = int(fields[k])
-            text = core.freeze(self.table,self.report,design=self.design.values(),**fields)
+            text = core.freeze(self.table,self.report,design=self.design.values(),frame=self.frame.values(),**fields)
             if self.save(text):
                 self.lock(text)
         except ERRORS as exc:
@@ -236,6 +248,8 @@ class Followup:
             self.summary = t("Eşleştirme sütunu · ","Pairing column · ")+rule["cluster"]+"\n"+self.summary
         elif "cluster" in rule:
             self.summary = t("Her kaynak ortalaması eşit ağırlıkta · ","Equal weight per source mean · ") + rule["cluster"] + "\n" + self.summary
+        if "frame" in rule:
+            self.summary += "\n" + frame_summary(rule["frame"],json.loads(text)["groups"],t)
         if "design" in rule:
             self.summary += "\n" + "\n".join(assumptions(rule,t))
         if rule["stratum"]:
@@ -351,7 +365,10 @@ class Followup:
                 n,m = map(len,cell["rows"])
                 lines.append(f"{cell['label']} · {b} ({m}) − {a} ({n}) = {cell['difference']} " +
                              self.report["settings"]["target"])
-        lines.extend(interval_lines(r,self.report["settings"]["target"],self.language,t))
+        if "coverage" in r:
+            lines.extend(coverage_lines(r["coverage"],unit,self.language,t))
+        else:
+            lines.extend(interval_lines(r,unit,self.language,t))
         lines.extend([t("Bu karşılaştırma kanıt veya nedensellik göstermez. Örnekleme yanlılığı sonucu değiştirebilir.",
                         "This comparison cannot establish proof or causation. Sampling bias can change the result."),
                       r["source"],self.summary])
