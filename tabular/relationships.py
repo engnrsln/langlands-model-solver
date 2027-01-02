@@ -76,8 +76,12 @@ def trend(plan):
         for j, rate in enumerate(changes):
             if rate < q1-margin or rate > q3+margin:
                 flags.append([rows[j][1],rows[j+1][1],str(rate)])
-    return dict(slope=str(slope), start=str(rows[0][0]), end=str(rows[-1][0]),
+    result = dict(slope=str(slope), start=str(rows[0][0]), end=str(rows[-1][0]),
                 span_days=days[-1], change_flags=flags, changes_screened=len(changes)>=8)
+    if "daily_bounds" in plan["settings"]:
+        from .gaps import sensitivity
+        result["daily"] = sensitivity(plan, days, rows)
+    return result
 
 
 def narrative(report, language, display, suffix, details):
