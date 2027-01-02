@@ -181,6 +181,16 @@ To compare measurements, try `association` with **Suggest calculation** and choo
 
 Both methods require at least four usable pairs. Trends require distinct dates and divide changes by elapsed days, even across gaps. Screening starts at eight intervals. A constant column prevents rank correlation. Use a consistent scale for the second column.
 
+### Could the missing days reverse the trend?
+
+Open [four synthetic readings](examples/daily-gaps.csv). Type `trend`, select **Suggest calculation** and set **Date column (YYYY-MM-DD)** to `date`. Leave **Daily limits (optional)** blank and use **Review selection** and **Approve and calculate**. The four readings rise by about **0.23 units per day** along the fitted line. Three days have no reading.
+
+For this exercise suppose one reading was expected every day and all readings could range from 0 to 12. Enter `0` under **Lower** and `12` under **Upper**, then review and approve again. The full week's slope could range from **−0.21 to +0.64 units per day**. Even the direction is uncertain. Look for February 29 first. Recovering that reading would narrow the range by about 0.43 units per day. March 2 would help equally. Ties go to the earlier date.
+
+![Observed increase and possible change in direction across three missing days](docs/en/gaps.png)
+
+Only days between the first and last included dates count. Use limits in the calculation unit that cover all included readings. Leave them blank if a daily schedule or those bounds cannot be justified. Each missing value can vary freely within the limits. The range describes those scenarios and has no confidence level. **Show evidence** gives the exact endpoints. The plot retains observed readings only. **Save report** records the assumptions for **Recheck report**.
+
 ### Measurement protocol and per-row rates
 
 Select **Enter readings** and enter this synthetic example. Use **Save input** to keep the same text for replay, then **Inspect table**.

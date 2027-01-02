@@ -28,6 +28,9 @@ def summary(table, report, language):
                            "Some rows were excluded. This can change the result."))
         if method in ("association", "trend"):
             if method == "trend":
+                if result["span_days"] + 1 > n:
+                    lines.append(t("Bazı günlerde ölçüm yok. Yön yalnızca gözlenen günlere ait.",
+                                   "Some days lack readings. Direction covers observed days only."))
                 sign = Fraction(result["slope"])
                 label = t("Zamana göre çizilen doğrunun eğimi", "Slope of the fitted time trend")
             else:

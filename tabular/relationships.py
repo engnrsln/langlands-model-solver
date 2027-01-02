@@ -110,6 +110,8 @@ def narrative(report, language, display, suffix, details):
     lines = [f"{axis} · {r['start']} — {r['end']}",
              t(f"Ölçümlere uydurulan doğrunun günlük değişimi {display(r['slope'])}{suffix}. Bu bir gelecek tahmini değildir.",
                f"The fitted line changes by {display(r['slope'])}{suffix} per day. This is not a forecast.")]
+    from .gap_text import describe_gaps
+    lines.extend(describe_gaps(report, t, display, suffix, details))
     flags = r["change_flags"]
     if not r["changes_screened"]:
         lines.append(t("Sekizden az aralık var. Sıra dışı değişim taranmadı.",

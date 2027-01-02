@@ -181,6 +181,16 @@ Gerçek veride koşullardan emin değilsen seçeneği kapalı bırak. Ortanca he
 
 İki hesap için de en az dört geçerli çift gerekir. Eğilim hesabında tarihler farklı olmalı. Arada ölçüm yapılmayan günler varsa fark geçen gün sayısına bölünür. Sıra dışı değişimler en az sekiz aralık varsa taranır. Sabit sütunda sıra ilişkisi hesaplanamaz. İkinci sütundaki değerler aynı ölçekte olmalı.
 
+### Eksik günler eğilimin yönünü değiştirebilir mi?
+
+[Dört yapay ölçümü](examples/daily-gaps.csv) aç. `eğilim` yazıp **Hesap öner** düğmesine bas. **Tarih sütunu (YYYY-AA-GG)** için `date` seç. **Günlük sınırlar (isteğe bağlı)** alanlarını boş bırak. **Seçimi incele** ve **Onayla ve hesapla** düğmelerine bas. Dört ölçüme uydurulan doğru günde yaklaşık **0,23 birim yükseliyor**. Üç günün kaydı eksik.
+
+Bu örnekte her gün bir ölçüm beklendiğini ve değerlerin 0 ile 12 arasında kalabileceğini varsay. **Alt** alanına `0`, **Üst** alanına `12` yazıp seçimi yeniden incele ve onayla. Haftanın tamamında eğim **günde −0,21 ile +0,64 birim** arasında olabilir. Yön bile belirsiz. Önce 29 Şubat kaydını ara. Bu ölçüm bulunursa eğim aralığı günde yaklaşık 0,43 birim daralır. 2 Mart kaydı da aynı katkıyı sağlar. Eşitlikte önceki tarih önerilir.
+
+![Ölçülen günlerdeki artış ve üç eksik günün yönü değiştirme olasılığı](docs/tr/gaps.png)
+
+Hesap ilk ve son geçerli tarih arasını kapsar. Sınırları hesapta kullanılan birimde gir. Tüm geçerli ölçümleri kapsamalı. Her gün ölçüm beklemek veya sınır belirlemek için dayanağın yoksa alanları boş bırak. Her eksik değer sınırlar içinde serbestçe değişebilir. Bu senaryo aralığına güven düzeyi atanmaz. **Neye dayanıyor?** bölümünde uç değerlerin hesabını görebilirsin. Grafik yalnızca ölçülen değerleri içerir. **Raporu kaydet** ile varsayımları saklayıp **Raporu yeniden sına** ile hesabı tekrarlayabilirsin.
+
 ### Ölçüm protokolü ve satır başına oran
 
 **Ölçüm gir** ile aşağıdaki temsili verileri yaz. Yeniden hesaplamak için **Girdiyi kaydet** ile aynı metni sakla. **Tabloyu incele** ile devam et.
