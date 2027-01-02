@@ -3,7 +3,7 @@ from fractions import Fraction
 from hashlib import sha256
 import json
 
-from . import clusters
+from . import clusters, paired
 from .uncertainty import assess, design_for
 from . import calculate, number, replay, review, unique
 
@@ -27,7 +27,7 @@ def ids(table, column):
     return set(values)
 
 
-def freeze(table, report, *, direction, threshold, minimum, bias, alternative, tests, stratum="", design=None, cluster=""):
+def freeze(table, report, *, direction, threshold, minimum, bias, alternative, tests, stratum="", design=None, cluster="", baseline=""):
     """Return immutable JSON. The digest binds settings and exploratory data, not chronology."""
     replay(table, report)
     s = report["settings"]
@@ -52,15 +52,20 @@ def freeze(table, report, *, direction, threshold, minimum, bias, alternative, t
         raise ValueError("stratum")
     rule = dict(direction=direction, threshold=threshold, minimum=minimum,
                 bias=bias, alternative=alternative, tests=tests, stratum=stratum)
+    if baseline != "":
+        if (not isinstance(baseline,str) or baseline not in groups or not cluster
+                or stratum or not all(g.isprintable() and len(g)<=120 for g in groups)):
+            raise ValueError("baseline")
+        rule["baseline"] = baseline
     if design is not None:
         if not isinstance(design,dict):
             raise ValueError("sampling")
-        rule["design"] = design_for(report, minimum, **design)
+        rule["design"] = design_for(report, minimum, paired=bool(baseline), **design)
     version = "followup-v2" if design is not None else "followup-v1"
     if cluster != "":
         clusters.check(table,report,cluster,stratum)
         rule["cluster"] = cluster
-        version = "followup-v3"
+        version = "followup-v4" if baseline else "followup-v3"
     return encode(dict(version=version, discovery=table.digest, settings=s, groups=groups, rule=rule))
 
 
@@ -84,7 +89,9 @@ def prepare(table, text, fresh, source):
         raise ValueError("stratum")
     # Acquisition and permissions from the first sample do not transfer.
     plan = review(fresh, **dict(s, origin=dict(identifier=key, source=source)))
-    if "cluster" in lock["rule"]:
+    if "baseline" in lock["rule"]:
+        plan["pairing"] = paired.index(table,fresh,lock,plan)
+    elif "cluster" in lock["rule"]:
         plan["membership"] = clusters.membership(table,fresh,lock,plan["accepted"])
     return plan
 
@@ -123,10 +130,14 @@ def evaluate(table, text, fresh, source, approved=False):
     rule = lock["rule"]
     groups = lock["groups"]
     rows = plan["accepted"]
-    if "cluster" in rule:
+    if "membership" in plan:
         rows,evidence = clusters.aggregate(plan)
     sizes = [sum(g == label for _,g,_ in rows) for label in groups] or [len(rows)]
     reasons = []
+    if "pairing" in plan:
+        sizes = [len(plan["pairing"]["complete"])]
+        if plan["pairing"]["unresolved"]:
+            reasons.append("unpaired")
     if groups and sorted({g for _,g,_ in rows}) != groups:
         reasons.append("groups")
     if min(sizes) < rule["minimum"]:
@@ -138,7 +149,9 @@ def evaluate(table, text, fresh, source, approved=False):
     result = dict(plan_sha256=fingerprint(text), sample_sha256=fresh.digest, source=source,
                   status="inconclusive", reasons=reasons, sizes=sizes, excluded=plan["excluded"],
                   causal=False, interval=None, independence="unverified")
-    if "cluster" in rule:
+    if "pairing" in plan:
+        result["pairing"] = paired.measure(plan,rule,reasons)
+    elif "cluster" in rule:
         result["clusters"] = evidence
     if not reasons and rule["stratum"]:
         strata, problem = stratify(dict(plan,accepted=rows),fresh,rule["stratum"],groups,rule["minimum"])
@@ -146,10 +159,14 @@ def evaluate(table, text, fresh, source, approved=False):
             reasons.append(problem)
     if not reasons:
         # Preserve a standalone, replayable record of the raw row-weighted calculation.
-        report = calculate({k:v for k,v in plan.items() if k!="membership"}, approved=True)
+        report = calculate({k:v for k,v in plan.items() if k not in ("membership","pairing")}, approved=True)
         metric = METRICS[plan["settings"]["method"]]
         observed = report["result"][metric]
-        if "cluster" in rule:
+        if "pairing" in result:
+            observed = result["pairing"]["estimate"]
+            result["decision_metric"] = "pairing.estimate"
+            result["report_role"] = "row_summary_in_sorted_group_order"
+        elif "cluster" in rule:
             result["equal_units"] = clusters.estimate(rows,groups)
             observed = result["equal_units"]["estimate"]
         gap = Fraction(observed) - number(rule["threshold"])
