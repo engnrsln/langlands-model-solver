@@ -64,3 +64,12 @@ class RedactionTests(unittest.TestCase):
             text = summary(table,calculate(plan,True),"en")
             self.assertIn("Finding withheld" if n<10 else "equal weight",text)
             self.assertNotIn("2025",text)
+
+    def test_trend_disagreement(self):
+        rows = [f"2025-01-{i:02d},{10-i if i < 10 else 5000}" for i in range(1,11)]
+        table = read(("day,v\n"+"\n".join(rows)).encode())
+        plan = review(table,"v",method="trend",axis="day",compare_trends=True)
+        text = summary(table,calculate(plan,True),"en")
+        self.assertIn("disagree on direction",text)
+        self.assertNotIn("2025",text)
+        self.assertNotIn("5000",text)

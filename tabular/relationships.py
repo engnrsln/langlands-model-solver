@@ -86,6 +86,9 @@ def trend(plan):
                 flags.append([rows[j][1],rows[j+1][1],str(rate)])
     result = dict(slope=str(slope), start=str(rows[0][0]), end=str(rows[-1][0]),
                 span_days=days[-1], change_flags=flags, changes_screened=len(changes)>=8)
+    if plan["settings"].get("compare_trends"):
+        from .trend_compare import compare
+        result["comparison"] = compare(rows, days, slope)
     if repeated:
         selection_range(repeated, raw, weights, denominator)
         repeated["offset"] = str(sum(r[2]-slope*d for r,d in zip(rows,days))/n)
@@ -146,6 +149,9 @@ def narrative(report, language, display, suffix, details):
         if "daily" in r:
             lines.append(t("Eksik gün senaryosunda gözlenen günlerin ortalamaları sabit tutulur.",
                            "The missing-day scenario holds observed day means fixed."))
+    if "comparison" in r:
+        from .comparison_text import describe
+        lines.extend(describe(report, t, display, suffix, details))
     from .gap_text import describe_gaps
     lines.extend(describe_gaps(report, t, display, suffix, details))
     flags = r["change_flags"]

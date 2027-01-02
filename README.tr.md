@@ -181,6 +181,20 @@ Gerçek veride koşullardan emin değilsen seçeneği kapalı bırak. Ortanca he
 
 İki hesap için de en az dört geçerli çift gerekir. Varsayılan eğilim hesabında tarihler farklı olmalı. Arada ölçüm yapılmayan günler varsa fark geçen gün sayısına bölünür. Sıra dışı değişimler en az sekiz aralık varsa taranır. Sabit sütunda sıra ilişkisi hesaplanamaz. İkinci sütundaki değerler aynı ölçekte olmalı.
 
+### Eğilimin yönü hesaplama yöntemine göre değişiyor mu?
+
+**Verimi açıkla** ekranında [altı yapay ölçümü](examples/trend-comparison.csv) aç. `eğilim` yazıp **Hesap öner** düğmesine bas. **Tarih sütunu (YYYY-AA-GG)** için `date` seç. **Eğilimi ikinci bir yöntemle karşılaştır** seçeneğini işaretle. **Seçimi incele** ve **Onayla ve hesapla** düğmelerine bas.
+
+Ölçümler ilk beş günde 10’dan 6’ya düşüyor, 3 Mart’ta 30’a çıkıyor. Ölçümlere uydurulan doğru **günde 2,57 birim yükseliyor**. Oysa 15 tarih çiftinin günlük değişimlerinin ortancası **−1**. Çiftlerin 10’u ilk beş gün içinde ve her birinin eğimi −1. Önce 3 Mart’taki ölçüm koşullarını incele. O günü dışarıda bırakırsak iki yöntem de −1 veriyor. Ana karşılaştırmada altı kayıt da korunuyor.
+
+![Altı ölçümün iki farklı yönde yorumlanması](docs/tr/comparison.png)
+
+**Grafik** üzerinde kesikli mavi çizgi en küçük kareler doğrusunu, mor çizgi Theil–Sen doğrusunu gösterir. **Neye dayanıyor?** bölümünde ortancayı belirleyen tarih çiftlerini görebilirsin. Aynı ölçüde etkili günler varsa ilk tarih önerilir ve ayrıntılarda hepsi listelenir.
+
+![Aynı altı tarihe göre hesaplanan iki doğru](docs/tr/comparison-plot.png)
+
+Tek bir seride 4–120 farklı gözlem günü gerekir. **Günlük ortalama** iki hesaba da uygulanır. En az beş gün varsa uygulama her günü sırayla dışarıda bırakarak ilk eğimi en çok değiştiren günü bulur. Eksik gün sınırları yalnızca en küçük kareler hesabına uygulanır. Yöntemlerin uyuşması veya ayrışması hangi modelin doğru olduğunu belirlemez, ölçüm hatasını kanıtlamaz ve gelecek tahmini vermez.
+
 ### Bazı günlerde daha sık ölçüm yapmak eğilimi tersine çevirebilir mi?
 
 **Verimi açıkla** ekranında **CSV / JSON aç** ile [dört güne ait sekiz ölçümü](examples/repeated-days.csv) yükle. `eğilim` yazıp **Hesap öner** düğmesine bas. **Tarih sütunu (YYYY-AA-GG)** için `date` seç. **Hedef birim** alanına `ms` yaz. **Günlük ortalama** seçeneğini işaretle. **Seçimi incele** ve **Onayla ve hesapla** düğmelerine bas. Bu seçeneği yalnızca aynı seriye ait karşılaştırılabilir ölçümlerde kullan.

@@ -123,6 +123,10 @@ class Inspector:
         self.average_days.trace_add("write", self.reset)
         ttk.Checkbutton(self.daily_frame, variable=self.average_days,
                         text=t("Günlük ortalama", "Daily means")).pack(side="left", padx=4)
+        self.compare_trends = tk.BooleanVar(w, False)
+        self.compare_trends.trace_add("write", self.reset)
+        self.compare_box = ttk.Checkbutton(w, variable=self.compare_trends,
+                                          text=t("Eğilimi ikinci bir yöntemle karşılaştır", "Compare with a second trend method"))
         self.axis_row.pack_forget()
         self.axis.trace_add("write", self.reset)
         self.controls[3][1].trace_add("write", self.axis_changed)
@@ -159,6 +163,8 @@ class Inspector:
         self.axis.set("")
         self.daily_frame.pack_forget()
         self.average_days.set(False)
+        self.compare_box.pack_forget()
+        self.compare_trends.set(False)
         for var in self.daily_limits:
             var.set("")
         self.axis_row.pack_forget()
@@ -173,6 +179,8 @@ class Inspector:
             self.axis_label.config(text=self.t("Tarih sütunu (YYYY-AA-GG)", "Date column (YYYY-MM-DD)")
                                    if kind == "date" else self.t("İkinci sayısal sütun", "Second numeric column"))
             self.axis_row.pack(before=self.actions, fill="x", padx=15, pady=4)
+            if kind == "date":
+                self.compare_box.pack(before=self.actions, anchor="w", padx=15)
 
     def plot(self):
         if self.report and "axis_values" in self.report:
@@ -219,6 +227,8 @@ class Inspector:
     def error(self, exc):
         t = self.t
         messages = {
+            "comparison_days": t("Karşılaştırma için en fazla 120 farklı gün seç veya ikinci yöntemi kapat.",
+                                 "Select at most 120 distinct days or turn off the second method."),
             "daily_bounds": t("Alt ve üst sınırları sırayla gir veya ikisini de boş bırak.",
                               "Enter both limits in increasing order or leave both blank."),
             "daily_support": t("Sınırlar kullanılan tüm ölçümleri kapsamalı.",
@@ -335,6 +345,7 @@ class Inspector:
         return review(self.data, value, unit, target.strip(), group, key, self.question.get(),
                       origin={k:v.get().strip() for k,v in self.origin.items()},
                       scope=scope, protocol=self.protocol, axis=self.axis.get(),
+                      compare_trends=key == "trend" and self.compare_trends.get(),
                       average_days=key == "trend" and self.average_days.get(),
                       daily_bounds=limits if key == "trend" and any(limits) else None)
 
@@ -435,6 +446,9 @@ class Inspector:
             lines.append(t("Uygun kayıt yok. Birimi ve koşulları kontrol et, eksik ölçümleri tamamla.", "No eligible rows. Check units and scope and collect the missing readings."))
         if "axis_values" in plan:
             lines.append(t("Eşleştirilen sütun · ", "Paired column · ") + plan["settings"]["axis"])
+        if plan["settings"].get("compare_trends"):
+            lines.insert(0, t("Aynı günlerdeki eğilimi tüm tarih çiftlerinin ortanca değişimiyle karşılaştıracağım. En az beş gün varsa her günü sırayla dışarıda bırakarak etkisini de ölçeceğim.",
+                              "I will compare the fit with the median rate across all date pairs. With at least five days, I will also measure the effect of leaving out each day in turn."))
         if plan["settings"].get("average_days"):
             n_days = len(set(plan["axis_values"].values()))
             lines.insert(0, t(f"{count} ölçüm, {n_days} gün. Aynı seriye ait olduklarını ve günleri eşit ağırlıkla karşılaştırmayı onaylıyor musun?",

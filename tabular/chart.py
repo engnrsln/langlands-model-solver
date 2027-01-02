@@ -33,6 +33,15 @@ class Chart:
                   for i,_,v in report["accepted"]]
         left, right = min(x for _,x,_ in values), max(x for _,x,_ in values)
         low, high = min(y for _,_,y in values), max(y for _,_,y in values)
+        if trend:
+            slope = Fraction(result["slope"])
+            offset = (Fraction(result["repeated"]["offset"]) if "repeated" in result else
+                      sum(y-slope*(x-left) for _,x,y in values)/len(values))
+            if "comparison" in result:
+                other = result["comparison"]
+                for rate,start in ((slope,offset),(Fraction(other["slope"]),Fraction(other["offset"]))):
+                    end = start + rate*(right-left)
+                    low, high = min(low,start,end), max(high,start,end)
         self.points = {}
         flags = {j for _,j,_ in result.get("change_flags", [])}
         if "repeated" in result:
@@ -58,6 +67,9 @@ class Chart:
             if "repeated" in result:
                 hint = t("Çizgi günlük ortalamalara dayanır. Noktalar tek tek ölçümlerdir. Turuncu, işaretlenen günü gösterir.",
                          "Line fitted to daily means. Points show individual readings. Orange marks a flagged day.")
+            if "comparison" in result:
+                hint = t("Mavi kesikli · en küçük kareler    Mor · ortanca eğim    Turuncu · işaretli gün",
+                         "Blue dashed · least squares    Purple · median slope    Orange · flagged day")
             c.create_text(22,45,text=hint,anchor="w",fill="#41566d")
             for j in (range(5) if high!=low else [0]):
                 tick = low+(high-low)*j/4
@@ -67,15 +79,16 @@ class Chart:
             c.create_text(width-44,height-49,text=result["end"] if trend else number(right),anchor="e")
             c.create_text(width//2,height-22,text=s["axis"][:60],font=("Arial",11,"bold"))
             if trend:
-                slope = Fraction(result["slope"])
-                offset = (Fraction(result["repeated"]["offset"]) if "repeated" in result else
-                          sum(y-slope*(x-left) for _,x,y in values)/len(values))
-                x0,x1 = left,right
-                if slope:
-                    a,b = sorted((left+(low-offset)/slope,left+(high-offset)/slope))
-                    x0,x1 = max(left,a),min(right,b)
-                c.create_line(px(x0),py(offset+slope*(x0-left)),px(x1),py(offset+slope*(x1-left)),
-                              fill="#506db6",width=2,dash=(6,4))
+                def line(rate, start, **style):
+                    x0,x1 = left,right
+                    if rate:
+                        a,b = sorted((left+(low-start)/rate,left+(high-start)/rate))
+                        x0,x1 = max(left,a),min(right,b)
+                    c.create_line(px(x0),py(start+rate*(x0-left)),px(x1),py(start+rate*(x1-left)),
+                                  tags="fit", **style)
+                if "comparison" in result:
+                    line(Fraction(other["slope"]), Fraction(other["offset"]), fill="#873e92", width=3)
+                line(slope, offset, fill="#506db6", width=2, dash=(6,4))
             for i,x,y in values:
                 self.points.setdefault((px(x),py(y)),[]).append((i,y))
             for (a,b), group in self.points.items():

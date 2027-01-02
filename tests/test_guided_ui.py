@@ -805,6 +805,34 @@ class DesktopTests(unittest.TestCase):
                 self.assertIn("yeniden hesaplandı",p.follow_dialog.out.get("1.0","end"))
                 self.assertIs(original,p.report)
 
+    def test_compare_trends(self):
+        self.click("Verimi açıkla")
+        p = self.guide.inspector
+        p.load(Path("examples/trend-comparison.csv"))
+        p.question.set("eğilim")
+        self.click("Hesap öner")
+        p.axis.set("date")
+        self.click("Eğilimi ikinci bir yöntemle karşılaştır")
+        self.click("Seçimi incele")
+        self.assertIn("tüm tarih çiftlerinin",p.out.get("1.0","end"))
+        self.click("Onayla ve hesapla")
+        self.assertIn("ters yön",p.out.get("1.0","end"))
+        self.assertIn("2024-03-03",p.out.get("1.0","end"))
+        from tabular.ui import explain
+        self.assertIn("opposite directions",explain(p.report,"en"))
+        p.details.invoke()
+        self.assertIn("Theil–Sen",p.out.get("1.0","end"))
+        self.click("Grafik")
+        canvas = p.chart.canvas
+        descending, ascending = canvas.find_withtag("fit")
+        self.assertEqual(canvas.coords(descending)[::2],canvas.coords(ascending)[::2])
+        self.assertGreater(canvas.coords(descending)[3],canvas.coords(descending)[1])
+        self.assertLess(canvas.coords(ascending)[3],canvas.coords(ascending)[1])
+        self.assertEqual(len(p.chart.points),6)
+        p.compare_box.invoke()
+        self.assertIsNone(p.report)
+        self.assertFalse(p.chart.win.winfo_exists())
+
     def test_repeated_days(self):
         self.click("Verimi açıkla")
         p = self.guide.inspector
