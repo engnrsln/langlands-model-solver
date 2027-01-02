@@ -8,6 +8,7 @@ from tkinter import ttk, filedialog, messagebox
 from tkinter.scrolledtext import ScrolledText
 from .scope import selection, parse_request, describe
 from .quality import warnings
+from .redaction import summary as redacted_summary
 from . import protocol_ui
 from .protocol import describe as protocol_summary
 from .methods import CATALOG, labels, suggest, reason, rationale, catalog_text
@@ -67,6 +68,7 @@ class Inspector:
         ttk.Label(prompt, text=t("Sorun (isteğe bağlı)", "Question (optional)")).pack(side="left")
         button(prompt, t("Hesap öner", "Suggest calculation"), self.suggest)
         self.follow = button(prompt, t("Yeni veride sına", "Check on new data"), self.follow_up)
+        self.redact = button(prompt, t("Ayıklanmış özet", "Redacted summary"), self.export_summary)
         ttk.Entry(prompt, textvariable=self.question).pack(fill="x", expand=True, padx=5)
         limits = row()
         self.scope = {}
@@ -194,6 +196,7 @@ class Inspector:
         self.follow.config(state="disabled")
         self.run.config(state="disabled")
         self.save.config(state="disabled")
+        self.redact.config(state="disabled")
         self.details.config(state="disabled")
 
     def error(self, exc):
@@ -217,6 +220,8 @@ class Inspector:
             "mapping": t("Ölçüm ve gerekiyorsa farklı bir grup sütunu seç.", "Choose a measurement and a separate group column if needed."),
             "unit": t("Birim sütununu ve hedef birimi birlikte belirt.", "Specify both a unit column and target unit."),
             "header": t("Benzersiz, boş olmayan sütun adları kullan.", "Use unique, nonempty column names."),
+            "exists": t("Yeni bir dosya adı seç. Var olan dosya korunuyor.",
+                        "Choose a new filename. The existing file is unchanged."),
             "changed": t("Kaynak veya rapor eşleşmiyor.", "Source or report mismatch."),
             "size": t("Boş tablo veya boyut sınırı aşıldı.", "Empty table or size limit exceeded."),
         }
@@ -430,6 +435,7 @@ class Inspector:
         self.report = report
         self.enable_followup()
         self.save.config(state="normal")
+        self.redact.config(state="normal")
         self.details.config(state="normal")
         if "axis_values" in report:
             self.plot_button.pack(side="left", padx=3)
@@ -438,6 +444,28 @@ class Inspector:
     def evidence(self):
         if self.report:
             self.show(explain(self.report, self.language, True))
+
+    def export_summary(self):
+        report = self.report
+        if not report:
+            return
+        t = self.t
+        try:
+            text = redacted_summary(self.data, report, self.language)
+            if not messagebox.askyesno(t("Ayıklanmış özet", "Redacted summary"),
+                                       text + t("\nBu metni yeni dosyaya kaydet?",
+                                                "\nSave this text to a new file?"),
+                                       parent=self.win):
+                return
+            name = filedialog.asksaveasfilename(parent=self.win, defaultextension=".txt",
+                                                filetypes=[(t("Metin", "Text"), "*.txt")])
+            if name and report is self.report:
+                with open(name, "x", encoding="utf8") as stream:
+                    stream.write(text)
+        except FileExistsError:
+            self.error(ValueError("exists"))
+        except (ValueError, OSError) as exc:
+            self.error(exc)
 
     def export(self):
         if not self.report:
@@ -470,6 +498,7 @@ class Inspector:
                 replay(self.data, report)
                 self.reset()
                 self.report = report
+                self.redact.config(state="normal")
                 self.enable_followup()
                 self.details.config(state="normal")
                 if "axis_values" in report:

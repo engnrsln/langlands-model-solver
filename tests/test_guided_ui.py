@@ -42,6 +42,40 @@ class DesktopTests(unittest.TestCase):
         self.root.update()
         self.guide = self.app.guide
 
+    def test_redacted_summary(self):
+        for lang, title, warning in [("tr","Verimi açıkla","Bulgu gizlendi"),
+                                     ("en","Explain my data","Finding withheld")]:
+            if lang == "en":
+                self.click("English")
+            self.click(title)
+            panel = self.guide.inspector
+            self.assertTrue(panel.redact.instate(["disabled"]))
+            panel.load(Path("examples/measurement-reference.csv"))
+            panel.origin["source"].set("private text")
+            panel.controls[2][1].set("ms")
+            panel.preview()
+            panel.run.invoke()
+            with TemporaryDirectory() as folder:
+                target = Path(folder)/"summary.txt"
+                with patch("tabular.ui.messagebox.askyesno",return_value=False) as preview, \
+                     patch("tabular.ui.filedialog.asksaveasfilename",return_value=str(target)) as save:
+                    panel.redact.invoke()
+                    save.assert_not_called()
+                    preview.return_value = True
+                    panel.redact.invoke()
+                    text = target.read_text(encoding="utf8")
+                    self.assertTrue(preview.call_args.args[1].startswith(text))
+                    self.assertNotIn("private",text)
+                    self.assertIn(warning,text)
+                    target.write_text("original")
+                    with patch("tabular.ui.messagebox.showerror") as error:
+                        panel.redact.invoke()
+                        error.assert_called_once()
+                    self.assertEqual(target.read_text(),"original")
+            panel.question.set("new")
+            self.assertTrue(panel.redact.instate(["disabled"]))
+            panel.win.destroy()
+
     def widgets(self, parent, kind):
         for child in parent.winfo_children():
             if isinstance(child, kind) and child.winfo_ismapped():
