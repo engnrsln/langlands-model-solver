@@ -71,6 +71,22 @@ Birim sütunu ve hedef birim seçildiğinde ortalama, ortanca veya iki grup orta
 
 Yerel dosyalar kuralı tekrar kullanmayı sağlar. Kuralın ne zaman belirlendiğini veya örneklemlerin bağımsızlığını doğrulayamaz. Çok sayıda deneme tesadüfi uyum riskini artırır. Tüm sonuçları bildir. Varsayılan karşılaştırma gözlemleri özetler. Kanıt veya nedensellik göstermez.
 
+### Gruplar arasındaki fark atamadan kaynaklanabilir mi?
+
+**Örneği aç** ile başlayıp süzgeç kullanmadan **İki grubun ortalamasını karşılaştır** yöntemini seç. Hesabı onayladıktan sonra **Yeni veride sına** düğmesine bas. Bu yapay örnekte beklentiyi `> 200` ms, grup başına en az kayıt sayısını dört, sınama sayısını iki olarak belirle. Katılım kaybını ve sıcaklık gibi alternatif bir açıklamayı yaz. Diğer seçenekleri boş bırak.
+
+1. **Araştırma tasarımını incele** düğmesine bas. Bu alıştırmada grup büyüklükleri sabit, her atama eş olasılıklı, atama ölçümden önce yapılmış, birimler birbirini etkilemiyor, ölçüm yöntemi ortak ve plan önceden belirlenmiş kabul ediliyor. Gerçek veride emin olmadığın soruları **Bilmiyorum** olarak bırak. Rastgele örneklem seçmek, grupların rastgele oluşturulduğu anlamına gelmez.
+2. Açıklamanı hangi gözlemin zayıflatacağını yaz. **Atama listesi aç** ile [ilk grupları](examples/assignments.csv) yükle. Dosyada yalnızca kimlik ve grup sütunları bulunmalı. Plan kimlikleri, atamaları ve notları içerir. **Plana ekle** ve **Planı kaydet** düğmelerini kullan.
+3. **Yeni dosyayı aç** ile [ölçümleri](examples/assigned-readings.csv) seçip **Onayla ve sına** düğmesine bas. Eksik, fazladan veya grubu değişmiş kimlik, geçersiz ölçüm veya doğrulanmamış varsayım varsa atama hesabı yapılmaz. Uygun gözlemlerin özeti yine gösterilir.
+
+![Yapay atama listesi ve araştırma koşulları](docs/tr/study.png)
+
+B grubunun ortalaması A’dan 200 ms yüksek. Fark eşiğe eşit olduğu için “200 ms’den büyük” koşulu karşılanmıyor. Şimdi atamanın hiçbir birimin sonucunu değiştirmediğini varsayalım. Sekiz birimden dördünü B grubuna atamanın eş olasılıklı 70 yolu var. Bunların ikisinde mutlak fark en az gözlenen kadar büyük. Fisher rastgele atama sınamasının iki yönlü p değeri 2/70, iki sınama için Bonferroni düzeltmesiyle 2/35. Bu sayılar nedensel açıklamanın doğru olma olasılığını vermez.
+
+![Gözlenen eşik ve koşullu atama hesabı](docs/tr/assignment.png)
+
+Hesap en fazla 20 birimin tüm olası atamalarını tarar. Yalnızca büyüklükleri önceden sabit iki grup için geçerlidir. Süzgeç, tekrarlı ölçüm, alt grup veya diğer örnekleme seçenekleriyle birleştirilemez. Uygulama atamanın nasıl yapıldığını veya planın ne zaman yazıldığını doğrulayamaz.
+
 ### Her cihaz bir kez mi sayılıyor?
 
 Bir cihaz üç ölçüm, diğeri tek ölçüm yolluyor. Ortalama bir cihazı anlatmak istiyorsan iki cihazın ortalamasına eşit ağırlık ver. Kaydedilen ölçümlerin ortalamasını istiyorsan kaynak sütununu boş bırak. Seçim sonucu değiştirebilir.

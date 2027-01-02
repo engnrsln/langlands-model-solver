@@ -71,6 +71,22 @@ Supported checks are the mean, median and difference between two group means wit
 
 The local files preserve a rule for replay. They cannot establish when it was chosen or whether the samples are independent. Multiple checks can produce incidental matches. Report all outcomes. The default comparison is descriptive. It provides no proof or causal conclusion.
 
+### Could the group difference be due to the assignment?
+
+Start from **Open example** and **Compare two group means** with no filters. After approving that calculation, use **Check on new data**. For this synthetic exercise, choose `> 200` ms, a minimum of four per group and two planned checks. Record possible dropout and an alternative explanation such as temperature. Leave the other options blank.
+
+1. Select **Review study design**. The exercise assumes complete random assignment with fixed group sizes, assignment before measurement, distinct units without interference, common measurement under original assignment and a prespecified plan. For real data, keep uncertain answers **Unknown**. Selecting a random sample does not guarantee random assignment.
+2. Describe what would weaken your explanation. Use **Open assignment list** with [the original groups](examples/assignments.csv). The file must contain only the ID and group columns. The saved plan includes IDs, assignments and notes. Use **Add to plan**, then **Save plan**.
+3. Use **Open new sample** with [the outcomes](examples/assigned-readings.csv), then **Approve and check**. Missing, unexpected or reassigned IDs, invalid outcomes or unconfirmed assumptions prevent the assignment test. The application still reports eligible descriptive findings.
+
+![Design declarations with the synthetic assignment list](docs/en/study.png)
+
+B averages 200 ms more than A. That equals the threshold, so the strict condition was missed. Separately, suppose assignment had no effect on any unit. Of 70 equally likely ways to allocate four of eight units to B, two give an absolute difference at least this large. Fisher’s two-sided randomization p-value is 2/70. The Bonferroni-adjusted value for two checks is 2/35. Neither number is the probability that a causal explanation is true.
+
+![Observed threshold and conditional randomization result](docs/en/assignment.png)
+
+The calculation enumerates all allocations for at most 20 units. It applies only to two fixed-size groups without filters, repeated units, subgroups, or other sampling options. The software cannot authenticate the assignment mechanism or the plan date.
+
 ### Does each device count once?
 
 One device sends three readings and another sends one. To describe the average device, give their means equal weight. To describe the average recorded reading, leave the source field blank. The choice affects the answer.

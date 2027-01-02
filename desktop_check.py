@@ -88,6 +88,29 @@ def guided_screens(app, language):
     dialog.run.invoke()
     assert dialog.result["status"] == "missed" and dialog.result["gap"] == "-10"
     dialog.win.destroy()
+    inspector.follow.invoke()
+    dialog = inspector.follow_dialog
+    for key,value in dict(direction=">",threshold="200",minimum=4,tests=2,
+                          bias="Dropout" if language=="en" else "Katılım kaybı",
+                          alternative="Temperature" if language=="en" else "Sıcaklık").items():
+        dialog.fields[key].set(value)
+    dialog.review_study()
+    review = dialog.study_dialog
+    for box in review.answers.values():
+        box.current(1)
+    review.challenge.insert(0,"A similar change in control" if language=="en" else "Kontrol grubunda benzer değişim")
+    with patch("tabular.assignment_ui.filedialog.askopenfilename",return_value=table_example.with_name("assignments.csv")):
+        review.open()
+    capture(review.win,folder / "study.png")
+    review.apply()
+    with patch.object(dialog,"save",return_value=True):
+        dialog.save_plan()
+    with patch("tabular.followup_ui.filedialog.askopenfilename",return_value=table_example.with_name("assigned-readings.csv")):
+        dialog.load()
+    dialog.run.invoke()
+    assert dialog.result["status"]=="missed" and dialog.result["study"]["test"]["extreme"]==2
+    capture(dialog.win,folder / "assignment.png")
+    dialog.win.destroy()
     inspector.question.set("")
     inspector.method.current(inspector.method_keys.index("median"))
     inspector.preview()
