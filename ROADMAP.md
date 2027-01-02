@@ -47,7 +47,8 @@ Each item needs offline acceptance tests in Turkish and English where applicable
 
 - [x] G6 paired analyses. Fit a daily line using elapsed calendar days and screen adjacent daily changes against inclusive quartiles with 1.5 IQR fences. Compute Spearman correlation with average ranks for ties. tests.test_relationships checks leap days, gaps, reordered records, invalid pairs, constant columns, zero and negative correlations, traceable changes and table-v6 replay. Require four pairs and distinct dates for trends. Screening requires eight intervals. Flags retain the original observations. No causal, significance or forecast claim.
 - [x] G8 chart subset. Select a plotted point to trace the original rows, including after local replay. tests.test_guided_ui covers chart selection and invalidation. desktop_check.py renders the bilingual synthetic example. Each click lists up to five observations sharing a pixel and counts the rest. Full records remain in the evidence view.
-- [ ] Validate sensitivity to gaps and repeated sampling, compare alternative models and test export with redaction. The paired analysis assumes a consistent second measurement scale.
+- [x] G8 redacted text for the ten local table methods. Replay against the loaded snapshot and preview only fixed phrases and row count bands. Suppress findings below ten eligible rows overall or in either arm. tests.test_redaction checks private fields, changed data, tampering and both languages. tests.test_guided_ui covers cancellation, exact preview, refusing overwrite and invalidation. The text cannot be replayed. Rows may repeat individuals. No anonymity or protection against linkage across reports is guaranteed.
+- [ ] Validate sensitivity to gaps and repeated sampling, compare alternative models and extend disclosure review to follow-up and planning reports. The paired analysis assumes a consistent second measurement scale.
 
 ### Local method selection
 

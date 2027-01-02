@@ -31,6 +31,10 @@ Select **Explain my data** without typing a question. Choose **Open CSV / JSON**
 2. Enter “Compare group means” and select **Suggest calculation**. Check the measurement and group columns and approve again. Group A averaged 150 ms and B averaged 400 ms. The cause is unknown.
 3. Select **Show evidence** for the underlying rows. **Save report** writes local JSON including the question, group names and measurements. Select **Recheck report** with the same source file open to repeat the calculation. This checks reproducibility only. It cannot establish source validity or authorship.
 
+**Redacted summary** previews the exact text before saving to a new local text file. It rechecks the calculation against the loaded table. Only fixed phrases, the method and broad row count bands can appear. For example, a time trend can show its direction without dates or readings. If fewer than 10 rows qualify overall or in either comparison group, the finding is withheld. Try the example above to see this safeguard.
+
+Names, IDs, units, notes, filters, group labels, source details and raw values are omitted. Keep the full JSON privately for replay. The text alone cannot reproduce the calculation. Ten rows can describe one person. Check permission and identification risk before sharing, especially across multiple summaries.
+
 **Source details** · Replace the filename with the actual source if needed. Enter the acquisition date as YYYY-MM-DD. Leave unknown usage rights blank. These are user declarations. Check the **ID** column. The review flags differing measurements under the same ID, missing IDs and possible decimal versus thousands separator confusion. The profile lists UTC offsets for ISO timestamps without converting them.
 
 **Unusual values** · For sets of at least eight observations, the inspector flags readings outside the inclusive quartiles by more than 1.5 times the interquartile range. Comparisons screen each group separately. This is a review heuristic. Flagged readings stay in the calculation. Reports include IDs and source metadata. Check for sensitive fields before sharing.
