@@ -7,7 +7,7 @@ from tkinter import filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
 from . import LIMIT, read, unique
-from . import followup as core
+from . import followup as core, assignment_ui
 from .scope import describe
 from .methods import CATALOG
 from .coverage_ui import PopulationFields, frame_summary, coverage_lines
@@ -87,11 +87,18 @@ class Followup:
         self.design.toggle.config(command=self.toggle_design)
         ttk.Button(form,text=t("Planı kaydet","Save plan"),command=self.save_plan).grid(row=12,column=0,pady=5)
         ttk.Button(form,text=t("Kayıtlı planı aç","Open saved plan"),command=self.load_plan).grid(row=12,column=1)
+        self.study = None
+        if s["method"]=="compare" and "scope" not in s:
+            ttk.Button(form,text=t("Araştırma tasarımını incele","Review study design"),
+                       command=self.review_study).grid(row=13,columnspan=2,sticky="w")
         self.buttons = bar = ttk.Frame(w)
         bar.pack(fill="x",padx=14)
         self.out = ScrolledText(w,wrap="word",font=("Arial",12),padx=8,pady=8)
         self.out.pack(fill="both",expand=True,padx=14,pady=8)
         self.show(self.description())
+
+    def review_study(self):
+        self.study_dialog = assignment_ui.StudyDialog(self)
 
     def toggle_design(self):
         self.design.switch()
@@ -158,6 +165,10 @@ class Followup:
     def error(self, exc):
         t = self.t
         msg = {
+            "trial_scope": t("Atama hesabı için süzgeçsiz iki grup kullan. Alt grup, tekrar, güven aralığı ve katılım seçeneklerini kapat veya tasarımı plandan çıkar.",
+                             "Assignment checks need two unfiltered groups. Turn off subgroups, repeated sources, intervals and nonresponse, or remove the study design."),
+            "roster": t("İlk listede her grup için yeterli sayıda benzersiz yeni kimlik ve en fazla 20 kayıt gerekli.",
+                        "Use unique new IDs with enough records per group and at most 20 total."),
             "frame": t("Hedef kitleye üyeliği ve tekil sayımı kontrol et.",
                        "Review population membership and unique counting."),
             "frame_sizes": t("Her toplam en az belirlediğin alt sınır kadar, en çok bir trilyon olmalı.",
@@ -204,7 +215,7 @@ class Followup:
             fields = {k:v.get().strip() for k,v in self.fields.items()}
             for k in ("minimum","tests"):
                 fields[k] = int(fields[k])
-            text = core.freeze(self.table,self.report,design=self.design.values(),frame=self.frame.values(),**fields)
+            text = core.freeze(self.table,self.report,design=self.design.values(),frame=self.frame.values(),study=self.study,**fields)
             if self.save(text):
                 self.lock(text)
         except ERRORS as exc:
@@ -248,6 +259,8 @@ class Followup:
             self.summary = t("Eşleştirme sütunu · ","Pairing column · ")+rule["cluster"]+"\n"+self.summary
         elif "cluster" in rule:
             self.summary = t("Her kaynak ortalaması eşit ağırlıkta · ","Equal weight per source mean · ") + rule["cluster"] + "\n" + self.summary
+        if "study" in rule:
+            self.summary += "\n"+assignment_ui.summary(rule["study"],t)
         if "frame" in rule:
             self.summary += "\n" + frame_summary(rule["frame"],json.loads(text)["groups"],t)
         if "design" in rule:
@@ -365,6 +378,8 @@ class Followup:
                 n,m = map(len,cell["rows"])
                 lines.append(f"{cell['label']} · {b} ({m}) − {a} ({n}) = {cell['difference']} " +
                              self.report["settings"]["target"])
+        if "study" in r:
+            lines.extend(assignment_ui.findings(r["study"],t))
         if "coverage" in r:
             lines.extend(coverage_lines(r["coverage"],unit,self.language,t))
         else:

@@ -499,6 +499,40 @@ class DesktopTests(unittest.TestCase):
         self.assertIn("[-7/4 … 13/4]",message)
         self.assertIsNone(dialog.result["interval"])
 
+    def test_assignment_review(self):
+        self.click("Verimi açıkla")
+        self.click("Örneği aç")
+        p = self.guide.inspector
+        p.method.current(p.method_keys.index("compare"))
+        self.click("Seçimi incele")
+        self.click("Onayla ve hesapla")
+        self.click("Yeni veride sına")
+        d = p.follow_dialog
+        for key,value in dict(direction=">",threshold=200,minimum=4,tests=2,
+                              bias="Kayıp",alternative="Sıcaklık").items():
+            d.fields[key].set(value)
+        self.click("Araştırma tasarımını incele")
+        trial = d.study_dialog
+        self.assertTrue(all(b.current()==0 for b in trial.answers.values()))
+        trial.challenge.insert(0,"Benzer sonuç")
+        with patch("tabular.assignment_ui.filedialog.askopenfilename",return_value="examples/assignments.csv"):
+            self.click("Atama listesi aç")
+        self.click("Plana ekle")
+        self.assertIsNone(d.study["checks"]["prior"])
+        self.click("Araştırma tasarımını incele")
+        for b in d.study_dialog.answers.values():
+            b.current(1)
+        self.click("Plana ekle")
+        with patch.object(d,"save",return_value=True):
+            self.click("Planı kaydet")
+        with patch("tabular.followup_ui.filedialog.askopenfilename",return_value="examples/assigned-readings.csv"):
+            self.click("Yeni dosyayı aç")
+        self.assertIsNone(d.result)
+        self.click("Onayla ve sına")
+        self.assertEqual(d.result["study"]["test"]["bonferroni"],"2/35")
+        self.assertIn("70 eş olasılıklı",d.out.get("1.0","end"))
+        self.assertFalse(d.result["causal"])
+
     def test_coverage_review(self):
         self.click("Verimi açıkla")
         p = self.guide.inspector
