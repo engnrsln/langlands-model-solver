@@ -33,6 +33,8 @@ def attach(plan, table, axis, kind, number):
 def issue(plan, kind):
     xs = plan["axis_values"].values()
     if kind == "date":
+        if plan["settings"].get("average_days"):
+            return "few_days" if len(set(xs)) < 4 else ""
         if len(set(xs)) != len(xs):
             return "duplicate_day"
     elif len(set(xs)) == 1 or len({y for _,_,y in plan["accepted"]}) == 1:
@@ -62,12 +64,18 @@ def association(plan):
 
 def trend(plan):
     rows = sorted((day(plan["axis_values"][str(i)]), i, y) for i,_,y in plan["accepted"])
+    repeated = None
+    if plan["settings"].get("average_days"):
+        from .repeats import summarize, selection_range
+        raw = rows
+        rows, repeated = summarize(raw)
     days = [(d-rows[0][0]).days for d,_,_ in rows]
     n = len(rows)
     # Center calendar time exactly. Each observed day has equal weight.
     sum_days = sum(days)
     weights = [n*d-sum_days for d in days]
-    slope = sum(w*r[2] for w,r in zip(weights,rows)) / sum(w*d for w,d in zip(weights,days))
+    denominator = sum(w*d for w,d in zip(weights,days))
+    slope = sum(w*r[2] for w,r in zip(weights,rows)) / denominator
     changes = [(b[2]-a[2])/(b[0]-a[0]).days for a,b in zip(rows,rows[1:])]
     flags = []
     if len(changes) >= 8:
@@ -78,6 +86,10 @@ def trend(plan):
                 flags.append([rows[j][1],rows[j+1][1],str(rate)])
     result = dict(slope=str(slope), start=str(rows[0][0]), end=str(rows[-1][0]),
                 span_days=days[-1], change_flags=flags, changes_screened=len(changes)>=8)
+    if repeated:
+        selection_range(repeated, raw, weights, denominator)
+        repeated["offset"] = str(sum(r[2]-slope*d for r,d in zip(rows,days))/n)
+        result["repeated"] = repeated
     if "daily_bounds" in plan["settings"]:
         from .gaps import sensitivity
         result["daily"] = sensitivity(plan, days, rows)
