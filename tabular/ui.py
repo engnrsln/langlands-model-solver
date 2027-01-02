@@ -110,15 +110,19 @@ class Inspector:
         self.axis_label = ttk.Label(self.axis_row)
         self.axis_label.pack(side="left")
         self.axis = tk.StringVar(w)
-        self.axis_box = ttk.Combobox(self.axis_row, textvariable=self.axis, width=22, state="readonly")
+        self.axis_box = ttk.Combobox(self.axis_row, textvariable=self.axis, width=16, state="readonly")
         self.axis_box.pack(side="left", padx=5)
         self.daily_frame = ttk.Frame(self.axis_row)
         self.daily_limits = [tk.StringVar(w), tk.StringVar(w)]
         ttk.Label(self.daily_frame, text=t("Günlük sınırlar (isteğe bağlı)", "Daily limits (optional)")).pack(side="left")
         for var, label in zip(self.daily_limits, [t("Alt", "Lower"), t("Üst", "Upper")]):
             ttk.Label(self.daily_frame, text=label).pack(side="left", padx=4)
-            ttk.Entry(self.daily_frame, textvariable=var, width=10).pack(side="left")
+            ttk.Entry(self.daily_frame, textvariable=var, width=8).pack(side="left")
             var.trace_add("write", self.reset)
+        self.average_days = tk.BooleanVar(w, False)
+        self.average_days.trace_add("write", self.reset)
+        ttk.Checkbutton(self.daily_frame, variable=self.average_days,
+                        text=t("Günlük ortalama", "Daily means")).pack(side="left", padx=4)
         self.axis_row.pack_forget()
         self.axis.trace_add("write", self.reset)
         self.controls[3][1].trace_add("write", self.axis_changed)
@@ -154,6 +158,7 @@ class Inspector:
     def axis_changed(self, *_):
         self.axis.set("")
         self.daily_frame.pack_forget()
+        self.average_days.set(False)
         for var in self.daily_limits:
             var.set("")
         self.axis_row.pack_forget()
@@ -330,6 +335,7 @@ class Inspector:
         return review(self.data, value, unit, target.strip(), group, key, self.question.get(),
                       origin={k:v.get().strip() for k,v in self.origin.items()},
                       scope=scope, protocol=self.protocol, axis=self.axis.get(),
+                      average_days=key == "trend" and self.average_days.get(),
                       daily_bounds=limits if key == "trend" and any(limits) else None)
 
     def suggest(self):
@@ -429,10 +435,14 @@ class Inspector:
             lines.append(t("Uygun kayıt yok. Birimi ve koşulları kontrol et, eksik ölçümleri tamamla.", "No eligible rows. Check units and scope and collect the missing readings."))
         if "axis_values" in plan:
             lines.append(t("Eşleştirilen sütun · ", "Paired column · ") + plan["settings"]["axis"])
+        if plan["settings"].get("average_days"):
+            n_days = len(set(plan["axis_values"].values()))
+            lines.insert(0, t(f"{count} ölçüm, {n_days} gün. Aynı seriye ait olduklarını ve günleri eşit ağırlıkla karşılaştırmayı onaylıyor musun?",
+                              f"{count} readings over {n_days} days. Confirm one comparable series and equal weight per day?"))
         if "daily_bounds" in plan["settings"]:
             low, high = plan["settings"]["daily_bounds"]
-            lines.insert(0, t(f"Senaryo · İlk ve son geçerli tarih arasında her gün bir ölçüm, hesap biriminde {low} ile {high} arasında. Bu koşulları onaylıyor musun?",
-                              f"Scenario · One reading per day from the first to last usable date, between {low} and {high} in the calculation unit. Confirm these assumptions?"))
+            lines.insert(0, t(f"Senaryo · İlk ve son geçerli tarih arasında her gün bir değer, hesap biriminde {low} ile {high} arasında. Bu koşulları onaylıyor musun?",
+                              f"Scenario · One value per day from the first to last usable date, between {low} and {high} in the calculation unit. Confirm these assumptions?"))
         if any(scope.values()):
             lines.append(t("Kullanılacak satırlar · ", "Included rows · ") +
                          ", ".join(f"#{i}" for i,_,_ in plan["accepted"]))

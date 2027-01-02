@@ -179,7 +179,17 @@ The fitted line rises by about 2.36 units per day. From January 6 to 7 the readi
 
 To compare measurements, try `association` with **Suggest calculation** and choose `load` under **Second numeric column**. Repeat the review and approval. Higher readings generally occur together here (Spearman rank correlation ≈ 0.885). This does not explain why.
 
-Both methods require at least four usable pairs. Trends require distinct dates and divide changes by elapsed days, even across gaps. Screening starts at eight intervals. A constant column prevents rank correlation. Use a consistent scale for the second column.
+Both methods require at least four usable pairs. By default, trends require distinct dates and divide changes by elapsed days, even across gaps. Screening starts at eight intervals. A constant column prevents rank correlation. Use a consistent scale for the second column.
+
+### Can more readings on some days reverse the trend?
+
+In **Explain my data**, load [eight readings over four days](examples/repeated-days.csv) with **Open CSV / JSON**. Type `trend` and select **Suggest calculation**. Choose `date` as the **Date column (YYYY-MM-DD)** and enter `ms` for **Target unit**. Select **Daily means**, then **Review selection** and **Approve and calculate**. Use this option only for comparable readings in a single series.
+
+The daily means are 2, 10, 1 and 6 ms. Counting each day once gives a fitted increase of **0.30 ms per day**. Counting all eight readings equally gives a decrease of **1.25 ms per day**. The middle two days each have three readings, so their steep drop gets more weight. Check why those days were sampled more often before interpreting the trend.
+
+![The direction changes when frequently measured days get more weight](docs/en/repeats.png)
+
+Choosing one recorded reading per day yields extreme slopes of −0.10 and +0.70 ms per day. **Show evidence** lists the original rows and the choices attaining both extremes. **Plot** keeps every reading and fits the line to the daily means. At least four distinct observed dates are required. If you also enter daily limits, the missing-day calculation keeps the observed day means fixed. Neither calculation measures statistical confidence or corrects selection bias.
 
 ### Could the missing days reverse the trend?
 

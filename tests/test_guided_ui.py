@@ -83,7 +83,7 @@ class DesktopTests(unittest.TestCase):
             yield from self.widgets(child, kind)
 
     def click(self, text):
-        options = {w.cget("text"): w for w in self.widgets(self.root, (tk.Button, tk.Radiobutton, ttk.Button))}
+        options = {w.cget("text"): w for w in self.widgets(self.root, (tk.Button, tk.Radiobutton, ttk.Button, ttk.Checkbutton))}
         self.assertIn(text, options)
         options[text].invoke()
         self.root.update()
@@ -805,6 +805,35 @@ class DesktopTests(unittest.TestCase):
                 self.assertIn("yeniden hesaplandı",p.follow_dialog.out.get("1.0","end"))
                 self.assertIs(original,p.report)
 
+    def test_repeated_days(self):
+        self.click("Verimi açıkla")
+        p = self.guide.inspector
+        p.load(Path("examples/repeated-days.csv"))
+        p.controls[2][1].set("ms")
+        p.question.set("eğilim")
+        self.click("Hesap öner")
+        p.axis.set("date")
+        p.preview()
+        self.assertTrue(p.run.instate(["disabled"]))
+        self.click("Günlük ortalama")
+        p.preview()
+        self.assertIn("8 ölçüm, 4 gün", p.out.get("1.0","end"))
+        p.run.invoke()
+        self.assertIn("Yön tersine", p.out.get("1.0","end"))
+        from tabular.ui import explain
+        self.assertIn("direction reverses",explain(p.report,"en"))
+        p.details.invoke()
+        self.assertIn("#2, #3, #4 → 10 ms · #4 / #2",p.out.get("1.0","end"))
+        self.root.update()
+        self.click("Grafik")
+        self.assertEqual(len(p.chart.points),8)
+        for (x,y), records in p.chart.points.items():
+            p.chart.canvas.event_generate("<Button-1>",x=x,y=y)
+            self.assertIn(f"#{records[0][0]} ",p.chart.note.get())
+        p.average_days.set(False)
+        self.assertIsNone(p.report)
+        self.assertFalse(p.chart.win.winfo_exists())
+
     def test_daily_scenario(self):
         self.click("Verimi açıkla")
         p = self.guide.inspector
@@ -824,7 +853,7 @@ class DesktopTests(unittest.TestCase):
         self.assertTrue(p.run.instate(["disabled"]))
         p.daily_limits[1].set("12")
         p.preview()
-        self.assertIn("her gün bir ölçüm",p.out.get("1.0","end"))
+        self.assertIn("her gün bir değer",p.out.get("1.0","end"))
         p.run.invoke()
         self.assertIn("Hem düşüş",p.out.get("1.0","end"))
         p.details.invoke()

@@ -17,7 +17,11 @@ def summary(table, report, language):
     result = report["result"]
     n = result["count"]
     lines = [t("Ayıklanmış özet", "Redacted summary") + " · " + CATALOG[method].labels[en]]
-    if n < 10 or any(size < 10 for _, size, _ in result.get("groups", [])):
+    days = len(result["repeated"]["days"]) if "repeated" in result else n
+    if days < 10 and "repeated" in result:
+        lines.append(t("10 farklı günden az veri var. Bulgu gizlendi.",
+                       "Fewer than 10 observed days. Finding withheld."))
+    elif n < 10 or any(size < 10 for _, size, _ in result.get("groups", [])):
         lines.append(t("Toplamda veya bir grupta 10 satırdan az veri var. Bulgu gizlendi.",
                        "Fewer than 10 eligible rows overall or in a group. Finding withheld."))
     else:
@@ -28,7 +32,13 @@ def summary(table, report, language):
                            "Some rows were excluded. This can change the result."))
         if method in ("association", "trend"):
             if method == "trend":
-                if result["span_days"] + 1 > n:
+                if "repeated" in result:
+                    lines.append(t("Her gözlenen günün ortalamasına eşit ağırlık verildi.",
+                                   "Each observed day mean has equal weight."))
+                    if Fraction(result["slope"])*Fraction(result["repeated"]["row_slope"]) < 0:
+                        lines.append(t("Ölçümler eşit ağırlık alınca yön tersine dönüyor.",
+                                       "Equal weighting of readings reverses the direction."))
+                if result["span_days"] + 1 > days:
                     lines.append(t("Bazı günlerde ölçüm yok. Yön yalnızca gözlenen günlere ait.",
                                    "Some days lack readings. Direction covers observed days only."))
                 sign = Fraction(result["slope"])
