@@ -73,9 +73,9 @@ def freeze(table, report, *, direction, threshold, minimum, bias, alternative, t
         version = "followup-v5"
     if study is not None:
         rule["study"] = assignment.validate(table,s,groups,rule,study)
-        version = "followup-v7" if cluster else "followup-v6"
+        version = "followup-v8" if stratum else ("followup-v7" if cluster else "followup-v6")
     frozen = encode(dict(version=version, discovery=table.digest, settings=s, groups=groups, rule=rule))
-    if version=="followup-v7" and len(frozen.encode("utf8"))>200_000:
+    if version in ("followup-v7","followup-v8") and len(frozen.encode("utf8"))>200_000:
         raise ValueError("roster_size")
     return frozen
 

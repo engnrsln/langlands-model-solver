@@ -2,17 +2,23 @@
 from fractions import Fraction
 from itertools import combinations
 from math import comb, lcm
+from . import blocked
 
 CHECKS = ("randomized", "prior", "independent_units", "consistent", "prespecified")
 LIMIT = 20
 MEMBER_LIMIT = 500
 
 
-def roster(table, settings, cluster=""):
+def required_checks(rule):
+    return CHECKS + (("membership_fixed",) if rule.get("cluster") else ()) + (
+        ("blocked",) if rule.get("stratum") else ())
+
+
+def roster(table, settings, cluster="", stratum=""):
     """Read only the prespecified ID, optional source and group columns. Never import outcomes here."""
     key = settings["origin"]["identifier"]
     group = settings["group"]
-    columns = [key,cluster,group] if cluster else [key,group]
+    columns = [c for c in (key,cluster,stratum,group) if c]
     if (set(table.names)!=set(columns) or len(columns)!=len(set(columns))
             or len(table.rows)>(MEMBER_LIMIT if cluster else LIMIT)):
         raise ValueError("roster")
@@ -20,13 +26,13 @@ def roster(table, settings, cluster=""):
 
 
 def validate(table,settings,groups,rule,study):
-    if (not groups or "scope" in settings or rule["stratum"] or
+    if (not groups or "scope" in settings or
             any(k in rule for k in ("frame","baseline","design"))):
         raise ValueError("trial_scope")
     if not isinstance(study,dict) or set(study)!={"checks","roster","challenge"}:
         raise ValueError("trial")
     cluster = rule.get("cluster")
-    required = CHECKS + (("membership_fixed",) if cluster else ())
+    required = required_checks(rule)
     checks = study["checks"]
     if (not isinstance(checks,dict) or set(checks)!=set(required)
             or any(v is not None and type(v) is not bool for v in checks.values())):
@@ -42,8 +48,11 @@ def validate(table,settings,groups,rule,study):
         counts = dict.fromkeys(groups,0)
         prior = set(table.column(cluster)) if cluster else set()
         assignments = {}
+        blocks = {}
+        block_counts = {}
+        width = 2 + bool(cluster) + bool(rule["stratum"])
         for pair in entries:
-            if (type(pair) is not list or len(pair)!=(3 if cluster else 2) or any(
+            if (type(pair) is not list or len(pair)!=width or any(
                     not isinstance(v,str) or not v or v!=v.strip() or not v.isprintable() or len(v)>120 for v in pair)):
                 raise ValueError("roster")
             uid,g = pair[0],pair[-1]
@@ -53,11 +62,20 @@ def validate(table,settings,groups,rule,study):
             unit = pair[1] if cluster else uid
             if unit in prior or assignments.get(unit,g)!=g:
                 raise ValueError("roster")
+            if rule["stratum"]:
+                name = pair[-2]
+                if blocks.setdefault(unit,name)!=name:
+                    raise ValueError("blocks")
+                if unit not in assignments:
+                    block_counts.setdefault(name,dict.fromkeys(groups,0))[g] += 1
             if unit not in assignments:
                 counts[g] += 1
                 assignments[unit] = g
         if len(assignments)>LIMIT:
             raise ValueError("roster")
+        if rule["stratum"] and (len(block_counts)<2 or any(
+                min(cell.values())<rule["minimum"] for cell in block_counts.values())):
+            raise ValueError("blocks")
         if min(counts.values())<rule["minimum"]:
             raise ValueError("roster")
     return study
@@ -88,7 +106,7 @@ def assess(plan,fresh,lock,result):
     rule = lock["rule"]
     study = rule["study"]
     cluster = rule.get("cluster")
-    required = CHECKS + (("membership_fixed",) if cluster else ())
+    required = required_checks(rule)
     reasons = [key for key in required if study["checks"][key] is not True]
     diagnostic = dict(reasons=reasons, declarations_verified=False, causal=False)
     entries = study["roster"]
@@ -99,13 +117,21 @@ def assess(plan,fresh,lock,result):
         expected = {row[0]:row[-1] for row in entries}
         if cluster:
             diagnostic["assignment_unit"] = cluster
-            planned = {uid:unit for uid,unit,_ in entries}
+            planned = {row[0]:row[1] for row in entries}
             observed = dict(zip(fresh.column(s["origin"]["identifier"]),fresh.column(cluster)))
             moved = sorted(uid for uid in observed.keys() & planned.keys() if observed[uid]!=planned[uid])
             if moved:
                 reasons.append("moved")
                 diagnostic["moved"] = moved
-        actual = dict(zip(fresh.column(s["origin"]["identifier"]),fresh.column(s["group"])))
+        record_ids = fresh.column(s["origin"]["identifier"])
+        if rule["stratum"]:
+            initial = {row[0]:row[-2] for row in entries}
+            current = dict(zip(record_ids,fresh.column(rule["stratum"])))
+            changed = sorted(uid for uid in initial.keys() & current.keys() if initial[uid]!=current[uid])
+            if changed:
+                reasons.append("reblocked")
+                diagnostic["reblocked"] = changed
+        actual = dict(zip(record_ids,fresh.column(s["group"])))
         for key,ids in [("missing",expected.keys()-actual.keys()),
                         ("unexpected",actual.keys()-expected.keys()),
                         ("switched",{i for i in expected.keys() & actual.keys() if expected[i]!=actual[i]})]:
@@ -120,7 +146,12 @@ def assess(plan,fresh,lock,result):
             # Permute intact sources. Repeating a reading cannot increase allocation count.
             rows = [(c["label"],c["group"],Fraction(c["mean"])) for c in result["clusters"]]
             diagnostic.update(unit_count=len(rows),record_count=len(plan["accepted"]))
-        diagnostic["test"] = exact(rows,lock["groups"],rule["tests"])
-        if cluster:
+        if rule["stratum"]:
+            labels = ({row[1]:row[-2] for row in entries} if cluster else
+                      {i:initial[uid] for i,uid in enumerate(record_ids,1)})
+            diagnostic["test"] = blocked.exact(rows,labels,lock["groups"],rule["tests"])
+        else:
+            diagnostic["test"] = exact(rows,lock["groups"],rule["tests"])
+        if cluster and not rule["stratum"]:
             diagnostic["test"]["statistic"] = "absolute_difference_of_equal_weight_cluster_means"
     return diagnostic

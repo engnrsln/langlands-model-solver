@@ -1,0 +1,12 @@
+id,region,group,value,unit
+10,W,B,12,ms
+9,W,B,12,ms
+8,W,A,10,ms
+7,W,A,10,ms
+6,W,A,10,ms
+5,W,A,10,ms
+4,E,B,2,ms
+3,E,B,2,ms
+2,E,B,2,ms
+1,E,A,0,ms
+0,E,A,0,ms

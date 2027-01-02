@@ -574,6 +574,44 @@ class DesktopTests(unittest.TestCase):
         self.assertIn("yaklaşık 7,33333 ms",d.out.get("1.0","end"))
         self.assertEqual(d.result["study"]["test"]["p"],"1/3")
 
+    def test_blocked_review(self):
+        self.click("Verimi açıkla")
+        p = self.guide.inspector
+        p.load(Path("examples/blocks-first.csv"))
+        p.controls[2][1].set("ms")
+        p.method.current(p.method_keys.index("compare"))
+        self.click("Seçimi incele")
+        self.click("Onayla ve hesapla")
+        self.click("Yeni veride sına")
+        d = p.follow_dialog
+        for key,value in dict(stratum="region",direction=">",threshold=0,minimum=2,tests=1,
+                              bias="Kayıp",alternative="Donanım").items():
+            d.fields[key].set(value)
+        self.click("Araştırma tasarımını incele")
+        trial = d.study_dialog
+        self.assertEqual(trial.answers["blocked"].current(),0)
+        for b in trial.answers.values():
+            b.current(1)
+        trial.challenge.insert(0,"Yön değişimi")
+        with patch("tabular.assignment_ui.filedialog.askopenfilename",return_value="examples/blocks-assigned.csv"):
+            self.click("Atama listesi aç")
+        self.click("Plana ekle")
+        d.fields["stratum"].set("")
+        with patch.object(d,"error") as error:
+            self.click("Planı kaydet")
+            self.assertEqual(str(error.call_args.args[0]),"study_column")
+        d.fields["stratum"].set("region")
+        with patch.object(d,"save",return_value=True):
+            self.click("Planı kaydet")
+        with patch("tabular.followup_ui.filedialog.askopenfilename",return_value="examples/blocks-next.csv"):
+            self.click("Yeni dosyayı aç")
+        self.click("Onayla ve sına")
+        text = d.out.get("1.0","end")
+        self.assertIn("10 × 15 = 150",text)
+        self.assertIn("1/150",text)
+        self.assertTrue(d.result["reversal"])
+        self.assertEqual(d.result["status"],"missed")
+
     def test_coverage_review(self):
         self.click("Verimi açıkla")
         p = self.guide.inspector

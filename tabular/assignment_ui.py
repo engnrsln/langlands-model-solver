@@ -4,7 +4,7 @@ from tkinter import ttk, filedialog, messagebox
 from . import assignment, read
 
 
-def questions(t,cluster=False):
+def questions(t,cluster=False,blocked=False):
     prompts = dict(
         randomized=t("Grup sayıları sabitken her olası atamanın şansı eşit miydi?",
                      "With fixed group sizes, was every allocation equally likely?"),
@@ -24,6 +24,11 @@ def questions(t,cluster=False):
                                          "Were whole sources assigned without effects between sources?")
         prompts["membership_fixed"] = t("Kaynak üyelikleri ve ölçülecek kayıtlar atamadan önce sabitlendi mi?",
                                        "Were source membership and records to measure fixed before assignment?")
+    if blocked:
+        prompts["randomized"] = t("Her alt grupta sayılar sabitken tüm atamalar eş olasılıklı mıydı?",
+                                  "Within each block, were all allocations with the fixed counts equally likely?")
+        prompts["blocked"] = t("Alt gruplar atamadan önce belirlendi mi ve atamalar alt gruplar arasında bağımsız mıydı?",
+                               "Were blocks fixed before assignment and assignments independent across blocks?")
     return prompts
 
 
@@ -37,7 +42,7 @@ def choices(t):
 
 def summary(study,t):
     rows = [t("Araştırma tasarımı · kullanıcı beyanı","Study design · user declarations")]
-    for key,label in questions(t,"membership_fixed" in study["checks"]).items():
+    for key,label in questions(t,"membership_fixed" in study["checks"],"blocked" in study["checks"]).items():
         rows.append(label+"  "+choices(t)[(None,True,False).index(study["checks"][key])])
     rows.append(t("Açıklamayı zayıflatacak gözlem · ","Observation against the explanation · ")+study["challenge"])
     if study["roster"]:
@@ -48,7 +53,7 @@ def summary(study,t):
     return "\n".join(rows)
 
 
-def findings(d,t):
+def findings(d,t,unit=""):
     if d["reasons"]:
         hints = {
             "randomized":t("Atama yöntemini kontrol et. Rastgele örnek seçmek grupları rastgele oluşturmaz.",
@@ -56,6 +61,9 @@ def findings(d,t):
             "prior":t("Atama ve ölçüm tarihlerini karşılaştır.","Compare assignment and measurement dates."),
             "independent_units":t("Tekrarları ve birimlerin birbirini etkileyip etkilemediğini incele.",
                                   "Check for repeated units and effects between units."),
+            "blocked":t("Alt grup sınırlarını ve bağımsız atama kayıtlarını incele.",
+                        "Review block definitions and evidence of independent allocations."),
+            "reblocked":t("Alt grubu değişen kimlikleri kontrol et.","Review IDs that changed blocks."),
             "membership_fixed":t("Atamadan önceki üye listesini kontrol et.",
                                  "Check the membership list from before assignment."),
             "moved":t("Kaynağı değişmiş kayıtları incele.","Check records moved between sources."),
@@ -72,7 +80,7 @@ def findings(d,t):
         lines = [t("Atama hesabı yapılmadı. ","Assignment check withheld. ")+hints[key]]
         if key in d:
             lines[0] += " " + ", ".join(d[key][:10])
-        for issue in ("missing","unexpected","switched","moved"):
+        for issue in ("missing","unexpected","switched","moved","reblocked"):
             if issue in d and issue!=key:
                 lines.append(hints[issue]+" "+", ".join(d[issue][:10]))
         return lines
@@ -83,10 +91,23 @@ def findings(d,t):
         units,records = d["unit_count"], d["record_count"]
         lines.append(t(f"{records} kayıt {units} kaynağa ait. Her kaynak tek parça olarak yeniden atanıyor.",
                        f"{records} records belong to {units} sources. Each source is reassigned as a whole."))
+    if "blocks" in stat:
+        lines.append(t("Her alt gruptaki farkı birim sayısına göre ağırlıklandırınca sonuç",
+                       "Weighting each within-block difference by its share of units gives") +
+                     f" {stat['difference']} {unit}. " +
+                     t("Eşik önceki genel farka uygulanır.",
+                       "The threshold applies to the earlier pooled difference."))
+        counts = " × ".join(str(b["assignments"]) for b in stat["blocks"])
+        weights = ", ".join(f"{b['label']} {b['weight']}" for b in stat["blocks"])
+        lines.append(t("Alt grup ağırlıkları · ","Block weights · ")+weights+"\n"+
+                     t("Olası atamalar · ","Possible allocations · ")+counts+f" = {n}")
+        extreme = t(f"{n} olası atamanın {k} tanesinde ağırlıklı farkın büyüklüğü en az gözlenen kadardı.",
+                    f"In {k} of {n} possible allocations, the absolute weighted difference was at least as large as observed.")
+    else:
+        extreme = t(f"{n} eş olasılıklı atamanın {k} tanesinde ortalamalar arasındaki farkın büyüklüğü en az gözlenen kadardı.",
+                    f"In {k} of {n} equally likely allocations, the absolute difference of means was at least as large as observed.")
     return lines + [t("Atamanın hiçbir birimde sonucu değiştirmediğini varsayalım.",
-              "Suppose assignment changed no unit’s outcome."),
-            t(f"{n} eş olasılıklı atamanın {k} tanesinde ortalamalar arasındaki farkın büyüklüğü en az gözlenen kadardı.",
-              f"In {k} of {n} equally likely allocations, the absolute difference of means was at least as large as observed."),
+                      "Suppose assignment changed no unit’s outcome."), extreme,
             t("İki yönlü p değeri","Two-sided p-value")+f" · {stat['p']}    "+
             t("Bonferroni düzeltmesiyle","Bonferroni adjusted")+f" · {stat['bonferroni']}",
             t("Bu oran nedenin doğru olma olasılığını veya seçtiğin eşiğin aşılmasını ölçmez. Atama yöntemi bağımsız olarak doğrulanmadı.",
@@ -103,7 +124,8 @@ class StudyDialog:
         w.grab_set()
         w.protocol("WM_DELETE_WINDOW",self.close)
         self.cluster = parent.fields["cluster"].get() if "cluster" in parent.fields else ""
-        old = parent.study if self.cluster==parent.study_column else None
+        self.stratum = parent.fields["stratum"].get()
+        old = parent.study if (self.cluster,self.stratum)==(parent.study_column,parent.study_block) else None
         self.entries = old["roster"] if old else None
         self.answers = {}
         pane = ttk.Frame(w,padding=16)
@@ -113,7 +135,7 @@ class StudyDialog:
             "Plan, listedeki kimlikleri ve grupları içerecek.",
             "Review original assignments to two groups. Leave uncertain answers unknown. "
             "The plan will include the IDs and groups in your list.")).grid(row=0,columnspan=2,sticky="w",pady=6)
-        items = questions(t,self.cluster)
+        items = questions(t,self.cluster,self.stratum)
         for i,(key,label) in enumerate(items.items(),1):
             ttk.Label(pane,text=label,wraplength=512).grid(row=i,column=0,sticky="w",pady=7)
             box = self.answers[key] = ttk.Combobox(pane,state="readonly",values=choices(t),width=14)
@@ -143,7 +165,10 @@ class StudyDialog:
         if self.cluster:
             text = self.t("En çok 20 kaynak ve 500 kayıt. Üç sütun · ",
                           "Up to 20 sources and 500 records. Three columns · ")
-        text += s["origin"]["identifier"]+", "+(self.cluster+", " if self.cluster else "")+s["group"]
+        if self.stratum:
+            text = self.t("Atama öncesi alt gruplar dahil gerekli sütunlar · ",
+                          "Required columns including original blocks · ")
+        text += ", ".join(name for name in (s["origin"]["identifier"],self.cluster,self.stratum,s["group"]) if name)
         if self.entries:
             text += "\n"+allocation_text(self.entries)[:240]
         self.note.config(text=text)
@@ -155,7 +180,7 @@ class StudyDialog:
             return
         self.entries = None
         try:
-            self.entries = assignment.roster(read(read_file(name,100000)),self.parent.report["settings"],self.cluster)
+            self.entries = assignment.roster(read(read_file(name,100000)),self.parent.report["settings"],self.cluster,self.stratum)
         except ERRORS:
             messagebox.showerror(self.win.title(),self.t("Sütunları ve kayıt sayısını kontrol et.",
                                                         "Check columns and row count."),parent=self.win)
@@ -168,12 +193,14 @@ class StudyDialog:
                                                        "Describe the observation in 1–300 characters."),parent=self.win)
             return
         checks = {key:(None,True,False)[box.current()] for key,box in self.answers.items()}
+        self.parent.study_block = self.stratum
         self.parent.study_column = self.cluster
         self.parent.study = dict(roster=self.entries,checks=checks,challenge=text)
         self.parent.show(summary(self.parent.study,self.t))
         self.close()
 
     def remove(self):
+        self.parent.study_block = ""
         self.parent.study_column = ""
         self.parent.study = None
         self.parent.show(self.parent.description())

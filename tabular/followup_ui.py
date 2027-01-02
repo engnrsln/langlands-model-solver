@@ -90,6 +90,7 @@ class Followup:
         ttk.Button(form,text=t("Kayıtlı planı aç","Open saved plan"),command=self.load_plan).grid(row=12,column=1)
         self.study = None
         self.study_column = ""
+        self.study_block = ""
         if s["method"]=="compare" and "scope" not in s:
             ttk.Button(form,text=t("Araştırma tasarımını incele","Review study design"),
                        command=self.review_study).grid(row=13,columnspan=2,sticky="w")
@@ -167,12 +168,14 @@ class Followup:
     def error(self, exc):
         t = self.t
         msg = {
-            "study_column": t("Atama birimi değişti. Tasarımı ve listeyi yeniden incele veya plandan çıkar.",
-                              "The assignment unit changed. Review the design and list again or remove the design."),
+            "blocks": t("Atama listesinde en az iki alt grup gerekli. Her alt grupta iki kol da asgari sayıyı karşılamalı. Bir kaynak birden çok alt grupta olamaz.",
+                        "Use at least two blocks. Both arms in each block must meet the minimum. A source cannot span blocks."),
+            "study_column": t("Atama birimi veya alt grup değişti. Tasarımı ve listeyi yeniden incele veya plandan çıkar.",
+                              "The assignment unit or block changed. Review the design and list again or remove the design."),
             "roster_size": t("Plan 200.000 baytı aşıyor. Daha kısa kimlikler kullan.",
                              "The plan exceeds 200,000 bytes. Use shorter IDs."),
-            "trial_scope": t("Atama hesabı için süzgeçsiz iki grup kullan. Alt grup, eşleştirme, güven aralığı ve katılım seçeneklerini kapat veya tasarımı plandan çıkar.",
-                             "Assignment checks need two unfiltered groups. Turn off subgroups, pairing, intervals and nonresponse, or remove the study design."),
+            "trial_scope": t("Atama hesabı için süzgeçsiz iki grup kullan. Eşleştirme, güven aralığı ve katılım seçeneklerini kapat veya tasarımı plandan çıkar.",
+                             "Assignment checks need two unfiltered groups. Turn off pairing, intervals and nonresponse, or remove the study design."),
             "roster": t("İlk listede her grup için yeterli sayıda benzersiz yeni kimlik ve en fazla 20 atama birimi gerekli.",
                         "Use unique new IDs with enough records per group and at most 20 assigned units."),
             "frame": t("Hedef kitleye üyeliği ve tekil sayımı kontrol et.",
@@ -219,7 +222,7 @@ class Followup:
     def save_plan(self):
         try:
             fields = {k:v.get().strip() for k,v in self.fields.items()}
-            if self.study and fields.get("cluster","")!=self.study_column:
+            if self.study and (fields.get("cluster",""),fields.get("stratum","")) != (self.study_column,self.study_block):
                 raise ValueError("study_column")
             for k in ("minimum","tests"):
                 fields[k] = int(fields[k])
@@ -390,7 +393,7 @@ class Followup:
                 lines.append(f"{cell['label']} · {b} ({m}) − {a} ({n}) = {cell['difference']} " +
                              self.report["settings"]["target"])
         if "study" in r:
-            lines.extend(assignment_ui.findings(r["study"],t))
+            lines.extend(assignment_ui.findings(r["study"],t,unit))
         if "coverage" in r:
             lines.extend(coverage_lines(r["coverage"],unit,self.language,t))
         else:

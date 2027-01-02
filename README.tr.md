@@ -85,7 +85,7 @@ B grubunun ortalaması A’dan 200 ms yüksek. Fark eşiğe eşit olduğu için 
 
 ![Gözlenen eşik ve koşullu atama hesabı](docs/tr/assignment.png)
 
-Hesap en fazla 20 birimin tüm olası atamalarını tarar. Yalnızca büyüklükleri önceden sabit iki grup için geçerlidir. Süzgeç, tekrarlı ölçüm, alt grup veya diğer örnekleme seçenekleriyle birleştirilemez. Uygulama atamanın nasıl yapıldığını veya planın ne zaman yazıldığını doğrulayamaz.
+Hesap en fazla 20 birimin tüm olası atamalarını tarar. Yalnızca büyüklükleri önceden sabit iki grup için geçerlidir. Bu basit tasarımda süzgeç, tekrarlı ölçüm, alt grup veya diğer örnekleme seçenekleri kullanılmaz. Uygulama atamanın nasıl yapıldığını veya planın ne zaman yazıldığını doğrulayamaz.
 
 ### Merkezlerin tamamı birlikte atanırsa ne olur?
 
@@ -101,6 +101,19 @@ Okul, ekip veya merkez bütünüyle bir gruba atanmışsa karşılaştırmada he
 ![Dört merkezin altı olası ataması](docs/tr/sites.png)
 
 Atamanın hiçbir birimi etkilemediği varsayımıyla altı olası dağılımın ikisinde mutlak fark en az gözlenen kadar büyük. Bu hesap, merkezlerin bütünüyle ve tamamen rastgele atandığı sabit büyüklükte iki grup içindir. Atama yöntemini veya nedenselliği doğrulamaz. Üyelikler değişirse veya bir koşul belirsizse test yapılmaz. Üst sınırlar 20 kaynak, 500 kayıt, atama listesi için 100.000 bayt ve plan için 200.000 bayttır.
+
+### B iki bölgede de daha yavaşken genelde neden daha hızlı görünüyor?
+
+Bu yapay örnekte A grubundaki 6 ölçümün 4’ü, B grubundaki 5 ölçümün 2’si daha yavaş olan W bölgesinden geliyor. Kayıtlar birleşince B yaklaşık **0,67 ms daha hızlı** görünüyor. Oysa her bölgede B’nin süresi **2 ms daha uzun**.
+
+1. **Verimi açıkla** ekranında **CSV / JSON aç** ile [ilk tabloyu](examples/blocks-first.csv) yükle. **İki grubun ortalamasını karşılaştır** seçeneğini seç. **Hedef birim** alanına `ms` yaz. **Seçimi incele** ve **Onayla ve hesapla** düğmelerine bas.
+2. **Yeni veride sına** ekranında **Alt grup sütunu (isteğe bağlı)** alanına `region` yaz. Tekrarlı kaynak alanını boş bırak. Eşiği `> 0`, her bölgede grup başına en az kayıt sayısını 2 ve planlanan sınama sayısını 1 yap. Eksik merkezleri ve donanım farklarını olası sorunlar olarak kaydet.
+3. **Araştırma tasarımını incele** ekranında bu örnek için tüm koşulların sağlandığını varsay. Bölgeler önceden belirlenmiş, her bölgede grup sayıları sabit tutularak eş olasılıklı atama yapılmış ve bölgelerdeki atamalar birbirinden bağımsız. Gerçek veride emin olmadığın koşulları belirsiz bırak. Bu durumda atama testi yapılmaz. Açıklamanı zayıflatabilecek gözlem olarak bölgelerde farkın yön değiştirmesini yaz.
+4. **Atama listesi aç** ile [kimlik, bölge ve grup listesini](examples/blocks-assigned.csv) yükle. **Plana ekle** ve **Planı kaydet** düğmelerine bas. **Yeni dosyayı aç** ile [ölçümleri](examples/blocks-next.csv) yükle ve **Onayla ve sına** düğmesine bas.
+
+![Genel fark ve bölgeler içindeki farklar](docs/tr/blocks.png)
+
+Genel fark eşiği aşmıyor. Ayrı yapılan atama testinde bölgelerin ağırlıkları birim sayılarından geliyor (5/11 ve 6/11). Atamanın hiçbir sonucu değiştirmediğini varsayarsak 10 × 15 olası atamanın yalnızca birinde ağırlıklı farkın büyüklüğü en az 2 ms. İki yönlü p değeri 1/150, belirtilen koşullara bağlı. Nedenselliği kanıtlamaz. En fazla 20 birim atanabilir. Birlikte atanan her kaynak tek birim sayılır.
 
 ### Her cihaz bir kez mi sayılıyor?
 
