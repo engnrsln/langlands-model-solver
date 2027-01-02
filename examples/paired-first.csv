@@ -1,0 +1,5 @@
+id,device,phase,value,unit
+01,A,T0,2,ms
+02,A,T1,4,ms
+03,B,T0,4,ms
+04,B,T1,5,ms

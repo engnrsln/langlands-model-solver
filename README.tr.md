@@ -81,7 +81,21 @@ Bir cihaz üç ölçüm, diğeri tek ölçüm yolluyor. Ortalama bir cihazı anl
 
 ![Her cihazın kaynak satırları ve iki farklı ortalama](docs/tr/devices.png)
 
-Bu seçenek ortalama ve iki grup ortalamasının farkı için kullanılabilir. Benzersiz satır kimliğine ek olarak konum veya katılımcı gibi sabit bir kaynak kimliği seç. İki örneklemde ortak kaynak olmamalı. Yeni örneklemde her kaynak tek bir gruba ve varsa tek bir alt gruba ait olmalı. Eşik ve örneklem sayıları kaynak ortalamalarına uygulanır. Bildirilen ölçüm sınırları her ölçüm için geçerlidir. Güven aralığı için kaynakların bağımsız ve rastgele seçilmesi, ölçüm düzeninin önceden sabitlenmesi gerekir. Yöntem, kaynakların birlikte etkilendiği olayları veya eşleştirilmiş önce ve sonra ölçümlerini modellemez.
+Bu seçenek ortalama ve iki grup ortalamasının farkı için kullanılabilir. Benzersiz satır kimliğine ek olarak konum veya katılımcı gibi sabit bir kaynak kimliği seç. İki örneklemde ortak kaynak olmamalı. Yeni örneklemde her kaynak tek bir gruba ve varsa tek bir alt gruba ait olmalı. Eşik ve örneklem sayıları kaynak ortalamalarına uygulanır. Bildirilen ölçüm sınırları her ölçüm için geçerlidir. Güven aralığı için kaynakların bağımsız ve rastgele seçilmesi, ölçüm düzeninin önceden sabitlenmesi gerekir. Yöntem, kaynakların birlikte etkilendiği olayları modellemez.
+
+### Aynı cihazlarda ne değişti?
+
+Her cihazın her aşamadaki ölçümünü ayrı satıra yaz. İlk tablo hesap ayarlarını belirler. Yeni dosyada farklı cihazlar yer almalı ve her cihaz için iki aşama da bulunmalı.
+
+1. **Verimi açıkla** içinde [ilk örneklemi](examples/paired-first.csv) aç. **İki grubun ortalamasını karşılaştır** yöntemini seç. **Grup sütunu** için `phase`, **Hedef birim** için `ms` seç. **Seçimi incele**, **Onayla ve hesapla** ve **Yeni veride sına** adımlarını izle.
+2. **Tekrarlı ölçüm kaynağı (isteğe bağlı)** alanında `device`, ardından **Eşleştirme için ilk aşama** alanında `T0` seç. Çıkarma yönünü kontrol et (`T1 − T0`). Beklentiyi `> 2` ms, en az çift sayısını iki, sınama sayısını bir olarak belirle. Olası bir yanlılığı ve alternatif açıklamayı yaz. Güven aralığı seçeneğini kapalı bırakıp **Planı kaydet** düğmesine bas.
+3. **Yeni dosyayı aç** ile [karışık sıradaki ölçümleri](examples/paired-next.csv) seç ve **Onayla ve sına** düğmesine bas. X cihazındaki değişim 2 ms, Y cihazındaki değişim 4 ms. **Ortalama değişim 3 ms**. Bu karşılaştırma değişimin nedenini belirlemez.
+
+![Her cihazın iki kaynak satırı ve ölçümler arasındaki fark](docs/tr/paired.png)
+
+Eksik, tekrarlı veya geçersiz ölçüm varsa sonuç belirsiz kalır. Uygulama bu kayıtları kendiliğinden silmez veya ortalamaz. Ayrı bir alıştırmada dört bağımsız rastgele çift planlandığını ve ölçüm sınırlarının önceden 0 ile 10 ms olarak bilindiğini varsay. [Eksik örneklemde](examples/paired-gaps.csv) iki eksik ölçümün alacağı değerlere göre ortalama değişim −1,75 ile 3,25 ms arasında olabilir. Bu sınırlar eksik kayıtların etkisini gösterir. Güven aralığı verilmez.
+
+Bütün çiftler tam ve örnekleme koşulları uygunsa güven aralığı her bağımsız kaynak için tek bir fark üzerinden hesaplanır. İki ölçümün farkı için olası aralığın genişliği tek ölçümün iki katıdır. Eşleştirme iki aşamayı destekler, alt grup analizi içermez. Kayıtlı kararda `pairing.estimate` kullanılır. Ayrı satır özeti özgün grup sıralamasını korur.
 
 ### Örneklem bize ne kadar bilgi veriyor?
 

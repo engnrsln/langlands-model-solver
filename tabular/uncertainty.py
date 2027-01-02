@@ -5,15 +5,15 @@ from math import isqrt
 
 
 def design_for(report, minimum, *, random_sample, independent, fixed_sizes,
-               population, sizes, lower="", upper=""):
+               population, sizes, lower="", upper="", paired=False):
     from . import number
     if not (random_sample is True and independent is True and fixed_sizes is True):
         raise ValueError("sampling")
     if not isinstance(population, str) or not population.strip() or not population.isprintable() or len(population)>300:
         raise ValueError("population")
     method = report["settings"]["method"]
-    if (type(sizes) is not list or len(sizes) != (2 if method == "compare" else 1)
-            or any(type(n) is not int or n < minimum for n in sizes) or sum(sizes)>50000):
+    if (type(sizes) is not list or len(sizes) != (2 if method == "compare" and not paired else 1)
+            or any(type(n) is not int or n < minimum for n in sizes) or sum(sizes)>(25000 if paired else 50000)):
         raise ValueError("sizes")
     if method == "median":
         if lower != "" or upper != "":
@@ -80,7 +80,12 @@ def assess(plan, rule, result):
             return
         radius = (b-a)*multiplier(result["sizes"],m)
         metric = "difference" if method == "compare" else "mean"
-        if "cluster" in rule:
+        if "pairing" in result:
+            # D = after - before has support [a-b,b-a]. Only pairs are independent.
+            radius *= 2
+            estimate = Fraction(result["pairing"]["estimate"])
+            info.update(sampling_unit=rule["cluster"],paired=True)
+        elif "cluster" in rule:
             estimate = Fraction(result["equal_units"]["estimate"])
             info["sampling_unit"] = rule["cluster"]
         else:

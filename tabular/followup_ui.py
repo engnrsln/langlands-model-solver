@@ -73,10 +73,17 @@ class Followup:
         if s["method"] == "compare":
             ttk.Label(form,text=t("Alt grup sütunu (isteğe bağlı)","Subgroup column (optional)")).grid(row=8,column=0,sticky="w")
             var = self.fields["stratum"] = tk.StringVar(w)
-            ttk.Combobox(form,textvariable=var,values=["",*names],state="readonly").grid(row=8,column=1,sticky="ew")
+            self.strata_box = ttk.Combobox(form,textvariable=var,values=["",*names],state="readonly")
+            self.strata_box.grid(row=8,column=1,sticky="ew")
+            if names:
+                self.phase_label = ttk.Label(form,text=t("Eşleştirme için ilk aşama","Baseline for paired changes"))
+                phase = self.fields["baseline"] = tk.StringVar(w)
+                choices = [g for g,_,_ in self.report["result"]["groups"]]
+                self.phase = ttk.Combobox(form,textvariable=phase,values=["",*choices],state="readonly")
+                phase.trace_add("write",self.change_phase)
         self.design = DesignFields(form,self.report,t)
-        ttk.Button(form,text=t("Planı kaydet","Save plan"),command=self.save_plan).grid(row=11,column=0,pady=5)
-        ttk.Button(form,text=t("Kayıtlı planı aç","Open saved plan"),command=self.load_plan).grid(row=11,column=1)
+        ttk.Button(form,text=t("Planı kaydet","Save plan"),command=self.save_plan).grid(row=12,column=0,pady=5)
+        ttk.Button(form,text=t("Kayıtlı planı aç","Open saved plan"),command=self.load_plan).grid(row=12,column=1)
         self.buttons = bar = ttk.Frame(w)
         bar.pack(fill="x",padx=14)
         self.out = ScrolledText(w,wrap="word",font=("Arial",12),padx=8,pady=8)
@@ -85,22 +92,52 @@ class Followup:
 
     def change_unit(self,*_):
         cluster = self.fields["cluster"].get()
+        if "baseline" in self.fields:
+            self.fields["baseline"].set("")
+            if cluster:
+                self.phase_label.grid(row=9,column=0,sticky="w")
+                self.phase.grid(row=9,column=1,sticky="ew")
+            else:
+                self.phase_label.grid_remove()
+                self.phase.grid_remove()
+        else:
+            self.change_phase()
+
+    def change_phase(self,*_):
+        cluster = self.fields["cluster"].get()
         t = self.t
+        baseline = self.fields["baseline"].get() if "baseline" in self.fields else ""
+        if baseline or self.design.paired:
+            self.fields["direction"].set("")
+            self.fields["threshold"].set("")
         self.fields["minimum"].set("")
-        self.design.change_unit(cluster)
+        self.design.change_unit(cluster,bool(baseline))
+        if "baseline" in self.fields:
+            self.strata_box.config(state="disabled" if baseline else "readonly")
+        if baseline:
+            self.fields["stratum"].set("")
+            self.minimum_label.config(text=t("En az çift sayısı (≥ 2)","Minimum pairs (≥ 2)"))
+            self.show(self.description(baseline) + "\n" + t(
+                "Her kaynak için iki aşamada da tek ölçüm gerekli.",
+                "Each source needs exactly one reading in each phase."))
+            return
         self.minimum_label.config(text=t("Grup başına en az kaynak (≥ 2)","Minimum sources per group (≥ 2)")
                                   if cluster else t("Grup başına en az kayıt (≥ 2)","Minimum per group (≥ 2)"))
         self.show(self.description() + ("\n" + t(
             "Her kaynağın ortalamasına eşit ağırlık verilir. Sayıları kaynak adedi olarak gir.",
             "Each source mean gets equal weight. Enter counts of distinct sources.") if cluster else ""))
 
-    def description(self):
+    def description(self,baseline=""):
         s = self.report["settings"]
         groups = self.report["result"].get("groups")
         measure = s["value"] + " (" + s["target"] + ")"
         if groups:
-            measure += f" · {s['group']} · {groups[1][0]} − {groups[0][0]}"
-        return (CATALOG[s["method"]].labels[self.language=="en"] + " · " + measure +
+            a,b = (row[0] for row in groups)
+            if baseline==b:
+                a,b = b,a
+            measure += f" · {s['group']} · {b} − {a}"
+        title = self.t("Ortalama değişim","Mean change") if baseline else CATALOG[s["method"]].labels[self.language=="en"]
+        return (title + " · " + measure +
                 "\n" + describe(s.get("scope"),self.language) + "\n" +
                 self.t("Kimlik · ","ID · ") + s["origin"]["identifier"])
 
@@ -120,6 +157,9 @@ class Followup:
                        "Meet the minimum for each sample. Total limit 50,000."),
             "bounds": t("Önceden bilinen alt ve üst sınırları artan sırada yaz.",
                         "Enter known lower and upper limits in ascending order."),
+            "threshold": t("Yönü seç ve geçerli bir eşik yaz.", "Choose a direction and enter a numeric threshold."),
+            "baseline": t("Eşleştirme için kaynak ve ilk aşamayı seç. Alt grubu boş bırak.",
+                          "Choose a source and baseline phase. Leave the subgroup blank."),
             "cluster": t("Her iki dosyada da ayrı bir kaynak sütunu seç.",
                          "Choose a separate source column present in both files."),
             "cluster_label": t("Her kayıt için 1–120 karakterlik kaynak kimliği gerekli.",
@@ -181,9 +221,10 @@ class Followup:
         t = self.t
         rule = json.loads(text)["rule"]
         self.summary = "\n".join([
-            self.description(),
+            self.description(rule.get("baseline","")),
             t("Beklenti · ","Expectation · ") + f"{rule['direction']} {rule['threshold']} " + self.report["settings"]["target"],
-            (t("En az kaynak / grup · ","Minimum sources per group · ") if "cluster" in rule else
+            (t("En az çift sayısı · ","Minimum pairs · ") if "baseline" in rule else
+             t("En az kaynak / grup · ","Minimum sources per group · ") if "cluster" in rule else
              t("En az kayıt / grup · ","Minimum per group · ")) + str(rule["minimum"]),
             t("Planlanan sınamalar · ","Planned checks · ") + str(rule["tests"]),
             t("Olası seçim yanlılığı · ","Possible selection bias · ") + rule["bias"],
@@ -191,7 +232,9 @@ class Followup:
             t("Plan özeti · ","Plan fingerprint · ") + core.fingerprint(text),
             t("Bağımsızlık ve planın ne zaman yazıldığı doğrulanamaz. Eşiğe eşitlik koşulu karşılamaz.",
               "Independence and planning time cannot be verified. Equality does not meet the strict threshold.")])
-        if "cluster" in rule:
+        if "baseline" in rule:
+            self.summary = t("Eşleştirme sütunu · ","Pairing column · ")+rule["cluster"]+"\n"+self.summary
+        elif "cluster" in rule:
             self.summary = t("Her kaynak ortalaması eşit ağırlıkta · ","Equal weight per source mean · ") + rule["cluster"] + "\n" + self.summary
         if "design" in rule:
             self.summary += "\n" + "\n".join(assumptions(rule,t))
@@ -227,6 +270,11 @@ class Followup:
         n = len(plan["accepted"])
         count = len(plan.get("membership",[]))
         prefix = self.t(f"Farklı kaynak sayısı · {count}", f"Distinct sources · {count}") if "membership" in plan else ""
+        if "pairing" in plan:
+            n_pairs = len(plan["pairing"]["complete"])
+            missing = len(plan["pairing"]["unresolved"])
+            prefix = self.t(f"Tam çift · {n_pairs}   İncelenecek kaynak · {missing}",
+                            f"Complete pairs · {n_pairs}   Sources needing review · {missing}")
         self.show(prefix + "\n" + self.summary + "\n\n" + source + self.t(
             f" · {plan['total']} kaydın {n} tanesi uygun. Kimlikler ayrık. Örnekleme koşullarını kontrol et.",
             f" · {n} of {plan['total']} records eligible. IDs are disjoint. Check sampling conditions."))
@@ -245,6 +293,8 @@ class Followup:
             "met": t("Eşik koşulu karşılandı.","Threshold condition met."),
             "missed": t("Eşik koşulu karşılanmadı.","Threshold condition missed."),
             "inconclusive": t("Sonuç belirsiz.","Inconclusive."),
+            "unpaired": t("Her kaynak için her aşamada tek geçerli ölçüm olmalı.",
+                          "Each source requires one valid reading per phase."),
             "groups": t("Gruplar değişti.","Group labels changed."),
             "stratum_missing": t("En az iki alt grup ve her kayıt için geçerli etiket gerekli.",
                                  "At least two categories and a valid label for every row are required."),
@@ -258,6 +308,21 @@ class Followup:
         rule = json.loads(self.text)["rule"]
         unit = self.report["settings"]["target"]
         lines.extend(labels[k] for k in r["reasons"])
+        if "pairing" in r:
+            pairs = r["pairing"]
+            lines.append(t("Tam çift sayısı · ","Complete pairs · ")+str(len(pairs["complete"]))+
+                         f"   {pairs['followup']} − {pairs['baseline']}")
+            for item in pairs["unresolved"]:
+                def refs(key):
+                    return ", ".join("#"+str(i) for i in item[key]) or "—"
+                lines.append(f"{item['source']} · {pairs['baseline']} {refs('before')} · {pairs['followup']} {refs('after')}"
+                             + (t(" · Bilinmeyen aşama "," · Unknown phase ")+refs("unknown") if item["unknown"] else ""))
+            if "missing_bounds" in pairs:
+                bounds = pairs["missing_bounds"]
+                lines.append(t("Eksik ölçümler bildirilen sınırlar içindeyse olası örneklem ortalama değişimi",
+                               "Possible sample mean change if missing readings lie within the declared limits") +
+                             f" · [{bounds['lower']} … {bounds['upper']}] {unit}. " +
+                             t("Bu bir güven aralığı değildir.","This is not a confidence interval."))
         if "clusters" in r:
             n = len(r["clusters"])
             count = sum(len(cell["rows"]) for cell in r["clusters"])
@@ -268,6 +333,9 @@ class Followup:
             metric = core.METRICS[method]
             label = CATALOG[method].labels[self.language=="en"] if method!="compare" else t("Ortalama farkı","Difference of means")
             observed = r["report"]["result"][metric]
+            if "pairing" in r:
+                label = t("Ortalama değişim","Mean change")
+                observed = pairs["estimate"]
             if "equal_units" in r:
                 raw = observed
                 observed = r["equal_units"]["estimate"]
@@ -287,7 +355,10 @@ class Followup:
         lines.extend([t("Bu karşılaştırma kanıt veya nedensellik göstermez. Örnekleme yanlılığı sonucu değiştirebilir.",
                         "This comparison cannot establish proof or causation. Sampling bias can change the result."),
                       r["source"],self.summary])
-        if "report" in r:
+        if "pairing" in r:
+            for row in pairs["complete"]:
+                lines.append(f"{row['source']} · #{row['before']} → #{row['after']} · {row['change']} {unit}")
+        elif "report" in r:
             if "clusters" in r:
                 for cell in r["clusters"]:
                     sources = ", ".join("#"+str(i) for i in cell["rows"])
