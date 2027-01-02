@@ -83,6 +83,16 @@ One device sends three readings and another sends one. To describe the average d
 
 This option supports a mean or a difference of two means. Keep a unique row ID and a separate stable source ID such as a site or participant. Different samples must use different sources. Each new source must stay within a single group and subgroup. All thresholds and sample sizes now apply to source means. Individual readings still have to respect any declared measurement bounds. Intervals require independent random sources and a fixed measurement protocol. This cannot account for shared shocks across sources.
 
+### What if a device never reported?
+
+Repeat the device example above. Before saving the plan, select **Check nonresponse**. Suppose an inventory lists three devices and each reading must be between 0 and 10 ms. Confirm that the observed devices each count once in the target population. Enter the population description, **Total sources** `3`, **Lower limit** `0` and **Upper limit** `10`. Save the plan and check the same second file.
+
+The two reporting devices average 6 ms. All three together could average **4 to about 7.33 ms**. The third device must average **more than 3 ms** for the full population to exceed 5 ms. Measuring that device could change the decision.
+
+![Possible population means when one device is missing](docs/en/coverage.png)
+
+Use independently known totals and limits. Never use observed extremes as assumed limits. This range covers possible completions of a finite list, without assuming random sampling. It does not measure the probability of any completion or correct selection bias. The confidence interval option is separate. For two means, enter each group total. The tool identifies where one additional measurement could narrow the range most. For paired changes it distinguishes partially observed sources from entirely absent ones.
+
 ### What changed on the same devices?
 
 Use one row per device and phase. Both phases must appear in the new file. The first table establishes the settings. The new table uses different devices.

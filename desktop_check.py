@@ -133,6 +133,28 @@ def guided_screens(app, language):
     assert dialog.result["equal_units"]["estimate"] == "6"
     capture(dialog.win,folder / "devices.png")
     dialog.win.destroy()
+    inspector.follow.invoke()
+    dialog = inspector.follow_dialog
+    for key,value in dict(cluster="device",direction=">",threshold="5",minimum=2,tests=1,
+                          bias="Offline devices" if language=="en" else "Çevrimdışı cihazlar",
+                          alternative="Calibration" if language=="en" else "Kalibrasyon").items():
+        dialog.fields[key].set(value)
+    frame = dialog.frame
+    frame.toggle.invoke()
+    frame.population.set("Three devices" if language=="en" else "Üç cihaz")
+    frame.counts[0][1].insert(0,"3")
+    frame.bounds["lower"].set("0")
+    frame.bounds["upper"].set("10")
+    frame.subset.set(True)
+    with patch.object(dialog,"save",return_value=True):
+        dialog.save_plan()
+    with patch("tabular.followup_ui.filedialog.askopenfilename",
+               return_value=table_example.with_name("devices-next.csv")):
+        dialog.load()
+    dialog.run.invoke()
+    assert dialog.result["coverage"]["condition"] == "depends"
+    capture(dialog.win,folder / "coverage.png")
+    dialog.win.destroy()
     inspector.load(table_example.with_name("paired-first.csv"))
     inspector.controls[2][1].set("ms")
     inspector.controls[4][1].set("phase")

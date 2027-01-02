@@ -83,6 +83,16 @@ Bir cihaz üç ölçüm, diğeri tek ölçüm yolluyor. Ortalama bir cihazı anl
 
 Bu seçenek ortalama ve iki grup ortalamasının farkı için kullanılabilir. Benzersiz satır kimliğine ek olarak konum veya katılımcı gibi sabit bir kaynak kimliği seç. İki örneklemde ortak kaynak olmamalı. Yeni örneklemde her kaynak tek bir gruba ve varsa tek bir alt gruba ait olmalı. Eşik ve örneklem sayıları kaynak ortalamalarına uygulanır. Bildirilen ölçüm sınırları her ölçüm için geçerlidir. Güven aralığı için kaynakların bağımsız ve rastgele seçilmesi, ölçüm düzeninin önceden sabitlenmesi gerekir. Yöntem, kaynakların birlikte etkilendiği olayları modellemez.
 
+### Bir cihaz hiç veri göndermediyse ne olur?
+
+Yukarıdaki cihaz örneğini tekrarla. Planı kaydetmeden önce **Eksik katılımın etkisini sına** seçeneğini aç. Envanterde üç cihaz bulunduğunu ve her ölçümün 0 ile 10 ms arasında olması gerektiğini bildiğini varsay. Gözlenen cihazların hedef kitleye ait olduğunu ve her cihazı bir kez saydığını onayla. Hedef kitleyi tanımla. **Toplam kaynak** alanına `3`, **Alt sınır** alanına `0`, **Üst sınır** alanına `10` yaz. Planı kaydedip aynı ikinci dosyayı sına.
+
+Veri gönderen iki cihazın ortalaması 6 ms. Üç cihazın ortalaması **4 ile yaklaşık 7,33 ms** arasında olabilir. Genel ortalamanın 5 ms’yi aşması için üçüncü cihazın ortalaması **3 ms’den yüksek** olmalı. Bu cihazı ölçmek kararı değiştirebilir.
+
+![Bir cihaz eksikken tüm cihazların olası ortalamaları](docs/tr/coverage.png)
+
+Toplamı ve ölçüm sınırlarını örneklemden bağımsız bir kaynaktan öğren. Gözlenen en küçük ve en büyük değerleri olası sınırlar olarak kullanma. Bu hesap rastgele örnekleme varsaymadan sonlu bir listedeki eksiklerin olası etkisini gösterir. Olasılık vermez ve seçim yanlılığını düzeltmez. Güven aralığı ayrı bir seçenektir. İki grubu karşılaştırırken her grubun toplamını gir. Uygulama bir ek ölçümün aralığı en çok daraltacağı grubu önerir. Eşleştirmede tek aşaması eksik kaynaklarla hiç görünmeyen kaynaklar ayrı sayılır.
+
 ### Aynı cihazlarda ne değişti?
 
 Her cihazın her aşamadaki ölçümünü ayrı satıra yaz. İlk tablo hesap ayarlarını belirler. Yeni dosyada farklı cihazlar yer almalı ve her cihaz için iki aşama da bulunmalı.
