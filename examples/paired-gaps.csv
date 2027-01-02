@@ -1,0 +1,7 @@
+id,device,phase,value,unit
+05,Y,T1,8,ms
+06,X,T0,1,ms
+07,X,T1,0.003,s
+08,Y,T0,4,ms
+09,Z,T0,5,ms
+10,W,T1,2,ms

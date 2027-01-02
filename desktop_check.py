@@ -133,6 +133,27 @@ def guided_screens(app, language):
     assert dialog.result["equal_units"]["estimate"] == "6"
     capture(dialog.win,folder / "devices.png")
     dialog.win.destroy()
+    inspector.load(table_example.with_name("paired-first.csv"))
+    inspector.controls[2][1].set("ms")
+    inspector.controls[4][1].set("phase")
+    inspector.method.current(inspector.method_keys.index("compare"))
+    inspector.preview()
+    inspector.run.invoke()
+    inspector.follow.invoke()
+    dialog = inspector.follow_dialog
+    for key,value in dict(cluster="device",baseline="T0",direction=">",threshold="2",minimum=2,tests=1,
+                          bias="Offline devices" if language=="en" else "Çevrimdışı cihazlar",
+                          alternative="Temperature" if language=="en" else "Sıcaklık").items():
+        dialog.fields[key].set(value)
+    with patch.object(dialog,"save",return_value=True):
+        dialog.save_plan()
+    with patch("tabular.followup_ui.filedialog.askopenfilename",
+               return_value=table_example.with_name("paired-next.csv")):
+        dialog.load()
+    dialog.run.invoke()
+    assert dialog.result["pairing"]["estimate"] == "3"
+    capture(dialog.win,folder / "paired.png")
+    dialog.win.destroy()
     inspector.load(table_example.with_name("series-readings.csv"))
     inspector.question.set("trend" if language == "en" else "eğilim")
     inspector.suggest()

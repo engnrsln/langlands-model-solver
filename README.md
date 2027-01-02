@@ -81,7 +81,21 @@ One device sends three readings and another sends one. To describe the average d
 
 ![Device means with source rows and the alternative row average](docs/en/devices.png)
 
-This option supports a mean or a difference of two means. Keep a unique row ID and a separate stable source ID such as a site or participant. Different samples must use different sources. Each new source must stay within a single group and subgroup. All thresholds and sample sizes now apply to source means. Individual readings still have to respect any declared measurement bounds. Intervals require independent random sources and a fixed measurement protocol. This cannot account for shared shocks across sources or paired before-and-after data.
+This option supports a mean or a difference of two means. Keep a unique row ID and a separate stable source ID such as a site or participant. Different samples must use different sources. Each new source must stay within a single group and subgroup. All thresholds and sample sizes now apply to source means. Individual readings still have to respect any declared measurement bounds. Intervals require independent random sources and a fixed measurement protocol. This cannot account for shared shocks across sources.
+
+### What changed on the same devices?
+
+Use one row per device and phase. Both phases must appear in the new file. The first table establishes the settings. The new table uses different devices.
+
+1. Load [the first sample](examples/paired-first.csv) in **Explain my data**. Select **Compare two group means**, **Group column** `phase` and **Target unit** `ms`. Use **Review selection**, **Approve and calculate** and **Check on new data**.
+2. Set **Repeated source ID (optional)** to `device`, then **Baseline for paired changes** to `T0`. Review the direction `T1 − T0`. Choose `> 2` ms, a minimum of two pairs and one check. Record a possible bias and alternative explanation. Leave the confidence interval off. Select **Save plan**.
+3. Use **Open new sample** with [the shuffled readings](examples/paired-next.csv) and **Approve and check**. X changed by 2 ms and Y by 4 ms. Their **mean change is 3 ms**. Pairing does not establish what caused the change.
+
+![Paired changes linked to the two rows for each device](docs/en/paired.png)
+
+A missing phase, duplicate phase or invalid reading leaves the comparison inconclusive. No automatic averaging or removal occurs. For a separate synthetic exercise, plan four independent random pairs in advance and assume known reading limits of 0 and 10 ms. Use [the incomplete sample](examples/paired-gaps.csv). Depending on the two missing readings, the sample mean change could range from −1.75 to 3.25 ms. This range describes possible completions of the sample. No confidence interval is issued.
+
+When all pairs are present and sampling conditions hold, the interval uses one difference per independent source. The range of possible differences is twice as wide as the range of individual readings. Paired checks support two phases without subgroup analysis. Saved results use `pairing.estimate` for the decision. The nested row summary retains its original sorted group order.
 
 ### How much can the sample tell us?
 

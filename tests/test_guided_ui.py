@@ -449,6 +449,56 @@ class DesktopTests(unittest.TestCase):
         self.click("Review selection")
         self.assertTrue(p.run.instate(["disabled"]))
 
+    def test_paired_review(self):
+        self.click("Verimi açıkla")
+        p = self.guide.inspector
+        p.load(Path("examples/paired-first.csv"))
+        p.controls[2][1].set("ms")
+        p.controls[4][1].set("phase")
+        p.method.current(p.method_keys.index("compare"))
+        self.click("Seçimi incele")
+        self.click("Onayla ve hesapla")
+        self.click("Yeni veride sına")
+        dialog = p.follow_dialog
+        d = dialog.design
+        self.assertFalse(dialog.phase.winfo_ismapped())
+        dialog.fields["cluster"].set("device")
+        self.root.update()
+        self.assertTrue(dialog.phase.winfo_ismapped())
+        d.toggle.invoke()
+        d.confirmations["independent"].set(True)
+        dialog.fields["baseline"].set("T1")
+        self.root.update()
+        self.assertIn("T0 − T1",dialog.out.get("1.0","end"))
+        self.assertFalse(d.confirmations["independent"].get())
+        self.assertFalse(d.entries[1].winfo_ismapped())
+        self.assertTrue(dialog.strata_box.instate(["disabled"]))
+        dialog.fields["threshold"].set("2")
+        dialog.fields["direction"].set(">")
+        dialog.fields["baseline"].set("T0")
+        self.assertEqual(dialog.fields["threshold"].get(),"")
+        self.assertEqual(dialog.fields["direction"].get(),"")
+        for v in d.confirmations.values():
+            v.set(True)
+        d.sizes[0].set("4")
+        d.population.set("Cihazlar")
+        d.bounds["lower"].set("0")
+        d.bounds["upper"].set("10")
+        for key,value in dict(direction=">",threshold=2,minimum=2,tests=1,
+                              bias="Eksik",alternative="Sıcaklık").items():
+            dialog.fields[key].set(value)
+        with patch.object(dialog,"save",return_value=True):
+            self.click("Planı kaydet")
+        with patch("tabular.followup_ui.filedialog.askopenfilename",return_value="examples/paired-gaps.csv"):
+            self.click("Yeni dosyayı aç")
+        self.assertIn("İncelenecek kaynak · 2",dialog.out.get("1.0","end"))
+        self.click("Onayla ve sına")
+        message = dialog.out.get("1.0","end")
+        self.assertIn("Z · T0 #5 · T1 —",message)
+        self.assertIn("güven aralığı değildir",message)
+        self.assertIn("[-7/4 … 13/4]",message)
+        self.assertIsNone(dialog.result["interval"])
+
     def test_cluster_review(self):
         self.click("Verimi açıkla")
         p = self.guide.inspector
