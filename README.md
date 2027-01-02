@@ -85,7 +85,7 @@ B averages 200 ms more than A. That equals the threshold, so the strict conditio
 
 ![Observed threshold and conditional randomization result](docs/en/assignment.png)
 
-The calculation enumerates all allocations for at most 20 units. It applies only to two fixed-size groups without filters, repeated units, subgroups, or other sampling options. The software cannot authenticate the assignment mechanism or the plan date.
+The calculation enumerates all allocations for at most 20 units. This simple design uses two fixed-size groups without filters, repeated units, subgroups or other sampling options. The software cannot authenticate the assignment mechanism or the plan date.
 
 ### What if entire sites were assigned together?
 
@@ -101,6 +101,19 @@ If schools, teams or sites were assigned as a whole, each source gets one vote i
 ![Four sites yield six possible assignments](docs/en/sites.png)
 
 Under the assumption of no effect on any unit, two of six possible assignments produce an absolute difference at least this large. This calculation requires two fixed-size groups and complete random assignment of entire sources. It cannot establish the assignment procedure or causation. The test is withheld for unconfirmed conditions or changed membership. Limits are 20 sources, 500 rows, a 100,000-byte roster and a 200,000-byte plan.
+
+### Why is B slower in both regions but faster overall?
+
+In this synthetic example, A has more readings from the slower region W (4 of 6, compared with 2 of 5 for B). Pooling the rows makes B look about **0.67 ms faster**. In each region B takes **2 ms longer**.
+
+1. In **Explain my data**, use **Open CSV / JSON** with [the first table](examples/blocks-first.csv). Choose **Compare two group means**, set **Target unit** to `ms`, then use **Review selection** and **Approve and calculate**.
+2. In **Check on new data**, set **Subgroup column (optional)** to `region`. Leave the repeated source blank. Set the threshold to `> 0`, the minimum to two per group in each region and planned checks to one. Note missing sites and equipment differences as concerns.
+3. Open **Review study design**. For this exercise assume the design checks hold, including regions fixed in advance and independent random assignment in each region with all allocations preserving group counts equally likely. For real data, leave uncertain answers **Unknown** to withhold the test. Record a reversal within regions as a potential challenge.
+4. Use **Open assignment list** with [the original IDs, regions and groups](examples/blocks-assigned.csv), then **Add to plan** and **Save plan**. Use **Open new sample** with [the readings](examples/blocks-next.csv) and **Approve and check**.
+
+![Overall and within-region comparisons](docs/en/blocks.png)
+
+The pooled difference misses the threshold. The separate assignment test weights the regional differences by their shares of units (5/11 and 6/11). If assignment changed no outcome, only one of 10 × 15 possible allocations gives an absolute weighted difference of at least 2 ms. The two-sided p-value of 1/150 depends on the stated design. It cannot establish causation. The limit is 20 assigned units, counting each intact source once when sources are assigned together.
 
 ### Does each device count once?
 

@@ -165,6 +165,35 @@ def guided_screens(app, language):
     assert dialog.result["study"]["test"]["p"]=="1/3"
     capture(dialog.win,folder / "sites.png")
     dialog.win.destroy()
+    inspector.load(table_example.with_name("blocks-first.csv"))
+    inspector.controls[2][1].set("ms")
+    inspector.method.current(inspector.method_keys.index("compare"))
+    inspector.preview()
+    inspector.run.invoke()
+    inspector.follow.invoke()
+    dialog = inspector.follow_dialog
+    for key,value in dict(stratum="region",direction=">",threshold=0,minimum=2,tests=1,
+                          bias="Missing sites" if language=="en" else "Eksik merkezler",
+                          alternative="Equipment" if language=="en" else "Donanım").items():
+        dialog.fields[key].set(value)
+    dialog.review_study()
+    review = dialog.study_dialog
+    assert "blocked" in review.answers
+    for box in review.answers.values():
+        box.current(1)
+    review.challenge.insert(0,"Reversal within regions" if language=="en" else "Bölgelerde yön değişimi")
+    with patch("tabular.assignment_ui.filedialog.askopenfilename",
+               return_value=table_example.with_name("blocks-assigned.csv")):
+        review.open()
+    review.apply()
+    with patch.object(dialog,"save",return_value=True):
+        dialog.save_plan()
+    with patch("tabular.followup_ui.filedialog.askopenfilename",return_value=table_example.with_name("blocks-next.csv")):
+        dialog.load()
+    dialog.run.invoke()
+    assert dialog.result["study"]["test"]["p"]=="1/150"
+    capture(dialog.win,folder / "blocks.png")
+    dialog.win.destroy()
     inspector.load(table_example.with_name("devices-first.csv"))
     inspector.controls[2][1].set("ms")
     inspector.method.current(inspector.method_keys.index("mean"))
