@@ -7,13 +7,15 @@ from tkinter import ttk
 
 class DesignFields:
     def __init__(self, parent, report, t):
+        self.t = t
         self.enabled = tk.BooleanVar(parent,False)
         self.toggle = ttk.Checkbutton(parent,variable=self.enabled,command=self.switch,
             text=t("Güven aralığı için örnekleme koşullarını belirt",
                    "Specify sampling conditions for a confidence interval"))
-        self.toggle.grid(row=8,columnspan=2,sticky="w",pady=3)
+        self.toggle.grid(row=9,columnspan=2,sticky="w",pady=3)
         self.panel = panel = ttk.Frame(parent)
         self.confirmations = {}
+        self.prompts = []
         for i,(key,label) in enumerate([
             ("random_sample",t("Her grupta tanımlanan kitleden aynı dağılımla rastgele örnek alıyorum.",
                                "I sample randomly from the same distribution within each population.")),
@@ -22,15 +24,20 @@ class DesignFields:
             ("fixed_sizes",t("Kayıt sayıları önceden sabit. Sonuca bakarak durmayacağım.",
                              "Sample sizes are fixed in advance. I will not stop based on the result."))]):
             var = self.confirmations[key] = tk.BooleanVar(panel,False)
-            ttk.Checkbutton(panel,text=label,variable=var).grid(row=i,columnspan=4,sticky="w")
+            prompt = ttk.Checkbutton(panel,text=label,variable=var)
+            prompt.grid(row=i,columnspan=4,sticky="w")
+            self.prompts.append((prompt,label))
         ttk.Label(panel,text=t("Hedef kitle","Target population")).grid(row=3,column=0,sticky="w")
         self.population = tk.StringVar(panel)
         ttk.Entry(panel,textvariable=self.population).grid(row=3,column=1,columnspan=3,sticky="ew")
         self.sizes = []
+        self.labels = []
         groups = [x[0] for x in report["result"].get("groups",[])] or [""]
         for i,group in enumerate(groups):
             label = t("Kayıt sayısı","Sample size") + (" · " + group if group else "")
-            ttk.Label(panel,text=label,wraplength=210).grid(row=4,column=2*i,sticky="w")
+            title = ttk.Label(panel,text=label,wraplength=210)
+            title.grid(row=4,column=2*i,sticky="w")
+            self.labels.append((title,group))
             self.sizes.append(tk.StringVar(panel))
             ttk.Entry(panel,textvariable=self.sizes[-1],width=12).grid(row=4,column=2*i+1,sticky="w")
         self.bounds = {}
@@ -45,9 +52,25 @@ class DesignFields:
         for i in range(4):
             panel.columnconfigure(i,weight=1)
 
+    def change_unit(self,column):
+        t = self.t
+        for v in self.confirmations.values():
+            v.set(False)
+        for v in self.sizes + [self.population]:
+            v.set("")
+        cluster_prompts = [
+            t("Her grupta kaynaklar aynı dağılımdan rastgele seçiliyor.","Sources are sampled randomly from one distribution per group."),
+            t("Kaynaklar birbirinden ve ilk örneklemden bağımsız.","Sources are independent of each other and of the first sample."),
+            t("Kaynak sayısı ve ölçüm düzeni önceden sabit.","Source counts and measurement protocol are fixed in advance.")]
+        for (widget,original),changed in zip(self.prompts,cluster_prompts):
+            widget.config(text=changed if column else original)
+        for title,group in self.labels:
+            label = t("Kaynak sayısı","Source count") if column else t("Kayıt sayısı","Sample size")
+            title.config(text=label + (" · " + group if group else ""))
+
     def switch(self):
         if self.enabled.get():
-            self.panel.grid(row=9,columnspan=2,sticky="ew")
+            self.panel.grid(row=10,columnspan=2,sticky="ew")
         else:
             self.panel.grid_remove()
 
@@ -69,9 +92,13 @@ def assumptions(rule,t):
     d = rule["design"]
     rows = [
         t("Hedef kitle · ","Target population · ") + d["population"],
-        t("Planlanan kayıt sayıları · ","Planned sample sizes · ") + ", ".join(map(str,d["sizes"])),
+        (t("Planlanan kaynak sayıları · ","Planned source counts · ") if "cluster" in rule else
+         t("Planlanan kayıt sayıları · ","Planned sample sizes · ")) + ", ".join(map(str,d["sizes"])),
         t("Kullanıcı beyanı · bağımsız rastgele örnekler, grup içinde aynı dağılım ve sabit sayılar.",
           "User declaration · independent random draws, identical distribution per group and fixed counts.")]
+    if "cluster" in rule:
+        rows[-1] = t("Kullanıcı beyanı · bağımsız rastgele kaynaklar, grup içinde aynı dağılım ve sabit ölçüm düzeni.",
+                     "User declaration · independent random sources with one distribution per group and fixed protocol.")
     if d["lower"]:
         rows.append(t("Olası ölçüm sınırları · ","Possible measurement limits · ") + d["lower"]+" … "+d["upper"])
     return rows
@@ -95,6 +122,8 @@ def interval_lines(result,unit,language,t):
             "outside_support": t("Ölçümler bildirilen sınırların dışında. Satırlar · ",
                                  "Readings outside the declared limits. Rows · "),
             "ineligible": t("Örneklem inceleme koşullarını karşılamadı.","The sample failed review.")}
+        if "clusters" in result:
+            reasons["size_mismatch"] = t("Kaynak sayısı planla uyuşmuyor.","Source counts differ from the plan.")
         why = reasons.get(result.get("interval_reason"),"")
         rows = result.get("outside_support",[])
         if rows:

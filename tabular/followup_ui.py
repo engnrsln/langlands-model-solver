@@ -31,7 +31,7 @@ class Followup:
         self.text = self.result = self.fresh = None
         self.win = w = tk.Toplevel(inspector.win)
         w.title(t("Yeni veride sına", "Check on new data"))
-        w.geometry("790x610")
+        w.geometry("790x660")
         w.transient(inspector.win)
         w.grab_set()
         self.form = form = ttk.Frame(w)
@@ -51,27 +51,48 @@ class Followup:
             ("bias",t("Kimler eksik kalabilir?","Who might be missing?")),
             ("alternative",t("Başka ne açıklayabilir?","What else could explain it?"))
         ],1):
-            ttk.Label(form,text=label).grid(row=i,column=0,sticky="w",pady=3)
+            title = ttk.Label(form,text=label)
+            title.grid(row=i,column=0,sticky="w",pady=3)
+            if key=="minimum":
+                self.minimum_label = title
             v = self.fields[key] = tk.StringVar(w)
             field = (ttk.Combobox(form,textvariable=v,values=(">","<"),state="readonly")
                      if key == "direction" else ttk.Entry(form,textvariable=v))
             field.grid(row=i,column=1,sticky="ew")
         form.columnconfigure(1,weight=1)
-        if self.report["settings"]["method"] == "compare":
-            ttk.Label(form,text=t("Alt grup sütunu (isteğe bağlı)","Subgroup column (optional)")).grid(row=7,column=0,sticky="w")
+        s = self.report["settings"]
+        exclude = {s["value"],s["group"],s["unit"],s["origin"]["identifier"]}
+        names = [name for name in self.table.names if name not in exclude]
+        if s["method"] in ("mean","compare") and names:
+            ttk.Label(form,text=t("Tekrarlı ölçüm kaynağı (isteğe bağlı)",
+                                  "Repeated source ID (optional)")).grid(row=7,column=0,sticky="w")
+            cluster = self.fields["cluster"] = tk.StringVar(w)
+            self.cluster_box = ttk.Combobox(form,textvariable=cluster,values=["",*names],state="readonly")
+            self.cluster_box.grid(row=7,column=1,sticky="ew")
+            cluster.trace_add("write",self.change_unit)
+        if s["method"] == "compare":
+            ttk.Label(form,text=t("Alt grup sütunu (isteğe bağlı)","Subgroup column (optional)")).grid(row=8,column=0,sticky="w")
             var = self.fields["stratum"] = tk.StringVar(w)
-            s = self.report["settings"]
-            exclude = {s["value"],s["group"],s["unit"],s["origin"]["identifier"]}
-            names = [name for name in self.table.names if name not in exclude]
-            ttk.Combobox(form,textvariable=var,values=["",*names],state="readonly").grid(row=7,column=1,sticky="ew")
+            ttk.Combobox(form,textvariable=var,values=["",*names],state="readonly").grid(row=8,column=1,sticky="ew")
         self.design = DesignFields(form,self.report,t)
-        ttk.Button(form,text=t("Planı kaydet","Save plan"),command=self.save_plan).grid(row=10,column=0,pady=5)
-        ttk.Button(form,text=t("Kayıtlı planı aç","Open saved plan"),command=self.load_plan).grid(row=10,column=1)
+        ttk.Button(form,text=t("Planı kaydet","Save plan"),command=self.save_plan).grid(row=11,column=0,pady=5)
+        ttk.Button(form,text=t("Kayıtlı planı aç","Open saved plan"),command=self.load_plan).grid(row=11,column=1)
         self.buttons = bar = ttk.Frame(w)
         bar.pack(fill="x",padx=14)
         self.out = ScrolledText(w,wrap="word",font=("Arial",12),padx=8,pady=8)
         self.out.pack(fill="both",expand=True,padx=14,pady=8)
         self.show(self.description())
+
+    def change_unit(self,*_):
+        cluster = self.fields["cluster"].get()
+        t = self.t
+        self.fields["minimum"].set("")
+        self.design.change_unit(cluster)
+        self.minimum_label.config(text=t("Grup başına en az kaynak (≥ 2)","Minimum sources per group (≥ 2)")
+                                  if cluster else t("Grup başına en az kayıt (≥ 2)","Minimum per group (≥ 2)"))
+        self.show(self.description() + ("\n" + t(
+            "Her kaynağın ortalamasına eşit ağırlık verilir. Sayıları kaynak adedi olarak gir.",
+            "Each source mean gets equal weight. Enter counts of distinct sources.") if cluster else ""))
 
     def description(self):
         s = self.report["settings"]
@@ -99,6 +120,14 @@ class Followup:
                        "Meet the minimum for each sample. Total limit 50,000."),
             "bounds": t("Önceden bilinen alt ve üst sınırları artan sırada yaz.",
                         "Enter known lower and upper limits in ascending order."),
+            "cluster": t("Her iki dosyada da ayrı bir kaynak sütunu seç.",
+                         "Choose a separate source column present in both files."),
+            "cluster_label": t("Her kayıt için 1–120 karakterlik kaynak kimliği gerekli.",
+                               "Each row needs a source ID of 1–120 characters."),
+            "cluster_overlap": t("Önceki örneklemdeki bir kaynak tekrar kullanıldı.",
+                                 "A source from the first sample was reused."),
+            "cluster_cross": t("Her kaynağın tek bir grubu ve varsa tek bir alt grubu olmalı.",
+                               "Each source must belong to exactly one group and one subgroup if selected."),
             "stratum": t("Alt grup sütununu iki dosyada da kontrol et.", "Check the subgroup column in both files."),
             "ids": t("İki dosyada da ayrı, dolu ve benzersiz bir kimlik sütunu seç.",
                      "Use a separate, complete, unique ID column in both files."),
@@ -154,13 +183,16 @@ class Followup:
         self.summary = "\n".join([
             self.description(),
             t("Beklenti · ","Expectation · ") + f"{rule['direction']} {rule['threshold']} " + self.report["settings"]["target"],
-            t("En az kayıt / grup · ","Minimum per group · ") + str(rule["minimum"]),
+            (t("En az kaynak / grup · ","Minimum sources per group · ") if "cluster" in rule else
+             t("En az kayıt / grup · ","Minimum per group · ")) + str(rule["minimum"]),
             t("Planlanan sınamalar · ","Planned checks · ") + str(rule["tests"]),
             t("Olası seçim yanlılığı · ","Possible selection bias · ") + rule["bias"],
             t("Alternatif açıklama · ","Alternative explanation · ") + rule["alternative"],
             t("Plan özeti · ","Plan fingerprint · ") + core.fingerprint(text),
             t("Bağımsızlık ve planın ne zaman yazıldığı doğrulanamaz. Eşiğe eşitlik koşulu karşılamaz.",
               "Independence and planning time cannot be verified. Equality does not meet the strict threshold.")])
+        if "cluster" in rule:
+            self.summary = t("Her kaynak ortalaması eşit ağırlıkta · ","Equal weight per source mean · ") + rule["cluster"] + "\n" + self.summary
         if "design" in rule:
             self.summary += "\n" + "\n".join(assumptions(rule,t))
         if rule["stratum"]:
@@ -193,7 +225,9 @@ class Followup:
             return self.error(exc)
         self.fresh,self.source = fresh,source
         n = len(plan["accepted"])
-        self.show(self.summary + "\n\n" + source + self.t(
+        count = len(plan.get("membership",[]))
+        prefix = self.t(f"Farklı kaynak sayısı · {count}", f"Distinct sources · {count}") if "membership" in plan else ""
+        self.show(prefix + "\n" + self.summary + "\n\n" + source + self.t(
             f" · {plan['total']} kaydın {n} tanesi uygun. Kimlikler ayrık. Örnekleme koşullarını kontrol et.",
             f" · {n} of {plan['total']} records eligible. IDs are disjoint. Check sampling conditions."))
         self.run.config(state="normal")
@@ -224,11 +258,20 @@ class Followup:
         rule = json.loads(self.text)["rule"]
         unit = self.report["settings"]["target"]
         lines.extend(labels[k] for k in r["reasons"])
+        if "clusters" in r:
+            n = len(r["clusters"])
+            count = sum(len(cell["rows"]) for cell in r["clusters"])
+            lines.append(t(f"{count} ölçüm, {n} kaynak. Her kaynak ortalaması eşit ağırlıkta.",
+                           f"{count} readings from {n} sources. Each source mean gets equal weight."))
         if "gap" in r:
             method = self.report["settings"]["method"]
             metric = core.METRICS[method]
             label = CATALOG[method].labels[self.language=="en"] if method!="compare" else t("Ortalama farkı","Difference of means")
             observed = r["report"]["result"][metric]
+            if "equal_units" in r:
+                raw = observed
+                observed = r["equal_units"]["estimate"]
+                lines.append(t("Satırları eşit saysaydık sonuç ","Weighting rows equally would give ")+raw+" "+unit+".")
             lines.append(f"{label} · {observed} {unit}   " + t("Beklenti","Expectation") +
                          f" · {rule['direction']} {rule['threshold']} {unit}   " + t("Fark","Gap") + f" · {r['gap']} {unit}")
         if "strata" in r:
@@ -245,12 +288,17 @@ class Followup:
                         "This comparison cannot establish proof or causation. Sampling bias can change the result."),
                       r["source"],self.summary])
         if "report" in r:
+            if "clusters" in r:
+                for cell in r["clusters"]:
+                    sources = ", ".join("#"+str(i) for i in cell["rows"])
+                    lines.append(f"{cell['label']} · {cell['group']}  {sources} → {cell['mean']} {unit}")
+                lines.append(t("Satırları eşit sayan karşılaştırma hesabı","Reference calculation with equal row weights"))
             lines.append(explain(r["report"],self.language,True))
         self.show("\n\n".join(lines))
 
     def save_result(self):
-        if messagebox.askyesno(self.win.title(),self.t("Kimlikler ve ölçümler dahil kaydedilsin mi?",
-                                                      "Save including IDs and readings?"),parent=self.win):
+        if messagebox.askyesno(self.win.title(),self.t("Kayıt ve kaynak kimlikleri ile ölçümler dahil kaydedilsin mi?",
+                                                      "Save including record IDs, source IDs and readings?"),parent=self.win):
             try:
                 self.save(core.encode(self.result))
             except ERRORS as exc:

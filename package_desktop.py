@@ -13,7 +13,7 @@ FILES = """research_metrics.py langlands_solver.py guided_ui.py guided_flow.py r
 counterexamples.py custom_response.py ollama_report.py process_limits.py step_checks.py
 lean_setup.py lean_claims.py natural_claims.py solver_core.py clause_index.py gln_results.json
 challenge_metadata.json gln_theorems.json requirements.txt locales/__init__.py locales/en.json
-examples/events.jsonl examples/series.json examples/regions.csv examples/measurement-followup.csv examples/series-readings.csv examples/measurement-reference.csv""".split()
+examples/events.jsonl examples/series.json examples/regions.csv examples/devices-first.csv examples/devices-next.csv examples/measurement-followup.csv examples/series-readings.csv examples/measurement-reference.csv""".split()
 
 
 def build(folder):
