@@ -46,3 +46,12 @@ class RedactionTests(unittest.TestCase):
         report = calculate(review(table,"km",method="pooled",protocol=protocol),True)
         self.assertIn("higher", summary(table,report,"en"))
         self.assertNotIn("km", summary(table,report,"en"))
+
+    def test_missing_days(self):
+        rows = [f"2024-03-{i:02d},{i}" for i in range(1,12) if i != 4]
+        table = read(("day,v\n"+"\n".join(rows)).encode())
+        plan = review(table,"v",method="trend",axis="day",daily_bounds=["0","987654"])
+        text = summary(table,calculate(plan,True),"en")
+        self.assertIn("observed days only",text)
+        self.assertNotIn("987654",text)
+        self.assertNotIn("2024",text)

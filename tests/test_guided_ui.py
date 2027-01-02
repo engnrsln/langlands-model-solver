@@ -805,6 +805,37 @@ class DesktopTests(unittest.TestCase):
                 self.assertIn("yeniden hesaplandı",p.follow_dialog.out.get("1.0","end"))
                 self.assertIs(original,p.report)
 
+    def test_daily_scenario(self):
+        self.click("Verimi açıkla")
+        p = self.guide.inspector
+        p.load(Path("examples/daily-gaps.csv"))
+        p.question.set("eğilim")
+        self.click("Hesap öner")
+        p.axis.set("date")
+        p.preview()
+        p.run.invoke()
+        self.assertIn("3 gün", p.out.get("1.0","end"))
+        self.assertNotIn("daily", p.report["result"])
+        p.daily_limits[0].set("0")
+        self.assertIsNone(p.report)
+        with patch("tabular.ui.messagebox.showerror") as error:
+            p.preview()
+            error.assert_called_once()
+        self.assertTrue(p.run.instate(["disabled"]))
+        p.daily_limits[1].set("12")
+        p.preview()
+        self.assertIn("her gün bir ölçüm",p.out.get("1.0","end"))
+        p.run.invoke()
+        self.assertIn("Hem düşüş",p.out.get("1.0","end"))
+        p.details.invoke()
+        self.assertIn("= -3/14",p.out.get("1.0","end"))
+        from tabular.ui import explain
+        self.assertIn("Both a decrease",explain(p.report,"en"))
+        p.daily_limits[1].set("8")
+        self.assertIsNone(p.report)
+        p.method.current(0)
+        self.assertEqual([v.get() for v in p.daily_limits],["",""])
+
     def test_relationship_plot(self):
         self.click("Verimi açıkla")
         p = self.guide.inspector

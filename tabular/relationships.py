@@ -76,8 +76,12 @@ def trend(plan):
         for j, rate in enumerate(changes):
             if rate < q1-margin or rate > q3+margin:
                 flags.append([rows[j][1],rows[j+1][1],str(rate)])
-    return dict(slope=str(slope), start=str(rows[0][0]), end=str(rows[-1][0]),
+    result = dict(slope=str(slope), start=str(rows[0][0]), end=str(rows[-1][0]),
                 span_days=days[-1], change_flags=flags, changes_screened=len(changes)>=8)
+    if "daily_bounds" in plan["settings"]:
+        from .gaps import sensitivity
+        result["daily"] = sensitivity(plan, days, rows)
+    return result
 
 
 def narrative(report, language, display, suffix, details):
@@ -106,6 +110,8 @@ def narrative(report, language, display, suffix, details):
     lines = [f"{axis} · {r['start']} — {r['end']}",
              t(f"Ölçümlere uydurulan doğrunun günlük değişimi {display(r['slope'])}{suffix}. Bu bir gelecek tahmini değildir.",
                f"The fitted line changes by {display(r['slope'])}{suffix} per day. This is not a forecast.")]
+    from .gap_text import describe_gaps
+    lines.extend(describe_gaps(report, t, display, suffix, details))
     flags = r["change_flags"]
     if not r["changes_screened"]:
         lines.append(t("Sekizden az aralık var. Sıra dışı değişim taranmadı.",

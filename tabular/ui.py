@@ -112,6 +112,13 @@ class Inspector:
         self.axis = tk.StringVar(w)
         self.axis_box = ttk.Combobox(self.axis_row, textvariable=self.axis, width=22, state="readonly")
         self.axis_box.pack(side="left", padx=5)
+        self.daily_frame = ttk.Frame(self.axis_row)
+        self.daily_limits = [tk.StringVar(w), tk.StringVar(w)]
+        ttk.Label(self.daily_frame, text=t("Günlük sınırlar (isteğe bağlı)", "Daily limits (optional)")).pack(side="left")
+        for var, label in zip(self.daily_limits, [t("Alt", "Lower"), t("Üst", "Upper")]):
+            ttk.Label(self.daily_frame, text=label).pack(side="left", padx=4)
+            ttk.Entry(self.daily_frame, textvariable=var, width=10).pack(side="left")
+            var.trace_add("write", self.reset)
         self.axis_row.pack_forget()
         self.axis.trace_add("write", self.reset)
         self.controls[3][1].trace_add("write", self.axis_changed)
@@ -146,12 +153,17 @@ class Inspector:
 
     def axis_changed(self, *_):
         self.axis.set("")
+        self.daily_frame.pack_forget()
+        for var in self.daily_limits:
+            var.set("")
         self.axis_row.pack_forget()
         self.plot_button.pack_forget()
         index = self.method.current()
         if index < 0:
             return
         kind = CATALOG[self.method_keys[index]].axis
+        if kind == "date":
+            self.daily_frame.pack(side="left", padx=5)
         if kind:
             self.axis_label.config(text=self.t("Tarih sütunu (YYYY-AA-GG)", "Date column (YYYY-MM-DD)")
                                    if kind == "date" else self.t("İkinci sayısal sütun", "Second numeric column"))
@@ -202,6 +214,10 @@ class Inspector:
     def error(self, exc):
         t = self.t
         messages = {
+            "daily_bounds": t("Alt ve üst sınırları sırayla gir veya ikisini de boş bırak.",
+                              "Enter both limits in increasing order or leave both blank."),
+            "daily_support": t("Sınırlar kullanılan tüm ölçümleri kapsamalı.",
+                               "The limits must cover every included reading."),
             "axis": t("Seçtiğin hesap için ölçümden farklı bir tarih veya ikinci sayı sütunu seç.",
                       "Choose a different date or second numeric column for the selected method."),
             "protocol": t("Alan başına en fazla 300 yazdırılabilir karakter kullan.", "Use up to 300 printable characters per field."),
@@ -310,9 +326,11 @@ class Inspector:
 
     def prepare(self, key, scope):
         value, unit, target, _, group = [v.get() for _,v in self.controls]
+        limits = [var.get().strip() for var in self.daily_limits]
         return review(self.data, value, unit, target.strip(), group, key, self.question.get(),
                       origin={k:v.get().strip() for k,v in self.origin.items()},
-                      scope=scope, protocol=self.protocol, axis=self.axis.get())
+                      scope=scope, protocol=self.protocol, axis=self.axis.get(),
+                      daily_bounds=limits if key == "trend" and any(limits) else None)
 
     def suggest(self):
         self.reset()
@@ -411,6 +429,10 @@ class Inspector:
             lines.append(t("Uygun kayıt yok. Birimi ve koşulları kontrol et, eksik ölçümleri tamamla.", "No eligible rows. Check units and scope and collect the missing readings."))
         if "axis_values" in plan:
             lines.append(t("Eşleştirilen sütun · ", "Paired column · ") + plan["settings"]["axis"])
+        if "daily_bounds" in plan["settings"]:
+            low, high = plan["settings"]["daily_bounds"]
+            lines.insert(0, t(f"Senaryo · İlk ve son geçerli tarih arasında her gün bir ölçüm, hesap biriminde {low} ile {high} arasında. Bu koşulları onaylıyor musun?",
+                              f"Scenario · One reading per day from the first to last usable date, between {low} and {high} in the calculation unit. Confirm these assumptions?"))
         if any(scope.values()):
             lines.append(t("Kullanılacak satırlar · ", "Included rows · ") +
                          ", ".join(f"#{i}" for i,_,_ in plan["accepted"]))
