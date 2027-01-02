@@ -1,0 +1,8 @@
+id,site,group,value,unit
+1,P,A,1,ms
+2,P,A,0.003,s
+3,P,A,2,ms
+4,Q,A,6,ms
+5,R,B,9,ms
+6,S,B,12,ms
+7,S,B,10,ms

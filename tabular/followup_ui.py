@@ -1,6 +1,7 @@
 """Local two-sample checks, separated from the exploratory inspector."""
 import csv
 import json
+from fractions import Fraction
 from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
@@ -88,6 +89,7 @@ class Followup:
         ttk.Button(form,text=t("Planı kaydet","Save plan"),command=self.save_plan).grid(row=12,column=0,pady=5)
         ttk.Button(form,text=t("Kayıtlı planı aç","Open saved plan"),command=self.load_plan).grid(row=12,column=1)
         self.study = None
+        self.study_column = ""
         if s["method"]=="compare" and "scope" not in s:
             ttk.Button(form,text=t("Araştırma tasarımını incele","Review study design"),
                        command=self.review_study).grid(row=13,columnspan=2,sticky="w")
@@ -165,10 +167,14 @@ class Followup:
     def error(self, exc):
         t = self.t
         msg = {
-            "trial_scope": t("Atama hesabı için süzgeçsiz iki grup kullan. Alt grup, tekrar, güven aralığı ve katılım seçeneklerini kapat veya tasarımı plandan çıkar.",
-                             "Assignment checks need two unfiltered groups. Turn off subgroups, repeated sources, intervals and nonresponse, or remove the study design."),
-            "roster": t("İlk listede her grup için yeterli sayıda benzersiz yeni kimlik ve en fazla 20 kayıt gerekli.",
-                        "Use unique new IDs with enough records per group and at most 20 total."),
+            "study_column": t("Atama birimi değişti. Tasarımı ve listeyi yeniden incele veya plandan çıkar.",
+                              "The assignment unit changed. Review the design and list again or remove the design."),
+            "roster_size": t("Plan 200.000 baytı aşıyor. Daha kısa kimlikler kullan.",
+                             "The plan exceeds 200,000 bytes. Use shorter IDs."),
+            "trial_scope": t("Atama hesabı için süzgeçsiz iki grup kullan. Alt grup, eşleştirme, güven aralığı ve katılım seçeneklerini kapat veya tasarımı plandan çıkar.",
+                             "Assignment checks need two unfiltered groups. Turn off subgroups, pairing, intervals and nonresponse, or remove the study design."),
+            "roster": t("İlk listede her grup için yeterli sayıda benzersiz yeni kimlik ve en fazla 20 atama birimi gerekli.",
+                        "Use unique new IDs with enough records per group and at most 20 assigned units."),
             "frame": t("Hedef kitleye üyeliği ve tekil sayımı kontrol et.",
                        "Review population membership and unique counting."),
             "frame_sizes": t("Her toplam en az belirlediğin alt sınır kadar, en çok bir trilyon olmalı.",
@@ -213,6 +219,8 @@ class Followup:
     def save_plan(self):
         try:
             fields = {k:v.get().strip() for k,v in self.fields.items()}
+            if self.study and fields.get("cluster","")!=self.study_column:
+                raise ValueError("study_column")
             for k in ("minimum","tests"):
                 fields[k] = int(fields[k])
             text = core.freeze(self.table,self.report,design=self.design.values(),frame=self.frame.values(),study=self.study,**fields)
@@ -366,6 +374,9 @@ class Followup:
             if "equal_units" in r:
                 raw = observed
                 observed = r["equal_units"]["estimate"]
+                if "/" in raw:
+                    rounded = format(float(Fraction(raw)),".6g")
+                    raw = t("yaklaşık "+rounded.replace(".",","),"about "+rounded)
                 lines.append(t("Satırları eşit saysaydık sonuç ","Weighting rows equally would give ")+raw+" "+unit+".")
             lines.append(f"{label} · {observed} {unit}   " + t("Beklenti","Expectation") +
                          f" · {rule['direction']} {rule['threshold']} {unit}   " + t("Fark","Gap") + f" · {r['gap']} {unit}")

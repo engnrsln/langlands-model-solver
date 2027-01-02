@@ -533,6 +533,47 @@ class DesktopTests(unittest.TestCase):
         self.assertIn("70 eş olasılıklı",d.out.get("1.0","end"))
         self.assertFalse(d.result["causal"])
 
+    def test_site_assignment_review(self):
+        self.click("Verimi açıkla")
+        p = self.guide.inspector
+        p.load(Path("examples/sites-first.csv"))
+        p.controls[2][1].set("ms")
+        p.method.current(p.method_keys.index("compare"))
+        self.click("Seçimi incele")
+        self.click("Onayla ve hesapla")
+        self.click("Yeni veride sına")
+        d = p.follow_dialog
+        for key,value in dict(cluster="site",direction=">",threshold=6,minimum=2,tests=1,
+                              bias="Kayıp",alternative="Donanım").items():
+            d.fields[key].set(value)
+        self.click("Araştırma tasarımını incele")
+        trial = d.study_dialog
+        self.assertEqual(trial.answers["membership_fixed"].current(),0)
+        for b in trial.answers.values():
+            b.current(1)
+        trial.challenge.insert(0,"Benzer değişim")
+        with patch("tabular.assignment_ui.filedialog.askopenfilename",return_value="examples/sites-assigned.csv"):
+            self.click("Atama listesi aç")
+        self.click("Plana ekle")
+        d.fields["cluster"].set("")
+        with patch.object(d,"error") as error:
+            self.click("Planı kaydet")
+            self.assertEqual(str(error.call_args.args[0]),"study_column")
+        self.click("Araştırma tasarımını incele")
+        self.assertIsNone(d.study_dialog.entries)
+        self.assertNotIn("membership_fixed",d.study_dialog.answers)
+        self.click("Vazgeç")
+        d.fields["cluster"].set("site")
+        d.fields["minimum"].set("2")
+        with patch.object(d,"save",return_value=True):
+            self.click("Planı kaydet")
+        with patch("tabular.followup_ui.filedialog.askopenfilename",return_value="examples/sites-next.csv"):
+            self.click("Yeni dosyayı aç")
+        self.click("Onayla ve sına")
+        self.assertIn("7 kayıt 4 kaynağa ait",d.out.get("1.0","end"))
+        self.assertIn("yaklaşık 7,33333 ms",d.out.get("1.0","end"))
+        self.assertEqual(d.result["study"]["test"]["p"],"1/3")
+
     def test_coverage_review(self):
         self.click("Verimi açıkla")
         p = self.guide.inspector

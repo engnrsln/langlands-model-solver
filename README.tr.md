@@ -87,6 +87,21 @@ B grubunun ortalaması A’dan 200 ms yüksek. Fark eşiğe eşit olduğu için 
 
 Hesap en fazla 20 birimin tüm olası atamalarını tarar. Yalnızca büyüklükleri önceden sabit iki grup için geçerlidir. Süzgeç, tekrarlı ölçüm, alt grup veya diğer örnekleme seçenekleriyle birleştirilemez. Uygulama atamanın nasıl yapıldığını veya planın ne zaman yazıldığını doğrulayamaz.
 
+### Merkezlerin tamamı birlikte atanırsa ne olur?
+
+Okul, ekip veya merkez bütünüyle bir gruba atanmışsa karşılaştırmada her kaynağın ağırlığı eşit olur. Bu yapay örnekte yedi ölçüm **dört merkezden** geliyor. Olası atamalar incelenirken aynı merkezdeki kayıtlar birlikte kalıyor.
+
+1. **Verimi açıkla** içinde [ilk tabloyu](examples/sites-first.csv) aç. **İki grubun ortalamasını karşılaştır** yöntemini seç ve **Hedef birim** alanını `ms` yap. Seçimi inceleyip onayla. **Yeni veride sına** ekranında **Tekrarlı ölçüm kaynağı (isteğe bağlı)** için `site` seç. İlk aşamayı boş bırak.
+2. Beklentiyi `> 6` ms, grup başına en az kaynak sayısını iki, sınama sayısını bir olarak belirle. Olası merkez kapanmalarını ve donanım farkını yaz. **Araştırma tasarımını incele** ekranını aç. Bu alıştırmada her gruba iki merkez eş olasılıkla atanıyor. Üyelikler ve plan atamadan önce sabit, merkezler birbirini etkilemiyor ve ölçüm yöntemi aynı. Gerçek çalışmada emin olmadığın koşulları **Bilmiyorum** olarak bırak.
+3. Açıklamanı zayıflatacak bir gözlem yaz. **Atama listesi aç** ile [ilk listeyi](examples/sites-assigned.csv) yükle. Sütunlar kayıt kimliği, kaynak kimliği ve gruptur. **Plana ekle** ve **Planı kaydet** düğmelerini kullan. Plan bu kimlikleri içerir.
+4. **Yeni dosyayı aç** ile [ölçümleri](examples/sites-next.csv) seçip **Onayla ve sına** düğmesine bas. Merkez ortalamaları A grubunda 2 ve 6 ms, B grubunda 9 ve 11 ms. İki grubun farkı **6 ms**. Her satıra eşit ağırlık verseydik yaklaşık 7,33 ms bulacak ve eşik kararını değiştirecektik.
+
+![Atama öncesi merkez üyelikleri ve koşullar](docs/tr/sites-plan.png)
+
+![Dört merkezin altı olası ataması](docs/tr/sites.png)
+
+Atamanın hiçbir birimi etkilemediği varsayımıyla altı olası dağılımın ikisinde mutlak fark en az gözlenen kadar büyük. Bu hesap, merkezlerin bütünüyle ve tamamen rastgele atandığı sabit büyüklükte iki grup içindir. Atama yöntemini veya nedenselliği doğrulamaz. Üyelikler değişirse veya bir koşul belirsizse test yapılmaz. Üst sınırlar 20 kaynak, 500 kayıt, atama listesi için 100.000 bayt ve plan için 200.000 bayttır.
+
 ### Her cihaz bir kez mi sayılıyor?
 
 Bir cihaz üç ölçüm, diğeri tek ölçüm yolluyor. Ortalama bir cihazı anlatmak istiyorsan iki cihazın ortalamasına eşit ağırlık ver. Kaydedilen ölçümlerin ortalamasını istiyorsan kaynak sütununu boş bırak. Seçim sonucu değiştirebilir.

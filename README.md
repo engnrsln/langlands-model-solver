@@ -87,6 +87,21 @@ B averages 200 ms more than A. That equals the threshold, so the strict conditio
 
 The calculation enumerates all allocations for at most 20 units. It applies only to two fixed-size groups without filters, repeated units, subgroups, or other sampling options. The software cannot authenticate the assignment mechanism or the plan date.
 
+### What if entire sites were assigned together?
+
+If schools, teams or sites were assigned as a whole, each source gets one vote in the comparison. In this synthetic exercise, seven readings come from **four sites**. A site stays together in every possible assignment.
+
+1. In **Explain my data**, load [the first table](examples/sites-first.csv), select **Compare two group means** and set **Target unit** to `ms`. Review and approve. Select **Check on new data** and set **Repeated source ID (optional)** to `site`. Leave the baseline blank.
+2. Choose `> 6` ms, two sites per group as the minimum and one planned check. Describe potential site closure and different equipment. Open **Review study design**. For this exercise assume the two groups each received two randomly assigned sites, with membership fixed before assignment, no interference between sites, identical measurement and a prespecified plan. Keep uncertain answers **Unknown** for real studies.
+3. Describe what could weaken your explanation. Select **Open assignment list** and [the roster](examples/sites-assigned.csv). It contains the record ID, source ID and group. Use **Add to plan**, then **Save plan**. The saved plan includes those identifiers.
+4. Use **Open new sample** with [the readings](examples/sites-next.csv), then **Approve and check**. The site means are 2 and 6 ms in A, 9 and 11 ms in B. Their difference is **6 ms**. Giving each row equal weight would give about 7.33 ms and change the threshold decision.
+
+![Frozen site membership and allocation assumptions](docs/en/sites-plan.png)
+
+![Four sites yield six possible assignments](docs/en/sites.png)
+
+Under the assumption of no effect on any unit, two of six possible assignments produce an absolute difference at least this large. This calculation requires two fixed-size groups and complete random assignment of entire sources. It cannot establish the assignment procedure or causation. The test is withheld for unconfirmed conditions or changed membership. Limits are 20 sources, 500 rows, a 100,000-byte roster and a 200,000-byte plan.
+
 ### Does each device count once?
 
 One device sends three readings and another sends one. To describe the average device, give their means equal weight. To describe the average recorded reading, leave the source field blank. The choice affects the answer.

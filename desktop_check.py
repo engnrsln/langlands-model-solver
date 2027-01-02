@@ -135,6 +135,36 @@ def guided_screens(app, language):
     assert dialog.result["status"] == "met" and dialog.result["interval"]["relative_to_threshold"] == "includes"
     capture(dialog.win,folder / "interval.png")
     dialog.win.destroy()
+    inspector.load(table_example.with_name("sites-first.csv"))
+    inspector.controls[2][1].set("ms")
+    inspector.method.current(inspector.method_keys.index("compare"))
+    inspector.preview()
+    inspector.run.invoke()
+    inspector.follow.invoke()
+    dialog = inspector.follow_dialog
+    for key,value in dict(cluster="site",direction=">",threshold=6,minimum=2,tests=1,
+                          bias="Site closure" if language=="en" else "Merkez kapanması",
+                          alternative="Equipment" if language=="en" else "Donanım").items():
+        dialog.fields[key].set(value)
+    dialog.review_study()
+    review = dialog.study_dialog
+    assert "membership_fixed" in review.answers
+    for box in review.answers.values():
+        box.current(1)
+    review.challenge.insert(0,"Similar delays in control" if language=="en" else "Kontrol grubunda benzer gecikmeler")
+    with patch("tabular.assignment_ui.filedialog.askopenfilename",
+               return_value=table_example.with_name("sites-assigned.csv")):
+        review.open()
+    capture(review.win,folder / "sites-plan.png")
+    review.apply()
+    with patch.object(dialog,"save",return_value=True):
+        dialog.save_plan()
+    with patch("tabular.followup_ui.filedialog.askopenfilename",return_value=table_example.with_name("sites-next.csv")):
+        dialog.load()
+    dialog.run.invoke()
+    assert dialog.result["study"]["test"]["p"]=="1/3"
+    capture(dialog.win,folder / "sites.png")
+    dialog.win.destroy()
     inspector.load(table_example.with_name("devices-first.csv"))
     inspector.controls[2][1].set("ms")
     inspector.method.current(inspector.method_keys.index("mean"))
